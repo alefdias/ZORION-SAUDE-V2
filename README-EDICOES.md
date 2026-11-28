@@ -1,5 +1,7 @@
 # ZORION v2 — Arquitetura de Edições
 
+Repositório: `https://github.com/alefdias/ZORION-SAUDE-V2`
+
 Esta pasta é a base da v2 do ZORION. A ideia é ter **um código e um banco**, gerando **executáveis separados por edição**.
 
 ## Edições
@@ -46,6 +48,17 @@ npm run tauri:build:rh
 ```
 
 Cada comando usa um arquivo `src-tauri/tauri.<edicao>.conf.json` e gera um binário com nome próprio.
+
+## GitHub Actions
+
+O workflow `.github/workflows/build-edicoes.yml` compila as quatro edições em paralelo no Windows e publica um Release com:
+
+- instalador `.exe` (NSIS);
+- versão portátil `.exe`;
+- `.msi`;
+- `SHA256SUMS`.
+
+A edição **Carrinho** não entra no build enquanto `enabled: false`.
 
 ## Estrutura principal
 
