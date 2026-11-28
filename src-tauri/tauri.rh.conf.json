@@ -1,0 +1,20 @@
+{
+  "productName": "ZORION RH",
+  "identifier": "com.zorion.rh",
+  "mainBinaryName": "zorion-rh",
+  "build": {
+    "beforeBuildCommand": "npm run build:rh"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ZORION RH",
+        "width": 1280,
+        "height": 800,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "productName": "ZORION Carrinho",
+  "identifier": "com.zorion.carrinho",
+  "mainBinaryName": "zorion-carrinho",
+  "build": {
+    "beforeBuildCommand": "npm run build:carrinho"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ZORION Carrinho de Parada",
+        "width": 1280,
+        "height": 800,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  }
+}

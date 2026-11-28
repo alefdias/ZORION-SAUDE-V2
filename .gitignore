@@ -1,0 +1,49 @@
+#env
+# .env não é versionado (pode conter credenciais)
+.env
+.env.*
+!.env.farmacia
+!.env.rt
+!.env.diretoria
+!.env.rh
+!.env.carrinho
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Backups do banco (dados de paciente — LGPD, NUNCA commitar)
+backups/
+*.dump
+*.dump.sha256
+*.backup
+src-tauri/target/
+src-tauri/gen/schemas/
+relatorio-axion/
+*.sql
+!database/*.sql
+!database/migrations/*.sql
+
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+RELATORIO_ESCLARECIMENTOS_*
+RELATORIO_DIVERGENCIA_ESTOQUE_SATELITE.*
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

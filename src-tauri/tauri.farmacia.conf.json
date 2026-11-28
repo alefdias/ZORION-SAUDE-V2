@@ -1,0 +1,20 @@
+{
+  "productName": "ZORION Farmacia",
+  "identifier": "com.zorion.farmacia",
+  "mainBinaryName": "zorion-farmacia",
+  "build": {
+    "beforeBuildCommand": "npm run build:farmacia"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ZORION Farmácia",
+        "width": 1280,
+        "height": 800,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  }
+}

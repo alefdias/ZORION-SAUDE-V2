@@ -1,0 +1,20 @@
+{
+  "productName": "ZORION RT",
+  "identifier": "com.zorion.rt",
+  "mainBinaryName": "zorion-rt",
+  "build": {
+    "beforeBuildCommand": "npm run build:rt"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ZORION RT",
+        "width": 1280,
+        "height": 800,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  }
+}

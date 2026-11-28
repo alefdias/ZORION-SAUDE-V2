@@ -1,0 +1,20 @@
+{
+  "productName": "ZORION Diretoria",
+  "identifier": "com.zorion.diretoria",
+  "mainBinaryName": "zorion-diretoria",
+  "build": {
+    "beforeBuildCommand": "npm run build:diretoria"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ZORION Diretoria",
+        "width": 1280,
+        "height": 800,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  }
+}
