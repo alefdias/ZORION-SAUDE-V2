@@ -243,6 +243,10 @@ const ensureTableQuery = {
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "especialidade" TEXT;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "cargo" TEXT;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "modulos" TEXT;
+    ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "setor" TEXT;
+    ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "turno" TEXT;
+    ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "conselho_uf" TEXT;
+    ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "conselho_valido" BOOLEAN DEFAULT false;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "primeiro_acesso" BOOLEAN DEFAULT true;
     INSERT INTO "Usuario" ("id", "nome", "login", "senha", "perfil", "primeiro_acesso") 
     SELECT 'user-admin-uuid', 'Administrador', 'admin', 'admin123', 'admin', false

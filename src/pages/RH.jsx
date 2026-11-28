@@ -22,6 +22,16 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -36,6 +46,10 @@ import {
   Users,
   Check,
   RefreshCw,
+  Pencil,
+  UserX,
+  ShieldCheck,
+  Building2,
 } from "lucide-react";
 import { normalizeSearch } from "@/utils/searchUtils";
 import { cn } from "@/lib/utils";
@@ -66,6 +80,22 @@ const MODULOS = [
   { id: "carrinho_parada", label: "Carrinho de Parada" },
 ];
 
+const TURNOS = ["Diurno", "Manhã", "Tarde", "Noite", "Integral"];
+
+const FORM_INICIAL = {
+  nome: "",
+  login: "",
+  senha: "",
+  perfil: "farmaceutico",
+  crf: "",
+  coren: "",
+  crm: "",
+  conselhoUf: "",
+  setor: "",
+  turno: "Diurno",
+  modulos: ["estoque_farmacia", "farmacia_satelite"],
+};
+
 function parseModulos(valor) {
   if (!valor) return [];
   if (Array.isArray(valor)) return valor;
@@ -92,28 +122,38 @@ function conselhoDoUsuario(usuario) {
   return "—";
 }
 
+function precisaConselho(perfil) {
+  return ["farmaceutico", "enfermeiro", "tecnico_enfermagem", "medico"].includes(perfil);
+}
+
 export default function RH() {
   const queryClient = useQueryClient();
   const { edition } = useEdition();
 
   const [search, setSearch] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({
-    nome: "",
-    login: "",
-    senha: "",
-    perfil: "farmaceutico",
-    crf: "",
-    coren: "",
-    crm: "",
-    modulos: ["estoque_farmacia", "farmacia_satelite"],
-  });
+  const [usuarioParaDesativar, setUsuarioParaDesativar] = useState(null);
+  const [form, setForm] = useState(FORM_INICIAL);
 
   const { data: usuarios = [], isLoading, isRefetching, refetch } = useQuery({
     queryKey: ["usuarios"],
     queryFn: () => db.entities.Usuario.list(),
   });
+
+  const { data: alas = [] } = useQuery({
+    queryKey: ["alas"],
+    queryFn: () => db.entities.Ala.list(),
+  });
+
+  const setores = useMemo(() => {
+    const nomes = alas
+      .filter((ala) => !ala.deleted_at && ala.nome)
+      .map((ala) => String(ala.nome).trim())
+      .filter(Boolean);
+    return Array.from(new Set(nomes)).sort((a, b) => a.localeCompare(b));
+  }, [alas]);
 
   const stats = useMemo(() => {
     const total = usuarios.length;
@@ -136,22 +176,32 @@ export default function RH() {
 
     return usuarios.filter((usuario) => {
       const texto = normalizeSearch(
-        `${usuario.nome || ""} ${usuario.login || ""} ${usuario.perfil || ""} ${usuario.crf || ""} ${usuario.coren || ""} ${usuario.crm || ""}`
+        `${usuario.nome || ""} ${usuario.login || ""} ${usuario.perfil || ""} ${usuario.setor || ""} ${usuario.turno || ""} ${usuario.crf || ""} ${usuario.coren || ""} ${usuario.crm || ""}`
       );
       return termos.every((t) => texto.includes(t));
     });
   }, [usuarios, search]);
 
   const abrirNovo = () => {
+    setEditingId(null);
+    setForm(FORM_INICIAL);
+    setDialogOpen(true);
+  };
+
+  const abrirEdicao = (usuario) => {
+    setEditingId(usuario.id);
     setForm({
-      nome: "",
-      login: "",
+      nome: usuario.nome || "",
+      login: usuario.login || "",
       senha: "",
-      perfil: "farmaceutico",
-      crf: "",
-      coren: "",
-      crm: "",
-      modulos: ["estoque_farmacia", "farmacia_satelite"],
+      perfil: usuario.perfil || "farmaceutico",
+      crf: usuario.crf || "",
+      coren: usuario.coren || "",
+      crm: usuario.crm || "",
+      conselhoUf: usuario.conselho_uf || "",
+      setor: usuario.setor || "",
+      turno: usuario.turno || "Diurno",
+      modulos: parseModulos(usuario.modulos),
     });
     setDialogOpen(true);
   };
@@ -182,7 +232,7 @@ export default function RH() {
       toast.error("Informe o login de acesso.");
       return;
     }
-    if (!form.senha.trim()) {
+    if (!editingId && !form.senha.trim()) {
       toast.error("Informe a senha provisória.");
       return;
     }
@@ -191,39 +241,89 @@ export default function RH() {
       return;
     }
 
-    const jaExiste = usuarios.some(
-      (u) => String(u.login || "").trim().toLowerCase() === login.toLowerCase()
+    if (form.perfil === "farmaceutico" && !form.crf.trim()) {
+      toast.error("CRF é obrigatório para Farmacêutico.");
+      return;
+    }
+    if (["enfermeiro", "tecnico_enfermagem"].includes(form.perfil) && !form.coren.trim()) {
+      toast.error("COREN é obrigatório para Enfermeiro/Técnico.");
+      return;
+    }
+    if (form.perfil === "medico" && !form.crm.trim()) {
+      toast.error("CRM é obrigatório para Médico.");
+      return;
+    }
+
+    const duplicado = usuarios.some(
+      (u) =>
+        String(u.login || "").trim().toLowerCase() === login.toLowerCase() &&
+        String(u.id) !== String(editingId)
     );
-    if (jaExiste) {
+    if (duplicado) {
       toast.error("Já existe um funcionário com esse login.");
       return;
     }
 
+    const payload = {
+      nome,
+      login,
+      perfil: form.perfil,
+      cargo: form.perfil,
+      crf: form.perfil === "farmaceutico" || form.perfil === "administrador" ? form.crf.trim() : "",
+      coren:
+        form.perfil === "enfermeiro" || form.perfil === "tecnico_enfermagem"
+          ? form.coren.trim()
+          : "",
+      crm: form.perfil === "medico" ? form.crm.trim() : "",
+      conselho_uf: form.conselhoUf.trim(),
+      conselho_valido: precisaConselho(form.perfil)
+        ? Boolean(
+            (form.perfil === "farmaceutico" && form.crf.trim()) ||
+            (["enfermeiro", "tecnico_enfermagem"].includes(form.perfil) && form.coren.trim()) ||
+            (form.perfil === "medico" && form.crm.trim())
+          )
+        : false,
+      setor: form.setor.trim(),
+      turno: form.turno,
+      modulos: JSON.stringify(form.modulos),
+    };
+
     setSaving(true);
     try {
-      await db.entities.Usuario.create({
-        nome,
-        login,
-        senha: form.senha.trim(),
-        perfil: form.perfil,
-        cargo: form.perfil,
-        crf: form.perfil === "farmaceutico" || form.perfil === "administrador" ? form.crf.trim() : "",
-        coren:
-          form.perfil === "enfermeiro" || form.perfil === "tecnico_enfermagem"
-            ? form.coren.trim()
-            : "",
-        crm: form.perfil === "medico" ? form.crm.trim() : "",
-        modulos: JSON.stringify(form.modulos),
-        primeiro_acesso: true,
-      });
+      if (editingId) {
+        if (form.senha.trim()) {
+          payload.senha = form.senha.trim();
+          payload.primeiro_acesso = true;
+        }
+        await db.entities.Usuario.update(editingId, payload);
+        toast.success("Funcionário atualizado com sucesso.");
+      } else {
+        await db.entities.Usuario.create({
+          ...payload,
+          senha: form.senha.trim(),
+          primeiro_acesso: true,
+        });
+        toast.success("Funcionário cadastrado. No primeiro acesso ele criará a senha pessoal.");
+      }
 
       await queryClient.invalidateQueries({ queryKey: ["usuarios"] });
-      toast.success("Funcionário cadastrado. No primeiro acesso ele criará a senha pessoal.");
       setDialogOpen(false);
     } catch (error) {
-      toast.error("Erro ao cadastrar funcionário: " + (error.message || error));
+      toast.error("Erro ao salvar funcionário: " + (error.message || error));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const desativar = async () => {
+    if (!usuarioParaDesativar) return;
+    try {
+      await db.entities.Usuario.delete(usuarioParaDesativar.id);
+      await queryClient.invalidateQueries({ queryKey: ["usuarios"] });
+      toast.success("Funcionário desativado.");
+      setUsuarioParaDesativar(null);
+    } catch (error) {
+      toast.error("Erro ao desativar funcionário: " + (error.message || error));
     }
   };
 
@@ -244,7 +344,7 @@ export default function RH() {
             Gestão de Funcionários
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-1 max-w-2xl">
-            Cadastro central de funcionários, perfis, conselhos profissionais e módulos de acesso.
+            Cadastro central de funcionários, perfis, conselhos, setores e módulos de acesso.
             Todas as edições consultam este mesmo cadastro.
           </p>
         </div>
@@ -298,7 +398,7 @@ export default function RH() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por nome, login, perfil ou conselho..."
+            placeholder="Buscar por nome, login, perfil, setor, turno ou conselho..."
             className="h-10 pl-9 text-xs"
           />
         </div>
@@ -313,20 +413,22 @@ export default function RH() {
                 <TableHead className="text-[11px] font-bold uppercase tracking-wider">Login</TableHead>
                 <TableHead className="text-[11px] font-bold uppercase tracking-wider">Perfil</TableHead>
                 <TableHead className="text-[11px] font-bold uppercase tracking-wider">Conselho</TableHead>
+                <TableHead className="text-[11px] font-bold uppercase tracking-wider">Setor / Turno</TableHead>
                 <TableHead className="text-[11px] font-bold uppercase tracking-wider">Módulos</TableHead>
                 <TableHead className="text-[11px] font-bold uppercase tracking-wider text-center">Status</TableHead>
+                <TableHead className="text-[11px] font-bold uppercase tracking-wider text-center">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="py-10 text-center text-xs text-slate-500">
+                  <TableCell colSpan={8} className="py-10 text-center text-xs text-slate-500">
                     Carregando funcionários...
                   </TableCell>
                 </TableRow>
               ) : filtrados.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="py-12 text-center">
+                  <TableCell colSpan={8} className="py-12 text-center">
                     <Users className="w-10 h-10 mx-auto text-slate-300 mb-2" />
                     <p className="text-sm font-bold text-slate-700 dark:text-slate-200">Nenhum funcionário encontrado</p>
                     <p className="text-xs text-slate-500 mt-1">Cadastre o primeiro funcionário no botão acima.</p>
@@ -360,8 +462,28 @@ export default function RH() {
                           {rotuloPerfil(usuario.perfil)}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-xs text-slate-600 dark:text-slate-300">
-                        {conselhoDoUsuario(usuario)}
+                      <TableCell>
+                        <div className="text-xs text-slate-600 dark:text-slate-300">
+                          {conselhoDoUsuario(usuario)}
+                        </div>
+                        {precisaConselho(usuario.perfil) && (
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1 text-[9px] font-bold mt-0.5",
+                              usuario.conselho_valido ? "text-emerald-600" : "text-amber-600"
+                            )}
+                          >
+                            <ShieldCheck className="w-3 h-3" />
+                            {usuario.conselho_valido ? "Validado" : "Pendente"}
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                          <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                          <span className="truncate max-w-[150px]">{usuario.setor || "Geral"}</span>
+                        </div>
+                        <p className="text-[10px] text-slate-400 mt-0.5">{usuario.turno || "Turno não informado"}</p>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1 max-w-[260px]">
@@ -387,6 +509,28 @@ export default function RH() {
                           Ativo
                         </Badge>
                       </TableCell>
+                      <TableCell>
+                        <div className="flex items-center justify-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => abrirEdicao(usuario)}
+                            className="h-7 w-7 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
+                            title="Editar funcionário"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setUsuarioParaDesativar(usuario)}
+                            className="h-7 w-7 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                            title="Desativar funcionário"
+                          >
+                            <UserX className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
+                      </TableCell>
                     </TableRow>
                   );
                 })
@@ -397,14 +541,16 @@ export default function RH() {
       </Card>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <UserPlus className="w-5 h-5 text-indigo-600" />
-              Novo Funcionário
+              {editingId ? <Pencil className="w-5 h-5 text-indigo-600" /> : <UserPlus className="w-5 h-5 text-indigo-600" />}
+              {editingId ? "Editar Funcionário" : "Novo Funcionário"}
             </DialogTitle>
             <DialogDescription className="text-xs">
-              O funcionário entrará com a senha provisória e será obrigado a criar a senha pessoal no primeiro acesso.
+              {editingId
+                ? "Atualize os dados, o setor, o conselho ou os módulos de acesso."
+                : "O funcionário entrará com a senha provisória e será obrigado a criar a senha pessoal no primeiro acesso."}
             </DialogDescription>
           </DialogHeader>
 
@@ -429,12 +575,14 @@ export default function RH() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Senha provisória</Label>
+                <Label className="text-xs font-semibold">
+                  {editingId ? "Nova senha provisória (opcional)" : "Senha provisória"}
+                </Label>
                 <Input
                   type="password"
                   value={form.senha}
                   onChange={(e) => setForm((prev) => ({ ...prev, senha: e.target.value }))}
-                  placeholder="Senha inicial"
+                  placeholder={editingId ? "Deixe em branco para manter" : "Senha inicial"}
                   className="h-9 text-xs"
                 />
               </div>
@@ -483,6 +631,56 @@ export default function RH() {
                   className="h-9 text-xs font-mono"
                 />
               </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">UF do conselho</Label>
+                <Input
+                  value={form.conselhoUf}
+                  onChange={(e) => setForm((prev) => ({ ...prev, conselhoUf: e.target.value.toUpperCase() }))}
+                  placeholder="Ex: SP"
+                  maxLength={2}
+                  className="h-9 text-xs font-mono uppercase"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">Setor / Ala</Label>
+                <Select
+                  value={form.setor || "geral"}
+                  onValueChange={(value) => setForm((prev) => ({ ...prev, setor: value === "geral" ? "" : value }))}
+                >
+                  <SelectTrigger className="h-9 text-xs">
+                    <SelectValue placeholder="Selecione o setor" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="geral">Geral</SelectItem>
+                    {setores.map((setor) => (
+                      <SelectItem key={setor} value={setor}>
+                        {setor}
+                      </SelectItem>
+                    ))}
+                    {form.setor && !setores.includes(form.setor) && (
+                      <SelectItem value={form.setor}>{form.setor}</SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">Turno</Label>
+                <Select
+                  value={form.turno}
+                  onValueChange={(value) => setForm((prev) => ({ ...prev, turno: value }))}
+                >
+                  <SelectTrigger className="h-9 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TURNOS.map((turno) => (
+                      <SelectItem key={turno} value={turno}>
+                        {turno}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             <div className="space-y-2">
@@ -524,12 +722,36 @@ export default function RH() {
                 Cancelar
               </Button>
               <Button type="submit" disabled={saving} className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold">
-                {saving ? "Salvando..." : "Cadastrar Funcionário"}
+                {saving ? "Salvando..." : editingId ? "Salvar Alterações" : "Cadastrar Funcionário"}
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={!!usuarioParaDesativar} onOpenChange={() => setUsuarioParaDesativar(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-rose-700">
+              <UserX className="w-5 h-5" />
+              Desativar Funcionário
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-sm text-slate-600">
+              Tem certeza que deseja desativar <strong>{usuarioParaDesativar?.nome}</strong>?
+              Ele deixará de aparecer na lista e não conseguirá acessar o sistema.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={desativar}
+              className="bg-rose-600 hover:bg-rose-700 text-white font-bold"
+            >
+              Sim, desativar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
