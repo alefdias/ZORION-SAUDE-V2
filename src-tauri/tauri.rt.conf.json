@@ -5,7 +5,7 @@
   "build": {
     "beforeDevCommand": "npm run dev:rt",
     "beforeBuildCommand": "npm run build:rt",
-    "devUrl": "http://localhost:5174"
+    "devUrl": "http://localhost:5175"
   },
   "app": {
     "windows": [

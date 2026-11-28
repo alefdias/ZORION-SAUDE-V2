@@ -6,19 +6,21 @@
  *  - quais páginas aparecem no menu;
  *  - qual é a página inicial;
  *  - se o perfil é somente leitura;
+ *  - qual módulo aparece na tela de boas-vindas;
  *  - qual usuário do PostgreSQL deve ser usado (implementação futura).
  */
 export const EDITIONS = {
-  farmacia: {
-    id: "farmacia",
-    name: "ZORION Farmácia",
-    shortName: "Farmácia",
-    description: "Farmácia Central e Farmácia Satélite",
+  central: {
+    id: "central",
+    name: "ZORION Central",
+    shortName: "Central",
+    description: "Farmácia Central, estoque, compras e inventário",
     defaultPage: "Dashboard",
     readOnly: false,
     enabled: true,
-    dbUser: "zorion_farmacia",
-    sections: ["estoque", "satelite"],
+    dbUser: "zorion_central",
+    moduleKey: "estoque_farmacia",
+    sections: ["estoque"],
     pages: [
       "Dashboard",
       "Medicamentos",
@@ -29,7 +31,21 @@ export const EDITIONS = {
       "Vencimentos",
       "Compras",
       "Relatorios",
-      "Saidas",
+    ],
+  },
+
+  satelite: {
+    id: "satelite",
+    name: "ZORION Satélite",
+    shortName: "Satélite",
+    description: "Dispensação, pacientes, balanço e Portaria 344",
+    defaultPage: "Satelite",
+    readOnly: false,
+    enabled: true,
+    dbUser: "zorion_satelite",
+    moduleKey: "farmacia_satelite",
+    sections: ["satelite"],
+    pages: [
       "Satelite",
       "SateliteEvolucao",
       "SateliteAdiantamento",
@@ -53,6 +69,7 @@ export const EDITIONS = {
     readOnly: false,
     enabled: true,
     dbUser: "zorion_rt",
+    moduleKey: "responsavel_tecnico",
     sections: ["rt"],
     pages: [
       "ResponsavelTecnico",
@@ -80,6 +97,7 @@ export const EDITIONS = {
     readOnly: true,
     enabled: true,
     dbUser: "zorion_diretoria",
+    moduleKey: "diretoria",
     sections: ["estoque", "satelite"],
     pages: [
       "Dashboard",
@@ -103,6 +121,7 @@ export const EDITIONS = {
     readOnly: false,
     enabled: true,
     dbUser: "zorion_rh",
+    moduleKey: "rh",
     sections: ["rh"],
     pages: ["RH"],
   },
@@ -116,6 +135,7 @@ export const EDITIONS = {
     readOnly: false,
     enabled: false,
     dbUser: "zorion_carrinho",
+    moduleKey: "carrinho_parada",
     sections: ["carrinho"],
     pages: ["CarrinhoParada", "PacientesMedicao"],
   },
@@ -138,9 +158,9 @@ export function getEditionId() {
     // localStorage indisponível
   }
 
-  return "farmacia";
+  return "central";
 }
 
 export function getEdition() {
-  return EDITIONS[getEditionId()] || EDITIONS.farmacia;
+  return EDITIONS[getEditionId()] || EDITIONS.central;
 }

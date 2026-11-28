@@ -2,16 +2,17 @@
 
 Repositório: `https://github.com/alefdias/ZORION-SAUDE-V2`
 
-Esta pasta é a base da v2 do ZORION. A ideia é ter **um código e um banco**, gerando **executáveis separados por edição**.
+Um código, um banco, **cinco executáveis** separados.
 
 ## Edições
 
 | Edição | Página inicial | Perfil |
 |---|---|---|
-| `farmacia` | Dashboard | Farmácia Central + Satélite |
+| `central` | Dashboard | Farmácia Central |
+| `satelite` | Satelite | Farmácia Satélite |
 | `rt` | ResponsavelTecnico | Responsabilidade Técnica / Portaria 344 |
-| `diretoria` | Dashboard | Somente leitura (indicadores e relatórios) |
-| `rh` | RH | Funcionários, usuários, perfis e permissões |
+| `diretoria` | Dashboard | Somente leitura |
+| `rh` | RH | Funcionários, usuários e permissões |
 | `carrinho` | CarrinhoParada | Desativado até o módulo ficar pronto |
 
 A edição é definida por `VITE_ZORION_EDITION` no arquivo `.env.<edicao>`.
@@ -21,83 +22,79 @@ A edição é definida por `VITE_ZORION_EDITION` no arquivo `.env.<edicao>`.
 ```bash
 npm install
 
-npm run dev:farmacia
-npm run dev:rt
-npm run dev:diretoria
-npm run dev:rh
+npm run tauri:dev:central
+npm run tauri:dev:satelite
+npm run tauri:dev:rt
+npm run tauri:dev:diretoria
+npm run tauri:dev:rh
 ```
+
+Ou pelo atalho:
+
+```bash
+/home/alef/zorion-v2-dev.sh central
+/home/alef/zorion-v2-dev.sh satelite
+/home/alef/zorion-v2-dev.sh rt
+/home/alef/zorion-v2-dev.sh diretoria
+/home/alef/zorion-v2-dev.sh rh
+```
+
+> `tauri:dev` já inicia o Vite. Não rode `npm run dev:<edicao>` ao mesmo tempo.
+
+## Portas
+
+| Edição | Porta |
+|---|---:|
+| Central | 5173 |
+| Satélite | 5174 |
+| RT | 5175 |
+| Diretoria | 5176 |
+| RH | 5177 |
+| Carrinho | 5178 |
 
 ## Build do frontend
 
 ```bash
-npm run build:farmacia
+npm run build:central
+npm run build:satelite
 npm run build:rt
 npm run build:diretoria
 npm run build:rh
-npm run build:carrinho
 ```
 
 ## Build do executável Tauri
 
 ```bash
-npm run tauri:build:farmacia
+npm run tauri:build:central
+npm run tauri:build:satelite
 npm run tauri:build:rt
 npm run tauri:build:diretoria
 npm run tauri:build:rh
-# carrinho: não gerar enquanto estiver desativado
 ```
 
-Cada comando usa um arquivo `src-tauri/tauri.<edicao>.conf.json` e gera um binário com nome próprio.
+Cada comando usa `src-tauri/tauri.<edicao>.conf.json`.
 
 ## GitHub Actions
 
-O workflow `.github/workflows/build-edicoes.yml` compila as quatro edições em paralelo no Windows e publica um Release com:
+O workflow `.github/workflows/build-edicoes.yml` compila as cinco edições no Windows e publica um Release com:
 
 - instalador `.exe` (NSIS);
 - versão portátil `.exe`;
 - `.msi`;
 - `SHA256SUMS`.
 
-A edição **Carrinho** não entra no build enquanto `enabled: false`.
-
-## Estrutura principal
-
-```text
-src/config/editions.js          → definição das edições, páginas e seções
-src/lib/EditionContext.jsx      → contexto global da edição
-src/pages/RH.jsx                → base do ZORION RH
-src-tauri/tauri.<edicao>.conf.json
-.env.<edicao>
-```
-
-## O que já está funcionando
-
-- Seleção da edição via `VITE_ZORION_EDITION`.
-- Menu filtrado por edição e por seção.
-- Bloqueio de rota para páginas fora da edição.
-- Banner de “somente leitura” na edição Diretoria.
-- Base do ZORION RH com:
-  - listagem de funcionários;
-  - indicadores;
-  - busca;
-  - cadastro de funcionário com perfil, conselho e módulos;
-  - senha provisória e primeiro acesso.
+O **Carrinho** não entra no build enquanto `enabled: false`.
 
 ## Próximos passos
 
 1. Criar usuários PostgreSQL por edição:
-   - `zorion_farmacia` → leitura/escrita.
+   - `zorion_central` → leitura/escrita.
+   - `zorion_satelite` → leitura/escrita.
    - `zorion_rt` → leitura + auditoria.
    - `zorion_diretoria` → somente SELECT.
    - `zorion_rh` → leitura/escrita de usuários.
-2. Alterar a conexão Rust para aceitar `usuário` (hoje está fixo em `postgres`).
+2. Alterar o Rust para aceitar `usuário` na conexão.
 3. Criar views para a Diretoria.
-4. Completar a matriz de permissões por ação (ver, criar, editar, excluir, aprovar, exportar).
+4. Completar a matriz de permissões por ação.
 5. Hash de senha (Argon2/bcrypt) e remoção da senha mestre `admin123`.
-6. Criar o instalador/CI por edição.
-
-## Observações
-
-- O módulo **Carrinho de Parada** está desativado (`enabled: false`) e não deve ser gerado até estar funcional.
-- O RH é o cadastro central. As outras edições apenas consultam esse cadastro.
-- A Diretoria deve usar um usuário PostgreSQL **somente leitura** para que a proteção não seja apenas visual.
+6. Criar o instalador/CI por edição (já iniciado).

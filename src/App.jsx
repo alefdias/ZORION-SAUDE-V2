@@ -8,7 +8,7 @@ import { pagesConfig } from './pages.config'
 import { HashRouter as Router, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AppInitializer } from './lib/AppInitializer';
-import { EditionProvider } from '@/lib/EditionContext';
+import { EditionProvider, useEdition } from '@/lib/EditionContext';
 import { toast, Toaster as SonnerToaster } from "sonner";
 import { useMidnightReload } from './hooks/useMidnightReload';
 
@@ -51,6 +51,17 @@ export function playAdmissionAlertSound() {
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
 const MainPage = mainPageKey ? Pages[mainPageKey] : <></>;
+
+function EditionHome() {
+  const { edition } = useEdition();
+  const pageName = edition.defaultPage || mainPageKey;
+  const Page = Pages[pageName] || MainPage;
+  return (
+    <LayoutWrapper currentPageName={pageName}>
+      <Page />
+    </LayoutWrapper>
+  );
+}
 
 const LayoutWrapper = ({ children, currentPageName }) => (
   <ErrorBoundary>
@@ -282,11 +293,7 @@ function App() {
         <AppInitializer>
           <Router>
             <Routes>
-              <Route path="/" element={
-                <LayoutWrapper currentPageName={mainPageKey}>
-                  <MainPage />
-                </LayoutWrapper>
-              } />
+              <Route path="/" element={<EditionHome />} />
               {Object.entries(Pages).map(([path, Page]) => (
                 <Route
                   key={path}

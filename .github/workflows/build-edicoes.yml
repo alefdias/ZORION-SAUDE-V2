@@ -38,8 +38,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - edition: farmacia
-            label: Farmacia
+          - edition: central
+            label: Central
+          - edition: satelite
+            label: Satelite
           - edition: rt
             label: RT
           - edition: diretoria
@@ -163,7 +165,8 @@ jobs:
 
             Compilação automática das edições:
 
-            - **Farmácia** — instalador, portátil e MSI
+            - **Central** — instalador, portátil e MSI
+            - **Satélite** — instalador, portátil e MSI
             - **RT** — instalador, portátil e MSI
             - **Diretoria** — instalador, portátil e MSI (somente leitura)
             - **RH** — instalador, portátil e MSI

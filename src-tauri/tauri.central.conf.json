@@ -1,0 +1,22 @@
+{
+  "productName": "ZORION Central",
+  "identifier": "com.zorion.central",
+  "mainBinaryName": "zorion-central",
+  "build": {
+    "beforeDevCommand": "npm run dev:central",
+    "beforeBuildCommand": "npm run build:central",
+    "devUrl": "http://localhost:5173"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ZORION Central",
+        "width": 1280,
+        "height": 800,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  }
+}

@@ -4,11 +4,12 @@ import path from 'path'
 
 // Cada edição usa uma porta própria para permitir abrir mais de uma ao mesmo tempo.
 const PORTAS_POR_EDICAO = {
-  farmacia: 5173,
-  rt: 5174,
-  diretoria: 5175,
-  rh: 5176,
-  carrinho: 5177,
+  central: 5173,
+  satelite: 5174,
+  rt: 5175,
+  diretoria: 5176,
+  rh: 5177,
+  carrinho: 5178,
 }
 
 // https://vite.dev/config/

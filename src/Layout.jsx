@@ -363,7 +363,8 @@ export default function Layout({ children, currentPageName }) {
     [edition.sections]
   );
   const isManagementEdition = edition.id === "diretoria" || edition.id === "rh";
-  const bypassCentralGuard = isManagementEdition || edition.id === "rt";
+  const bypassCentralGuard =
+    isManagementEdition || edition.id === "rt" || edition.id === "central";
   const currentTab = new URLSearchParams(location.search).get("tab");
   const currentAction = new URLSearchParams(location.search).get("action");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -464,10 +465,10 @@ export default function Layout({ children, currentPageName }) {
       }))
       .filter((sec) => sec.menu.length > 0)
       .filter((sec) => {
-        if (sec.id === "estoque") return isManagementEdition || hasCentral;
-        if (sec.id === "satelite") return isManagementEdition || hasSatelite;
+        if (sec.id === "estoque") return edition.id === "central" || isManagementEdition || hasCentral;
+        if (sec.id === "satelite") return edition.id === "satelite" || isManagementEdition || hasSatelite;
         if (sec.id === "rt") return edition.id === "rt" || hasRT;
-        if (sec.id === "carrinho") return hasCarrinho;
+        if (sec.id === "carrinho") return edition.id === "carrinho" || hasCarrinho;
         return true;
       });
   }, [editionSections, editionPages, isManagementEdition, edition.id, hasCentral, hasSatelite, hasRT, hasCarrinho]);

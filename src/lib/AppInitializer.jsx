@@ -165,7 +165,9 @@ export function AppInitializer({ children }) {
             estoque_farmacia: "#/Dashboard",
             pacientes_medicao: "#/PacientesMedicao",
             farmacia_satelite: "#/Satelite",
-            responsavel_tecnico: "#/ResponsavelTecnico"
+            responsavel_tecnico: "#/ResponsavelTecnico",
+            diretoria: "#/Dashboard",
+            rh: "#/RH"
           };
 
           const sectionMap = {
@@ -175,7 +177,9 @@ export function AppInitializer({ children }) {
             estoque_farmacia: "estoque",
             pacientes_medicao: "satelite",
             farmacia_satelite: "satelite",
-            responsavel_tecnico: "rt"
+            responsavel_tecnico: "rt",
+            diretoria: "estoque",
+            rh: "rh"
           };
           if (sectionMap[modKey]) {
             try {

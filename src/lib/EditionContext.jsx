@@ -5,7 +5,7 @@ const EditionContext = createContext(null);
 
 export function EditionProvider({ children }) {
   const editionId = useMemo(() => getEditionId(), []);
-  const edition = EDITIONS[editionId] || EDITIONS.farmacia;
+  const edition = EDITIONS[editionId] || EDITIONS.central;
 
   const value = useMemo(
     () => ({
@@ -23,9 +23,9 @@ export function EditionProvider({ children }) {
 export function useEdition() {
   const context = useContext(EditionContext);
   if (!context) {
-    const edition = EDITIONS.farmacia;
+    const edition = EDITIONS.central;
     return {
-      editionId: "farmacia",
+      editionId: "central",
       edition,
       isReadOnly: false,
       pages: new Set(edition.pages || []),

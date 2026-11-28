@@ -4,7 +4,7 @@
  * Exibe os 4 módulos do hospital em ordem alfabética.
  */
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import logo from "../assets/logo-tr.png";
 import { Toaster, toast } from "sonner";
 import { addLog } from "./logger";
@@ -12,6 +12,7 @@ import { ServerConnectionBadge } from "@/components/ServerConnectionBadge";
 import { Palette } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { db } from "@/api/db";
+import { useEdition } from "@/lib/EditionContext";
 
 // ─── Ícones SVG ───────────────────────────────────────────────────────────────
 
@@ -282,6 +283,26 @@ const MODULES = [
     border: "rgba(192,132,252,0.45)",
     bg: "rgba(192,132,252,0.1)",
     Icon: IconAdministrador,
+  },
+  {
+    key: "diretoria",
+    label: "Diretoria",
+    sub: "Indicadores & Relatórios",
+    color: "#f59e0b",
+    glow: "rgba(245,158,11,0.35)",
+    border: "rgba(245,158,11,0.45)",
+    bg: "rgba(245,158,11,0.1)",
+    Icon: IconAdministrador,
+  },
+  {
+    key: "rh",
+    label: "Recursos Humanos",
+    sub: "Funcionários & Permissões",
+    color: "#38bdf8",
+    glow: "rgba(56,189,248,0.35)",
+    border: "rgba(56,189,248,0.45)",
+    bg: "rgba(56,189,248,0.1)",
+    Icon: IconAdministrador,
   }
 ];
 
@@ -400,6 +421,12 @@ function ModuleCard({ mod, currentTheme, delay, visible, onClick }) {
 // ─── Componente principal ─────────────────────────────────────────────────────
 
 export function WelcomeScreen({ onEnter }) {
+  const { edition } = useEdition();
+  const modulosDaEdicao = useMemo(() => {
+    const filtrados = MODULES.filter((mod) => mod.key === edition.moduleKey);
+    return filtrados.length > 0 ? filtrados : MODULES;
+  }, [edition.moduleKey]);
+
   const [visible, setVisible] = useState(false);
   const [exiting, setExiting] = useState(false);
   
@@ -766,7 +793,7 @@ export function WelcomeScreen({ onEnter }) {
           zIndex: 1,
         }}
       >
-        Selecione a unidade para acessar
+        Acesse o {edition.shortName}
       </p>
 
       {/* Brilho Ambiente Dinâmico Conforme o Tema */}
@@ -786,7 +813,7 @@ export function WelcomeScreen({ onEnter }) {
         }}
       />
 
-      {/* Grid de módulos (4 módulos) */}
+      {/* Grid de módulos da edição */}
       <div
         style={{
           display: "flex",
@@ -799,7 +826,7 @@ export function WelcomeScreen({ onEnter }) {
           zIndex: 1,
         }}
       >
-        {MODULES.map((mod, index) => (
+        {modulosDaEdicao.map((mod, index) => (
           <ModuleCard
             key={mod.key}
             mod={mod}

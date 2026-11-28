@@ -2,7 +2,8 @@
 # .env não é versionado (pode conter credenciais)
 .env
 .env.*
-!.env.farmacia
+!.env.central
+!.env.satelite
 !.env.rt
 !.env.diretoria
 !.env.rh

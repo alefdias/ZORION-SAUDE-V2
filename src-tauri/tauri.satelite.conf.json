@@ -1,0 +1,22 @@
+{
+  "productName": "ZORION Satelite",
+  "identifier": "com.zorion.satelite",
+  "mainBinaryName": "zorion-satelite",
+  "build": {
+    "beforeDevCommand": "npm run dev:satelite",
+    "beforeBuildCommand": "npm run build:satelite",
+    "devUrl": "http://localhost:5174"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ZORION Satélite",
+        "width": 1280,
+        "height": 800,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  }
+}
