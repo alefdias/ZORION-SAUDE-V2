@@ -30,6 +30,7 @@ export function ServerConnectionBadge() {
     return (saved && saved !== "localhost") ? saved : "127.0.0.1";
   });
   const [dbName, setDbName] = useState(localStorage.getItem("pg_db") || "axion");
+  const [dbUser, setDbUser] = useState(localStorage.getItem("pg_user") || "postgres");
   const [password, setPassword] = useState(localStorage.getItem("pg_pass") || "");
 
   useEffect(() => {
@@ -39,12 +40,13 @@ export function ServerConnectionBadge() {
   const checkConnection = async () => {
     const savedIp   = localStorage.getItem("pg_ip");
     const savedDb   = localStorage.getItem("pg_db");
+    const savedUser = localStorage.getItem("pg_user") || "postgres";
     const savedPass = localStorage.getItem("pg_pass");
 
     if (!savedIp || !savedPass) { setStatus("off"); return; }
 
     try {
-      await invoke("test_postgres_connection", { ip: savedIp, dbName: savedDb, password: savedPass });
+      await invoke("test_postgres_connection", { ip: savedIp, dbName: savedDb, user: savedUser, password: savedPass });
       setStatus("on");
     } catch {
       setStatus("off");
@@ -77,10 +79,11 @@ export function ServerConnectionBadge() {
     }
     setIsTesting(true);
     try {
-      const msg = await invoke("test_postgres_connection", { ip, dbName, password });
+      const msg = await invoke("test_postgres_connection", { ip, dbName, user: dbUser || "postgres", password });
       toast.success(msg);
       localStorage.setItem("pg_ip",   ip);
       localStorage.setItem("pg_db",   dbName);
+      localStorage.setItem("pg_user", dbUser || "postgres");
       localStorage.setItem("pg_pass", password);
       setStatus("on");
       setConfigModalOpen(false);
@@ -172,6 +175,10 @@ export function ServerConnectionBadge() {
             <div className="space-y-2">
               <Label>Nome do Banco de Dados</Label>
               <Input value={dbName} onChange={(e) => setDbName(e.target.value)} placeholder="Ex: axion" />
+            </div>
+            <div className="space-y-2">
+              <Label>Usuário do Postgres</Label>
+              <Input value={dbUser} onChange={(e) => setDbUser(e.target.value)} placeholder="Ex: postgres, zorion_diretoria" />
             </div>
             <div className="space-y-2">
               <Label>Senha do Postgres</Label>

@@ -9,6 +9,7 @@ import { HashRouter as Router, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AppInitializer } from './lib/AppInitializer';
 import { EditionProvider, useEdition } from '@/lib/EditionContext';
+import { getEdition } from '@/config/editions';
 import { toast, Toaster as SonnerToaster } from "sonner";
 import { useMidnightReload } from './hooks/useMidnightReload';
 
@@ -191,6 +192,8 @@ function App() {
 
   // Limpeza automática e garantia estrutural de tabelas
   useEffect(() => {
+    if (getEdition().readOnly) return;
+
     const cleanMetades = async () => {
       try {
         const ip = localStorage.getItem('pg_ip');
@@ -199,7 +202,7 @@ function App() {
         if (!ip || !password) return;
 
         await invoke('execute_postgres', {
-          ip, dbName, password,
+          ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password,
           query: `
             ALTER TABLE "PrescricaoPaciente" ADD COLUMN IF NOT EXISTS "isMetade08" BOOLEAN DEFAULT false;
             ALTER TABLE "PrescricaoPaciente" ADD COLUMN IF NOT EXISTS "isMetade14" BOOLEAN DEFAULT false;
@@ -233,6 +236,7 @@ function App() {
         const raw = await invoke('query_postgres', {
           ip,
           dbName,
+          user: localStorage.getItem("pg_user") || "postgres",
           password,
           query: `SELECT (n_tup_ins + n_tup_upd + n_tup_del + n_tup_hot_upd)::text as cnt
                   FROM pg_stat_user_tables
@@ -253,6 +257,7 @@ function App() {
         const rawPacientes = await invoke('query_postgres', {
           ip,
           dbName,
+          user: localStorage.getItem("pg_user") || "postgres",
           password,
           query: `SELECT id, nome, "alaNome", leito, created_at 
                   FROM "Paciente" 

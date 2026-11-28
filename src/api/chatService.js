@@ -7,7 +7,7 @@ function getPgConfig() {
   if (!ip || !password) {
     throw new Error("PostgreSQL não configurado.");
   }
-  return { ip, dbName, password };
+  return { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password };
 }
 
 let tableEnsured = false;
@@ -63,7 +63,7 @@ export const CHAT_CHANNELS = [
 export async function ensureChatTable() {
   if (tableEnsured) return;
   try {
-    const { ip, dbName, password } = getPgConfig();
+    const { ip, dbName, user, password } = getPgConfig();
     const query = `
       CREATE TABLE IF NOT EXISTS "ChatMessage" (
           "id" TEXT PRIMARY KEY,
@@ -92,7 +92,7 @@ export async function ensureChatTable() {
       ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "ultimo_acesso" TEXT;
       ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "modulo_ativo" TEXT;
     `;
-    await invoke("execute_postgres", { ip, dbName, password, query });
+    await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
     tableEnsured = true;
   } catch (e) {
     console.warn("Aviso ao verificar tabela ChatMessage:", e);
@@ -120,7 +120,7 @@ export const ChatService = {
     if (!userId) return;
     try {
       await ensureChatTable();
-      const { ip, dbName, password } = getPgConfig();
+      const { ip, dbName, user, password } = getPgConfig();
       const now = new Date().toISOString();
       const safeUserId = String(userId).replace(/'/g, "''");
       const safeStatus = (status || "online").replace(/'/g, "''");
@@ -135,7 +135,7 @@ export const ChatService = {
         NOTIFY app_update;
         NOTIFY table_change;
       `;
-      await invoke("execute_postgres", { ip, dbName, password, query });
+      await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
     } catch (e) {
       console.warn("Erro ao atualizar presença:", e);
     }
@@ -145,7 +145,7 @@ export const ChatService = {
   async listStaff(currentUserId = null) {
     try {
       await ensureChatTable();
-      const { ip, dbName, password } = getPgConfig();
+      const { ip, dbName, user, password } = getPgConfig();
       const query = `
         SELECT "id", "nome", "login", "perfil", "crm", "coren", "crf", "especialidade", 
                COALESCE("status_online", 'offline') as status_online,
@@ -154,7 +154,7 @@ export const ChatService = {
         WHERE "deleted_at" IS NULL
         ORDER BY "nome" ASC;
       `;
-      const rows = await invoke("query_postgres", { ip, dbName, password, query });
+      const rows = await invoke("query_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
       const now = Date.now();
 
       const processed = (rows || []).map((u) => {
@@ -217,7 +217,7 @@ export const ChatService = {
   async list(canal = "farmacia_recepcao", limit = 100, currentUserId = null, currentUserLogin = null) {
     try {
       await ensureChatTable();
-      const { ip, dbName, password } = getPgConfig();
+      const { ip, dbName, user, password } = getPgConfig();
       const safeCanal = (canal || "farmacia_recepcao").replace(/'/g, "''");
       
       let privacyFilter = "";
@@ -243,7 +243,7 @@ export const ChatService = {
         ORDER BY "created_at" DESC
         LIMIT ${limit};
       `;
-      const rows = await invoke("query_postgres", { ip, dbName, password, query });
+      const rows = await invoke("query_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
       return (rows || []).reverse();
     } catch (e) {
       console.warn("Erro ao buscar mensagens do chat:", e);
@@ -265,7 +265,7 @@ export const ChatService = {
   }) {
     if (!mensagem || !mensagem.trim()) return null;
     await ensureChatTable();
-    const { ip, dbName, password } = getPgConfig();
+    const { ip, dbName, user, password } = getPgConfig();
 
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
@@ -291,7 +291,7 @@ export const ChatService = {
       NOTIFY table_change;
     `;
 
-    await invoke("execute_postgres", { ip, dbName, password, query });
+    await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
     return {
       id,
       canal: safeCanal,
@@ -312,7 +312,7 @@ export const ChatService = {
   async countUnreadByChannels(currentUserId = null, currentModule = "Geral") {
     try {
       await ensureChatTable();
-      const { ip, dbName, password } = getPgConfig();
+      const { ip, dbName, user, password } = getPgConfig();
       
       let filter = "";
       if (currentUserId) {
@@ -332,7 +332,7 @@ export const ChatService = {
           AND "deleted_at" IS NULL
         GROUP BY "canal";
       `;
-      const rows = await invoke("query_postgres", { ip, dbName, password, query });
+      const rows = await invoke("query_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
       const byChannel = {};
       let total = 0;
       for (const r of rows || []) {
@@ -353,7 +353,7 @@ export const ChatService = {
   async countUnread(canal = "farmacia_recepcao", currentUserId = null, currentModule = "Geral") {
     try {
       await ensureChatTable();
-      const { ip, dbName, password } = getPgConfig();
+      const { ip, dbName, user, password } = getPgConfig();
       const safeCanal = (canal || "farmacia_recepcao").replace(/'/g, "''");
       
       let filter = "";
@@ -372,7 +372,7 @@ export const ChatService = {
           AND "lida" = false
           AND "deleted_at" IS NULL;
       `;
-      const res = await invoke("query_postgres", { ip, dbName, password, query });
+      const res = await invoke("query_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
       if (res && res[0] && res[0].total !== undefined) {
         return parseInt(res[0].total, 10) || 0;
       }
@@ -387,7 +387,7 @@ export const ChatService = {
     if (!currentUserId && !currentUserLogin) return { total: 0, bySender: {} };
     try {
       await ensureChatTable();
-      const { ip, dbName, password } = getPgConfig();
+      const { ip, dbName, user, password } = getPgConfig();
       const ids = [currentUserId, currentUserLogin]
         .filter(Boolean)
         .map(x => `'${String(x).toLowerCase().replace(/'/g, "''")}'`);
@@ -404,7 +404,7 @@ export const ChatService = {
           AND "deleted_at" IS NULL
         GROUP BY "remetente_id";
       `;
-      const rows = await invoke("query_postgres", { ip, dbName, password, query });
+      const rows = await invoke("query_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
       const bySender = {};
       let total = 0;
       for (const r of rows || []) {
@@ -427,7 +427,7 @@ export const ChatService = {
     if (!currentUserId && !currentUserLogin) return [];
     try {
       await ensureChatTable();
-      const { ip, dbName, password } = getPgConfig();
+      const { ip, dbName, user, password } = getPgConfig();
       const myIds = [currentUserId, currentUserLogin]
         .filter(Boolean)
         .map(x => String(x).toLowerCase().trim());
@@ -443,7 +443,7 @@ export const ChatService = {
           )
         ORDER BY "created_at" DESC;
       `;
-      const rows = await invoke("query_postgres", { ip, dbName, password, query });
+      const rows = await invoke("query_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
       if (!rows || rows.length === 0) return [];
 
       const conversationsMap = new Map();
@@ -487,7 +487,7 @@ export const ChatService = {
   async markAllAsRead(canal = "farmacia_recepcao", currentUserId = null, currentModule = "Geral", currentUserLogin = null) {
     try {
       await ensureChatTable();
-      const { ip, dbName, password } = getPgConfig();
+      const { ip, dbName, user, password } = getPgConfig();
       const safeCanal = (canal || "farmacia_recepcao").replace(/'/g, "''");
       
       let filter = "";
@@ -511,7 +511,7 @@ export const ChatService = {
         NOTIFY app_update;
         NOTIFY table_change;
       `;
-      await invoke("execute_postgres", { ip, dbName, password, query });
+      await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
     } catch (e) {
       console.warn("Aviso ao marcar mensagens como lidas:", e);
     }
@@ -521,7 +521,7 @@ export const ChatService = {
   async deleteMessage(messageId) {
     try {
       await ensureChatTable();
-      const { ip, dbName, password } = getPgConfig();
+      const { ip, dbName, user, password } = getPgConfig();
       const safeId = String(messageId).replace(/'/g, "''");
       const now = new Date().toISOString();
       const query = `
@@ -531,7 +531,7 @@ export const ChatService = {
         NOTIFY app_update;
         NOTIFY table_change;
       `;
-      await invoke("execute_postgres", { ip, dbName, password, query });
+      await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
       return true;
     } catch (e) {
       console.warn("Erro ao excluir mensagem:", e);

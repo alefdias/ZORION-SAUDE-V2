@@ -7,6 +7,10 @@ function sqlLit(value) {
 }
 
 // Helper to get Postgres credentials
+function pgUser() {
+  return localStorage.getItem("pg_user") || "postgres";
+}
+
 function getPgConfig() {
   const ip = localStorage.getItem("pg_ip");
   const dbName = localStorage.getItem("pg_db");
@@ -29,7 +33,7 @@ async function logAuditoria(entityName, acao, entidadeId, detalhes, ip, dbName, 
 
     const q = `INSERT INTO "Auditoria" ("id", "acao", "entidade", "entidade_id", "detalhes", "usuario", "data_hora", "created_at") 
                VALUES (${sqlLit(auditId)}, ${sqlLit(acao)}, ${sqlLit(entityName)}, ${sqlLit(entidadeId)}, ${sqlLit(safeDetalhes)}, ${sqlLit(userName)}, ${sqlLit(now)}, ${sqlLit(now)})`;
-    await invoke("execute_postgres", { ip, dbName, password, query: q });
+    await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: q });
   } catch (e) {
     console.warn("[db.js] Falha ao registrar auditoria silenciosamente:", e);
   }
@@ -573,7 +577,7 @@ async function autoEnsureTable(entityName) {
   if (ip && dbName) {
     try {
       // 1. Tenta executar o lote inteiro de uma única vez (rápido e sem abrir dezenas de conexões TCP)
-      await invoke("execute_postgres", { ip, dbName, password, query });
+      await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
       schemaGarantido.add(entityName);
       try { localStorage.setItem(chave, "ok"); } catch (e) {}
     } catch(batchErr) {
@@ -582,7 +586,7 @@ async function autoEnsureTable(entityName) {
         const statements = query.split(';').map(s => s.trim()).filter(s => s.length > 0);
         for (const stmt of statements) {
           try {
-            await invoke("execute_postgres", { ip, dbName, password, query: stmt });
+            await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: stmt });
           } catch (e) {
             // Ignora silenciosamente se a coluna/tabela já existir
           }
@@ -625,7 +629,7 @@ async function sanitizeMedicamentosDb(ip, dbName, password) {
       `UPDATE "Medicamento" SET "apresentacao" = 'COMPRIMIDO' WHERE "apresentacao" IS NULL OR TRIM("apresentacao") = ''`
     ];
     for (const q of stmts) {
-      await invoke("execute_postgres", { ip, dbName, password, query: q }).catch(() => {});
+      await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: q }).catch(() => {});
     }
   } catch (err) {
     console.warn("Erro ao higienizar apresentações no Postgres:", err);
@@ -657,7 +661,7 @@ async function sanitizePrescricoesDb(ip, dbName, password) {
          AND ("prontuario" IS NULL OR "prontuario" = '')`
     ];
     for (const q of stmts) {
-      await invoke("execute_postgres", { ip, dbName, password, query: q }).catch(() => {});
+      await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: q }).catch(() => {});
     }
   } catch (err) {
     console.warn("Erro ao higienizar prescrições no Postgres:", err);
@@ -694,7 +698,7 @@ const createEntityProxy = (entityName) => ({
     }
     
     try {
-      const data = await invoke("query_postgres", { ip, dbName, password, query });
+      const data = await invoke("query_postgres", { ip, dbName, user: pgUser(), password, query });
       if (entityName === "Medicamento" && Array.isArray(data)) {
         return data.map(m => ({
           ...m,
@@ -713,7 +717,7 @@ const createEntityProxy = (entityName) => ({
     } catch (e) {
       await autoEnsureTable(entityName);
       try {
-        const retryData = await invoke("query_postgres", { ip, dbName, password, query });
+        const retryData = await invoke("query_postgres", { ip, dbName, user: pgUser(), password, query });
         if (entityName === "Medicamento" && Array.isArray(retryData)) {
           return retryData.map(m => ({
             ...m,
@@ -741,7 +745,7 @@ const createEntityProxy = (entityName) => ({
     const safeId = String(id ?? "").replace(/'/g, "''");
     const query = `SELECT * FROM "${entityName}" WHERE "id" = '${safeId}'`;
     try {
-      const data = await invoke("query_postgres", { ip, dbName, password, query });
+      const data = await invoke("query_postgres", { ip, dbName, user: pgUser(), password, query });
       if (data.length === 0) return null;
       const item = data[0];
       if (entityName === "Medicamento" && item) {
@@ -761,7 +765,7 @@ const createEntityProxy = (entityName) => ({
       return item;
     } catch (e) {
       await autoEnsureTable(entityName);
-      const data = await invoke("query_postgres", { ip, dbName, password, query });
+      const data = await invoke("query_postgres", { ip, dbName, user: pgUser(), password, query });
       if (data.length === 0) return null;
       const item = data[0];
       if (entityName === "Medicamento" && item) {
@@ -797,7 +801,7 @@ const createEntityProxy = (entityName) => ({
     
     const query = `INSERT INTO "${entityName}" (${cols}) VALUES (${vals}); NOTIFY table_change, '${entityName}'; NOTIFY app_update, '${entityName}';`;
     try {
-      await invoke("execute_postgres", { ip, dbName, password, query });
+      await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
       if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
         await logAuditoria(entityName, 'Criar', data.id, `Criação de registro`, ip, dbName, password);
       }
@@ -811,7 +815,7 @@ const createEntityProxy = (entityName) => ({
       }
       await autoEnsureTable(entityName);
       try {
-        await invoke("execute_postgres", { ip, dbName, password, query });
+        await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
         if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
           await logAuditoria(entityName, 'Criar', data.id, `Criação de registro`, ip, dbName, password);
         }
@@ -839,7 +843,7 @@ const createEntityProxy = (entityName) => ({
 
     const query = `UPDATE "${entityName}" SET ${updates} WHERE "id" = '${id}'; NOTIFY table_change, '${entityName}'; NOTIFY app_update, '${entityName}';`;
     try {
-      await invoke("execute_postgres", { ip, dbName, password, query });
+      await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
       if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
         await logAuditoria(entityName, 'Atualizar', id, data, ip, dbName, password);
       }
@@ -853,7 +857,7 @@ const createEntityProxy = (entityName) => ({
       }
       await autoEnsureTable(entityName);
       try {
-        await invoke("execute_postgres", { ip, dbName, password, query });
+        await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
         if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
           await logAuditoria(entityName, 'Atualizar', id, data, ip, dbName, password);
         }
@@ -881,7 +885,7 @@ const createEntityProxy = (entityName) => ({
                 `UPDATE "Medicamento" SET deleted_at = CURRENT_TIMESTAMP WHERE "id" = '${id}'`
             ];
             for (let q of queries) {
-                try { await invoke("execute_postgres", { ip, dbName, password, query: q }); } catch (e) {}
+                try { await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: q }); } catch (e) {}
             }
             await logAuditoria(entityName, 'Excluir', id, `Exclusão em cascata do Medicamento`, ip, dbName, password);
             return;
@@ -893,7 +897,7 @@ const createEntityProxy = (entityName) => ({
                 `UPDATE "Lote" SET deleted_at = CURRENT_TIMESTAMP WHERE "id" = '${id}'`
             ];
             for (let q of queries) {
-                try { await invoke("execute_postgres", { ip, dbName, password, query: q }); } catch (e) {}
+                try { await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: q }); } catch (e) {}
             }
             await logAuditoria(entityName, 'Excluir', id, `Exclusão em cascata do Lote`, ip, dbName, password);
             return;
@@ -905,7 +909,7 @@ const createEntityProxy = (entityName) => ({
     }
 
     try {
-      await invoke("execute_postgres", { ip, dbName, password, query });
+      await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
       if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
         await logAuditoria(entityName, 'Excluir', id, `Registro excluído com sucesso`, ip, dbName, password);
       }
@@ -919,7 +923,7 @@ const createEntityProxy = (entityName) => ({
       }
       await autoEnsureTable(entityName);
       try {
-        await invoke("execute_postgres", { ip, dbName, password, query });
+        await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
         if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
           await logAuditoria(entityName, 'Excluir', id, `Registro excluído com sucesso`, ip, dbName, password);
         }
@@ -951,7 +955,7 @@ export async function registrarAuditoria(acao, entidade, entidadeId, detalhes) {
     await autoEnsureTable("Auditoria");
     const q = `INSERT INTO "Auditoria" ("id", "acao", "entidade", "entidade_id", "detalhes", "usuario", "data_hora", "created_at") 
                VALUES ('${auditId}', '${acao}', '${entidade}', '${entidadeId || ''}', '${safeDetalhesEscaped}', '${userName}', '${now}', '${now}')`;
-    await invoke("execute_postgres", { ip, dbName, password, query: q });
+    await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: q });
   } catch (e) {
     console.warn("[db.js] Falha ao registrar auditoria:", e);
   }
@@ -1021,7 +1025,7 @@ export async function batchExecuteSql(statements = [], { auditAction = null, aud
   const fullTransaction = `BEGIN;\n${validStmts.map(s => s.endsWith(";") ? s : `${s};`).join("\n")}\nCOMMIT;`;
 
   try {
-    return await invoke("execute_postgres", { ip, dbName, password, query: fullTransaction });
+    return await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: fullTransaction });
   } catch (err) {
     console.warn("[db.js] Falha na transação batch. Assegurando estrutura de colunas e reexecutando...", err);
     const tabelas = ["Saida", "Medicamento", "Lote", "Paciente", "PrescricaoPaciente", "Auditoria", "TransferenciaPendente", "PedidoSatelite"];
@@ -1035,14 +1039,14 @@ export async function batchExecuteSql(statements = [], { auditAction = null, aud
       }
     }
     // Tenta reexecutar após garantir todas as colunas
-    return await invoke("execute_postgres", { ip, dbName, password, query: fullTransaction });
+    return await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: fullTransaction });
   }
 }
 
 export async function executeRawSql(query) {
   const { ip, dbName, password } = getPgConfig();
   if (!ip || !dbName) throw new Error("Postgres não configurado.");
-  return await invoke("execute_postgres", { ip, dbName, password, query });
+  return await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
 }
 
 export const db = {

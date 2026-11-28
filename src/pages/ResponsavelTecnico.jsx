@@ -247,7 +247,7 @@ export default function ResponsavelTecnico() {
         if (!ip || !password) return;
 
         await invoke('execute_postgres', {
-          ip, dbName, password,
+          ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password,
           query: `
             ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "cargo" TEXT;
             ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "coren" TEXT;

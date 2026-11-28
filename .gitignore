@@ -34,6 +34,7 @@ relatorio-axion/
 *.sql
 !database/*.sql
 !database/migrations/*.sql
+!database/security/*.sql
 
 
 # Editor directories and files

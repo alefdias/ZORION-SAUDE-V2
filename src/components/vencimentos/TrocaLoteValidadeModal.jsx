@@ -42,7 +42,7 @@ function getPgConfig() {
   if (!ip || !password) {
     throw new Error("PostgreSQL não configurado.");
   }
-  return { ip, dbName, password };
+  return { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password };
 }
 
 export function TrocaLoteValidadeModal({
@@ -311,7 +311,7 @@ export function TrocaLoteValidadeModal({
       const responsavelNome = activeUser.nome || activeUser.full_name || activeUser.login || "Farmacêutico";
       const responsavelCrf = activeUser.crf || activeUser.coren || "";
 
-      const { ip, dbName, password } = getPgConfig();
+      const { ip, dbName, user, password } = getPgConfig();
       const nowStr = new Date().toISOString();
       const todayDateStr = nowStr.slice(0, 10);
 
@@ -450,7 +450,7 @@ export function TrocaLoteValidadeModal({
 
       // Executa toda a transação atômica
       const batchSql = `BEGIN;\n${queries.join("\n")}\nCOMMIT;`;
-      await invoke("execute_postgres", { ip, dbName, password, query: batchSql });
+      await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query: batchSql });
 
       toast.success("Substituição de lote realizada com sucesso!", {
         description: `${qtd} un do Lote ${numLoteAntigo} foram baixadas por perda e substituídas pelo Lote ${numLoteNovo} no Livro e Prontuário.`,

@@ -101,12 +101,12 @@ export async function initializeApp() {
                     "created_at" TEXT
                 );
             `;
-            await invoke("execute_postgres", { ip, dbName, password, query });
+            await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
 
             // Limpeza definitiva de metades do banco de dados
             try {
                 await invoke("execute_postgres", {
-                    ip, dbName, password,
+                    ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password,
                     query: `
                         DELETE FROM "GavetaPaciente";
                     `
@@ -118,7 +118,7 @@ export async function initializeApp() {
             // Sincronização e padronização definitiva dos nomes de alas renomeadas (R2 -> REABILITAÇÃO II, N1 -> NEURO I)
             try {
                 await invoke("execute_postgres", {
-                    ip, dbName, password,
+                    ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password,
                     query: `
                         UPDATE "Paciente" p
                         SET "alaNome" = a."nome"
@@ -140,7 +140,7 @@ export async function initializeApp() {
             // Reconciliação automática do estoque Central e Satélite com a soma de lotes físicos
             try {
                 await invoke("execute_postgres", {
-                    ip, dbName, password,
+                    ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password,
                     query: `
                         UPDATE "Medicamento" m
                         SET "estoque_atual" = sub.total_central
@@ -185,7 +185,7 @@ export async function initializeApp() {
                     ];
 
                     const alasQuery = `SELECT * FROM "Ala" WHERE "nome" LIKE '%R2%'`;
-                    const alas = await invoke("query_postgres", { ip, dbName, password, query: alasQuery });
+                    const alas = await invoke("query_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query: alasQuery });
                     let alaId = null;
                     let alaNome = "R2";
                     
@@ -196,7 +196,7 @@ export async function initializeApp() {
 
                     for (const p of pacientesR2) {
                         const checkQuery = `SELECT * FROM "Paciente" WHERE "prontuario" = '${p.prontuario}'`;
-                        const existing = await invoke("query_postgres", { ip, dbName, password, query: checkQuery });
+                        const existing = await invoke("query_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query: checkQuery });
                         if (!existing || existing.length === 0) {
                             const id = crypto.randomUUID();
                             const insertQuery = `
@@ -205,7 +205,7 @@ export async function initializeApp() {
                                 VALUES 
                                 ('${id}', '${p.nome}', '${p.prontuario}', '${p.idade}', ${alaId ? `'${alaId}'` : 'NULL'}, '${alaNome}', 'Ativo', CURRENT_TIMESTAMP)
                             `;
-                            await invoke("execute_postgres", { ip, dbName, password, query: insertQuery });
+                            await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query: insertQuery });
                         }
                     }
                     localStorage.setItem("migrated_patients_r2", "true");
@@ -217,7 +217,7 @@ export async function initializeApp() {
             
             // Start PostgreSQL listen/notify loop
             try {
-                await invoke("start_db_listener", { ip, dbName, password });
+                await invoke("start_db_listener", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password });
             } catch (err) {
                 console.warn("DB Listener não suportado/iniciado:", err);
             }

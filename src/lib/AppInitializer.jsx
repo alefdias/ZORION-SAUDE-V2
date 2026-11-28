@@ -8,6 +8,7 @@
 
 import { useEffect, useState, createContext, useContext } from "react";
 import { initializeApp, initSyncManager } from "@/api/syncManager";
+import { getEdition } from "@/config/editions";
 import logo from "../assets/logo-tr.png";
 import { WelcomeScreen } from "./WelcomeScreen";
 
@@ -93,6 +94,18 @@ export function AppInitializer({ children }) {
 
     async function start() {
       try {
+        // A edição Diretoria usa usuário PostgreSQL somente leitura.
+        // Não executa DDL/UPDATE de inicialização.
+        if (getEdition().readOnly) {
+          setMessage("Modo somente leitura. Abrindo painel…");
+          setProgress(100);
+          setTimeout(() => {
+            setLoading(false);
+            setShowWelcome(true);
+          }, 250);
+          return;
+        }
+
         setMessage("Verificando banco de dados local…");
         setProgress(5);
 

@@ -8,8 +8,11 @@ pub async fn test_postgres_connection(
     ip: String,
     db_name: String,
     password: String,
+    user: Option<String>,
 ) -> Result<String, String> {
-    let conn_str = format!("host={} user=postgres password={} dbname={} connect_timeout=3", ip, password, db_name);
+    let pg_user = user.unwrap_or_else(|| "postgres".to_string());
+    let conn_str = format!("host={} user={} password={} dbname={} connect_timeout=3", ip, pg_user, password, db_name);
+    let pode_inicializar_schema = pg_user == "postgres";
     
     let result = tauri::async_runtime::spawn_blocking(move || {
         match Client::connect(&conn_str, NoTls) {
@@ -18,6 +21,7 @@ pub async fn test_postgres_connection(
                     return Err(format!("Conectado, mas falhou ao executar query: {}", e));
                 }
                 
+                if pode_inicializar_schema {
                 // Cria as tabelas necessárias automaticamente
                 let schema = include_str!("../../database/001_initial_schema.sql");
                 if let Err(_batch_err) = client.batch_execute(schema) {
@@ -43,8 +47,14 @@ pub async fn test_postgres_connection(
                         return Err(format!("Conectado, mas falhou ao inicializar tabelas: {}", msg));
                     }
                 }
+                }
 
-                Ok("Conexão bem-sucedida e banco de dados inicializado!".to_string())
+                let mensagem = if pode_inicializar_schema {
+                    "Conexão bem-sucedida e banco de dados inicializado!"
+                } else {
+                    "Conexão bem-sucedida!"
+                };
+                Ok(mensagem.to_string())
             },
             Err(e) => {
                 Err(format!("Falha na conexão: {}", e))
@@ -60,9 +70,11 @@ pub async fn query_postgres(
     ip: String,
     db_name: String,
     password: String,
+    user: Option<String>,
     query: String,
 ) -> Result<Vec<Value>, String> {
-    let conn_str = format!("host={} user=postgres password={} dbname={} connect_timeout=3", ip, password, db_name);
+    let pg_user = user.unwrap_or_else(|| "postgres".to_string());
+    let conn_str = format!("host={} user={} password={} dbname={} connect_timeout=3", ip, pg_user, password, db_name);
     
     let result = tauri::async_runtime::spawn_blocking(move || {
         let mut client = Client::connect(&conn_str, NoTls).map_err(|e| format!("Conexão falhou: {}", e))?;
@@ -117,9 +129,11 @@ pub async fn execute_postgres(
     ip: String,
     db_name: String,
     password: String,
+    user: Option<String>,
     query: String,
 ) -> Result<u64, String> {
-    let conn_str = format!("host={} user=postgres password={} dbname={} connect_timeout=3", ip, password, db_name);
+    let pg_user = user.unwrap_or_else(|| "postgres".to_string());
+    let conn_str = format!("host={} user={} password={} dbname={} connect_timeout=3", ip, pg_user, password, db_name);
     
     let result = tauri::async_runtime::spawn_blocking(move || {
         let mut client = Client::connect(&conn_str, NoTls).map_err(|e| format!("Conexão falhou: {:?}", e))?;
@@ -137,8 +151,10 @@ pub async fn start_db_listener(
     ip: String,
     db_name: String,
     password: String,
+    user: Option<String>,
 ) -> Result<(), String> {
-    let conn_str = format!("host={} user=postgres password={} dbname={} connect_timeout=3", ip, password, db_name);
+    let pg_user = user.unwrap_or_else(|| "postgres".to_string());
+    let conn_str = format!("host={} user={} password={} dbname={} connect_timeout=3", ip, pg_user, password, db_name);
     
     std::thread::spawn(move || {
         loop {

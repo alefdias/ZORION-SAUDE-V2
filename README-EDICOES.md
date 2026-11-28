@@ -93,7 +93,8 @@ O **Carrinho** não entra no build enquanto `enabled: false`.
    - `zorion_rt` → leitura + auditoria.
    - `zorion_diretoria` → somente SELECT.
    - `zorion_rh` → leitura/escrita de usuários.
-2. Alterar o Rust para aceitar `usuário` na conexão.
+   - Script: `database/security/00_criar_usuarios_edicoes.sql`
+2. Alterar o Rust para aceitar `usuário` na conexão (já implementado).
 3. Criar views para a Diretoria.
 4. Completar a matriz de permissões por ação.
 5. Hash de senha (Argon2/bcrypt) e remoção da senha mestre `admin123`.

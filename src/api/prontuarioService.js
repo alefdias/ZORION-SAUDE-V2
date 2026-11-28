@@ -7,7 +7,7 @@ function getPgConfig() {
   if (!ip || !password) {
     throw new Error("PostgreSQL não configurado.");
   }
-  return { ip, dbName, password };
+  return { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password };
 }
 
 let tablesEnsured = false;
@@ -15,7 +15,7 @@ let tablesEnsured = false;
 export async function ensureProntuarioTables() {
   if (tablesEnsured) return;
   try {
-    const { ip, dbName, password } = getPgConfig();
+    const { ip, dbName, user, password } = getPgConfig();
     const query = `
       CREATE TABLE IF NOT EXISTS "ProntuarioEvolucao" (
           "id" TEXT PRIMARY KEY,
@@ -87,7 +87,7 @@ export async function ensureProntuarioTables() {
       CREATE INDEX IF NOT EXISTS "idx_prontuario_alergia_paciente" ON "ProntuarioAlergia" ("paciente_id");
       CREATE INDEX IF NOT EXISTS "idx_prontuario_documento_paciente" ON "ProntuarioDocumento" ("paciente_id", "data_emissao");
     `;
-    await invoke("execute_postgres", { ip, dbName, password, query });
+    await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
     tablesEnsured = true;
   } catch (e) {
     console.warn("Aviso ao verificar tabelas do Prontuário:", e);
@@ -100,14 +100,14 @@ export const ProntuarioService = {
     if (!pacienteId) return [];
     try {
       await ensureProntuarioTables();
-      const { ip, dbName, password } = getPgConfig();
+      const { ip, dbName, user, password } = getPgConfig();
       const safeId = String(pacienteId).replace(/'/g, "''");
       const query = `
         SELECT * FROM "ProntuarioEvolucao"
         WHERE "paciente_id" = '${safeId}' AND "deleted_at" IS NULL
         ORDER BY "data_hora" DESC;
       `;
-      return await invoke("query_postgres", { ip, dbName, password, query }) || [];
+      return await invoke("query_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query }) || [];
     } catch (e) {
       console.warn("Erro ao buscar evoluções clínicas:", e);
       return [];
@@ -131,7 +131,7 @@ export const ProntuarioService = {
   }) {
     if (!paciente_id || !descricao) throw new Error("Paciente e descrição são obrigatórios.");
     await ensureProntuarioTables();
-    const { ip, dbName, password } = getPgConfig();
+    const { ip, dbName, user, password } = getPgConfig();
 
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
@@ -164,14 +164,14 @@ export const ProntuarioService = {
       NOTIFY table_change;
     `;
 
-    await invoke("execute_postgres", { ip, dbName, password, query });
+    await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
     return { id, paciente_id, tipo, titulo, descricao, data_hora: now };
   },
 
   async deleteEvolucao(id) {
     if (!id) return;
     await ensureProntuarioTables();
-    const { ip, dbName, password } = getPgConfig();
+    const { ip, dbName, user, password } = getPgConfig();
     const now = new Date().toISOString();
     const query = `
       UPDATE "ProntuarioEvolucao"
@@ -180,7 +180,7 @@ export const ProntuarioService = {
       NOTIFY app_update;
       NOTIFY table_change;
     `;
-    await invoke("execute_postgres", { ip, dbName, password, query });
+    await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
   },
 
   // ─── EXAMES LABORATORIAIS E IMAGEM ──────────────────────────────────────────
@@ -188,14 +188,14 @@ export const ProntuarioService = {
     if (!pacienteId) return [];
     try {
       await ensureProntuarioTables();
-      const { ip, dbName, password } = getPgConfig();
+      const { ip, dbName, user, password } = getPgConfig();
       const safeId = String(pacienteId).replace(/'/g, "''");
       const query = `
         SELECT * FROM "ProntuarioExame"
         WHERE "paciente_id" = '${safeId}' AND "deleted_at" IS NULL
         ORDER BY "data_solicitacao" DESC, "created_at" DESC;
       `;
-      return await invoke("query_postgres", { ip, dbName, password, query }) || [];
+      return await invoke("query_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query }) || [];
     } catch (e) {
       console.warn("Erro ao buscar exames:", e);
       return [];
@@ -216,7 +216,7 @@ export const ProntuarioService = {
   }) {
     if (!paciente_id || !nome_exame) throw new Error("Paciente e nome do exame são obrigatórios.");
     await ensureProntuarioTables();
-    const { ip, dbName, password } = getPgConfig();
+    const { ip, dbName, user, password } = getPgConfig();
 
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
@@ -244,14 +244,14 @@ export const ProntuarioService = {
       NOTIFY table_change;
     `;
 
-    await invoke("execute_postgres", { ip, dbName, password, query });
+    await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
     return { id, paciente_id, nome_exame, status, created_at: now };
   },
 
   async updateExame(id, updates = {}) {
     if (!id) return;
     await ensureProntuarioTables();
-    const { ip, dbName, password } = getPgConfig();
+    const { ip, dbName, user, password } = getPgConfig();
 
     const setClauses = [];
     if (updates.status) setClauses.push(`"status" = '${String(updates.status).replace(/'/g, "''")}'`);
@@ -268,13 +268,13 @@ export const ProntuarioService = {
       NOTIFY app_update;
       NOTIFY table_change;
     `;
-    await invoke("execute_postgres", { ip, dbName, password, query });
+    await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
   },
 
   async deleteExame(id) {
     if (!id) return;
     await ensureProntuarioTables();
-    const { ip, dbName, password } = getPgConfig();
+    const { ip, dbName, user, password } = getPgConfig();
     const now = new Date().toISOString();
     const query = `
       UPDATE "ProntuarioExame"
@@ -283,7 +283,7 @@ export const ProntuarioService = {
       NOTIFY app_update;
       NOTIFY table_change;
     `;
-    await invoke("execute_postgres", { ip, dbName, password, query });
+    await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
   },
 
   // ─── ALERGIAS E SENSIBILIDADES ──────────────────────────────────────────────
@@ -291,7 +291,7 @@ export const ProntuarioService = {
     if (!pacienteId) return [];
     try {
       await ensureProntuarioTables();
-      const { ip, dbName, password } = getPgConfig();
+      const { ip, dbName, user, password } = getPgConfig();
       const safeId = String(pacienteId).replace(/'/g, "''");
       const query = `
         SELECT * FROM "ProntuarioAlergia"
@@ -305,7 +305,7 @@ export const ProntuarioService = {
           END,
           "created_at" DESC;
       `;
-      return await invoke("query_postgres", { ip, dbName, password, query }) || [];
+      return await invoke("query_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query }) || [];
     } catch (e) {
       console.warn("Erro ao buscar alergias:", e);
       return [];
@@ -322,7 +322,7 @@ export const ProntuarioService = {
   }) {
     if (!paciente_id || !agente) throw new Error("Paciente e agente são obrigatórios.");
     await ensureProntuarioTables();
-    const { ip, dbName, password } = getPgConfig();
+    const { ip, dbName, user, password } = getPgConfig();
 
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
@@ -342,7 +342,7 @@ export const ProntuarioService = {
         '${now}'
       );
     `;
-    await invoke("execute_postgres", { ip, dbName, password, query });
+    await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
 
     // Sincroniza string acumulada no cadastro do paciente
     await this.syncPacienteAlergiasString(paciente_id);
@@ -352,14 +352,14 @@ export const ProntuarioService = {
   async deleteAlergia(id, paciente_id) {
     if (!id) return;
     await ensureProntuarioTables();
-    const { ip, dbName, password } = getPgConfig();
+    const { ip, dbName, user, password } = getPgConfig();
     const now = new Date().toISOString();
     const query = `
       UPDATE "ProntuarioAlergia"
       SET "deleted_at" = '${now}'
       WHERE "id" = '${String(id).replace(/'/g, "''")}';
     `;
-    await invoke("execute_postgres", { ip, dbName, password, query });
+    await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
     if (paciente_id) {
       await this.syncPacienteAlergiasString(paciente_id);
     }
@@ -369,7 +369,7 @@ export const ProntuarioService = {
     try {
       const list = await this.listAlergias(pacienteId);
       const str = list.map(a => `${a.agente} (${a.gravidade})`).join(", ");
-      const { ip, dbName, password } = getPgConfig();
+      const { ip, dbName, user, password } = getPgConfig();
       const query = `
         UPDATE "Paciente"
         SET "alergias" = '${str.replace(/'/g, "''")}'
@@ -377,7 +377,7 @@ export const ProntuarioService = {
         NOTIFY app_update;
         NOTIFY table_change;
       `;
-      await invoke("execute_postgres", { ip, dbName, password, query });
+      await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
     } catch (e) {
       console.warn("Erro ao sincronizar texto de alergias:", e);
     }
@@ -388,14 +388,14 @@ export const ProntuarioService = {
     if (!pacienteId) return [];
     try {
       await ensureProntuarioTables();
-      const { ip, dbName, password } = getPgConfig();
+      const { ip, dbName, user, password } = getPgConfig();
       const safeId = String(pacienteId).replace(/'/g, "''");
       const query = `
         SELECT * FROM "ProntuarioDocumento"
         WHERE "paciente_id" = '${safeId}' AND "deleted_at" IS NULL
         ORDER BY "data_emissao" DESC, "created_at" DESC;
       `;
-      return await invoke("query_postgres", { ip, dbName, password, query }) || [];
+      return await invoke("query_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query }) || [];
     } catch (e) {
       console.warn("Erro ao buscar documentos:", e);
       return [];
@@ -413,7 +413,7 @@ export const ProntuarioService = {
   }) {
     if (!paciente_id || !titulo || !conteudo) throw new Error("Paciente, título e conteúdo são obrigatórios.");
     await ensureProntuarioTables();
-    const { ip, dbName, password } = getPgConfig();
+    const { ip, dbName, user, password } = getPgConfig();
 
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
@@ -437,14 +437,14 @@ export const ProntuarioService = {
       NOTIFY table_change;
     `;
 
-    await invoke("execute_postgres", { ip, dbName, password, query });
+    await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
     return { id, paciente_id, titulo, categoria, created_at: now };
   },
 
   async deleteDocumento(id) {
     if (!id) return;
     await ensureProntuarioTables();
-    const { ip, dbName, password } = getPgConfig();
+    const { ip, dbName, user, password } = getPgConfig();
     const now = new Date().toISOString();
     const query = `
       UPDATE "ProntuarioDocumento"
@@ -453,14 +453,14 @@ export const ProntuarioService = {
       NOTIFY app_update;
       NOTIFY table_change;
     `;
-    await invoke("execute_postgres", { ip, dbName, password, query });
+    await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
   },
 
   // ─── RESUMO / DADOS CLÍNICOS RÁPIDOS ───────────────────────────────────────
   async updatePacienteResumo(pacienteId, { observacoes, diagnostico, status }) {
     if (!pacienteId) return;
     await ensureProntuarioTables();
-    const { ip, dbName, password } = getPgConfig();
+    const { ip, dbName, user, password } = getPgConfig();
 
     const sets = [];
     if (observacoes !== undefined) sets.push(`"observacoes" = '${String(observacoes).replace(/'/g, "''")}'`);
@@ -476,6 +476,6 @@ export const ProntuarioService = {
       NOTIFY app_update;
       NOTIFY table_change;
     `;
-    await invoke("execute_postgres", { ip, dbName, password, query });
+    await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
   }
 };
