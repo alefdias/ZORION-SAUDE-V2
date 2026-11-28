@@ -3,7 +3,9 @@
   "identifier": "com.zorion.rh",
   "mainBinaryName": "zorion-rh",
   "build": {
-    "beforeBuildCommand": "npm run build:rh"
+    "beforeDevCommand": "npm run dev:rh",
+    "beforeBuildCommand": "npm run build:rh",
+    "devUrl": "http://localhost:5176"
   },
   "app": {
     "windows": [

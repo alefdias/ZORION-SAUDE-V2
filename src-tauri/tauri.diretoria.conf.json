@@ -3,7 +3,9 @@
   "identifier": "com.zorion.diretoria",
   "mainBinaryName": "zorion-diretoria",
   "build": {
-    "beforeBuildCommand": "npm run build:diretoria"
+    "beforeDevCommand": "npm run dev:diretoria",
+    "beforeBuildCommand": "npm run build:diretoria",
+    "devUrl": "http://localhost:5175"
   },
   "app": {
     "windows": [

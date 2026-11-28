@@ -3,7 +3,9 @@
   "identifier": "com.zorion.farmacia",
   "mainBinaryName": "zorion-farmacia",
   "build": {
-    "beforeBuildCommand": "npm run build:farmacia"
+    "beforeDevCommand": "npm run dev:farmacia",
+    "beforeBuildCommand": "npm run build:farmacia",
+    "devUrl": "http://localhost:5173"
   },
   "app": {
     "windows": [

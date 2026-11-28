@@ -3,7 +3,9 @@
   "identifier": "com.zorion.carrinho",
   "mainBinaryName": "zorion-carrinho",
   "build": {
-    "beforeBuildCommand": "npm run build:carrinho"
+    "beforeDevCommand": "npm run dev:carrinho",
+    "beforeBuildCommand": "npm run build:carrinho",
+    "devUrl": "http://localhost:5177"
   },
   "app": {
     "windows": [
