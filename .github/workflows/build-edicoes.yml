@@ -106,7 +106,7 @@ jobs:
           done
 
           for candidate in \
-            "src-tauri/target/release/zorion-${matrix.edition}.exe" \
+            "src-tauri/target/release/zorion-${{ matrix.edition }}.exe" \
             "src-tauri/target/release/zorion-saude.exe" \
             "src-tauri/target/release/Zorion Saude.exe"; do
             if [ -f "$candidate" ]; then
