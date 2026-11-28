@@ -242,6 +242,15 @@ const moduleSections = [
     ]
   },
   {
+    id: "diretoria",
+    name: "Diretoria",
+    icon: TrendingUp,
+    mainPage: "Diretoria",
+    menu: [
+      { name: "Painel da Diretoria", icon: TrendingUp, page: "Diretoria" },
+    ]
+  },
+  {
     id: "rh",
     name: "Recursos Humanos",
     icon: Users,
@@ -293,6 +302,12 @@ function getCurrentSection(pageName) {
   if (pageName === "RH") {
     try { sessionStorage.setItem("zorion_active_section", "rh"); } catch (e) {}
     return moduleSections.find(sec => sec.id === "rh");
+  }
+
+  // Página exclusiva da Diretoria
+  if (pageName === "Diretoria") {
+    try { sessionStorage.setItem("zorion_active_section", "diretoria"); } catch (e) {}
+    return moduleSections.find(sec => sec.id === "diretoria");
   }
 
   // Páginas exclusivas do RT

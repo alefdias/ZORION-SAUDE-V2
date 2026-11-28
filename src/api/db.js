@@ -243,6 +243,7 @@ const ensureTableQuery = {
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "especialidade" TEXT;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "cargo" TEXT;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "modulos" TEXT;
+    ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "permissoes" TEXT;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "setor" TEXT;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "turno" TEXT;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "conselho_uf" TEXT;
@@ -250,7 +251,11 @@ const ensureTableQuery = {
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "primeiro_acesso" BOOLEAN DEFAULT true;
     INSERT INTO "Usuario" ("id", "nome", "login", "senha", "perfil", "primeiro_acesso") 
     SELECT 'user-admin-uuid', 'Administrador', 'admin', 'admin123', 'admin', false
-    WHERE NOT EXISTS (SELECT 1 FROM "Usuario");
+    WHERE NOT EXISTS (SELECT 1 FROM "Usuario" WHERE "login" = 'admin');
+
+    INSERT INTO "Usuario" ("id", "nome", "login", "senha", "perfil", "cargo", "modulos", "permissoes", "primeiro_acesso")
+    SELECT 'user-diretoria-uuid', 'Diretoria', 'diretoria', 'diretoria123', 'diretoria', 'diretoria', '["diretoria"]', '{"diretoria":"ver"}', true
+    WHERE NOT EXISTS (SELECT 1 FROM "Usuario" WHERE "login" = 'diretoria');
   `,
   NotificacaoFarmacia: `
     CREATE TABLE IF NOT EXISTS "NotificacaoFarmacia" (

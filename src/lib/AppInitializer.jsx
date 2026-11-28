@@ -166,7 +166,7 @@ export function AppInitializer({ children }) {
             pacientes_medicao: "#/PacientesMedicao",
             farmacia_satelite: "#/Satelite",
             responsavel_tecnico: "#/ResponsavelTecnico",
-            diretoria: "#/Dashboard",
+            diretoria: "#/Diretoria",
             rh: "#/RH"
           };
 
@@ -178,7 +178,7 @@ export function AppInitializer({ children }) {
             pacientes_medicao: "satelite",
             farmacia_satelite: "satelite",
             responsavel_tecnico: "rt",
-            diretoria: "estoque",
+            diretoria: "diretoria",
             rh: "rh"
           };
           if (sectionMap[modKey]) {

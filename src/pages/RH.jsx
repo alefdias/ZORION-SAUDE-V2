@@ -82,6 +82,12 @@ const MODULOS = [
 
 const TURNOS = ["Diurno", "Manhã", "Tarde", "Noite", "Integral"];
 
+const NIVEIS = [
+  { value: "ver", label: "Somente ver" },
+  { value: "operar", label: "Operar" },
+  { value: "gerenciar", label: "Gerenciar" },
+];
+
 const FORM_INICIAL = {
   nome: "",
   login: "",
@@ -94,7 +100,22 @@ const FORM_INICIAL = {
   setor: "",
   turno: "Diurno",
   modulos: ["estoque_farmacia", "farmacia_satelite"],
+  permissoes: {
+    estoque_farmacia: "operar",
+    farmacia_satelite: "operar",
+  },
 };
+
+function parsePermissoes(valor) {
+  if (!valor) return {};
+  if (typeof valor === "object") return valor;
+  try {
+    const parsed = JSON.parse(valor);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
 
 function parseModulos(valor) {
   if (!valor) return [];
@@ -202,6 +223,7 @@ export default function RH() {
       setor: usuario.setor || "",
       turno: usuario.turno || "Diurno",
       modulos: parseModulos(usuario.modulos),
+      permissoes: parsePermissoes(usuario.permissoes),
     });
     setDialogOpen(true);
   };
@@ -209,11 +231,19 @@ export default function RH() {
   const toggleModulo = (id) => {
     setForm((prev) => {
       const atual = prev.modulos || [];
+      const ativo = atual.includes(id);
+      const permissoes = { ...(prev.permissoes || {}) };
+
+      if (ativo) {
+        delete permissoes[id];
+      } else if (!permissoes[id]) {
+        permissoes[id] = "operar";
+      }
+
       return {
         ...prev,
-        modulos: atual.includes(id)
-          ? atual.filter((item) => item !== id)
-          : [...atual, id],
+        modulos: ativo ? atual.filter((item) => item !== id) : [...atual, id],
+        permissoes,
       };
     });
   };
@@ -286,6 +316,7 @@ export default function RH() {
       setor: form.setor.trim(),
       turno: form.turno,
       modulos: JSON.stringify(form.modulos),
+      permissoes: JSON.stringify(form.permissoes || {}),
     };
 
     setSaving(true);
@@ -716,6 +747,50 @@ export default function RH() {
                 })}
               </div>
             </div>
+
+            {form.modulos.length > 0 && (
+              <div className="space-y-2">
+                <Label className="text-xs font-semibold">Permissões por módulo</Label>
+                <p className="text-[10px] text-slate-500 -mt-1">
+                  Ver = somente leitura • Operar = rotina do setor • Gerenciar = inclui exclusões e configurações.
+                </p>
+                <div className="space-y-1.5">
+                  {form.modulos.map((moduloId) => {
+                    const modulo = MODULOS.find((item) => item.id === moduloId);
+                    return (
+                      <div
+                        key={moduloId}
+                        className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 px-3 py-2"
+                      >
+                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                          {modulo?.label || moduloId}
+                        </span>
+                        <Select
+                          value={form.permissoes?.[moduloId] || "operar"}
+                          onValueChange={(value) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              permissoes: { ...(prev.permissoes || {}), [moduloId]: value },
+                            }))
+                          }
+                        >
+                          <SelectTrigger className="h-8 w-[160px] text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {NIVEIS.map((nivel) => (
+                              <SelectItem key={nivel.value} value={nivel.value}>
+                                {nivel.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>

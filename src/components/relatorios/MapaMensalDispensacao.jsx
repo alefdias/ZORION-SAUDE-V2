@@ -32,50 +32,14 @@ import {
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { isMav, isPsicotropico, getPortaria344List } from "@/utils/mavUtils";
-import { normalizeSearch } from "@/utils/searchUtils";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-
-// Nomes oficiais das alas (tabela "Ala") e apelidos antigos encontrados
-// em pacientes, prescrições e saídas.
-// Corrige nomes antigos gravados com encoding errado (mojibake).
-const repararNomeAla = (nome) =>
-  String(nome || "")
-    .replace(/REABILITAÃ‡ÃƒO/gi, "REABILITAÇÃO")
-    .replace(/Ã‡ÃƒO/gi, "ÇÃO")
-    .replace(/Ã‡/g, "Ç")
-    .replace(/Ãƒ/g, "Ã")
-    .replace(/\s+/g, " ")
-    .trim();
-
-const normalizarNomeAla = (nome) =>
-  normalizeSearch(repararNomeAla(nome)).replace(/\s+/g, " ").trim();
-
-const ALIASES_ALA = {
-  cl1: "CASA LAR l",
-  cl2: "CASA LAR ll",
-  n2: "NEUROLOGICA ll",
-  "neuro i": "NEUROLOGICA l (A)",
-  "neurologica i": "NEUROLOGICA l (A)",
-  "r1 f": "REABILITAÇÃO l ADOLECENTE",
-  "r1 m": "REABILITAÇÃO l MASCULINA",
-  r1m: "REABILITAÇÃO l MASCULINA",
-  r2: "REABILITAÇÃO ll",
-  "r3 dq": "REABILITAÇÃO lll DEPENDENCIA QUIMICA",
-  "r3 t": "REABILITAÇÃO lll TRANSTORNO",
-  r3t: "REABILITAÇÃO lll TRANSTORNO",
-  "reabilitacao ii": "REABILITAÇÃO ll",
-  "reabilitacao ll": "REABILITAÇÃO ll",
-};
-
-const nomeCanonicoAla = (nome) => {
-  const normalizado = normalizarNomeAla(nome);
-  if (!normalizado) return "";
-  return ALIASES_ALA[normalizado] || repararNomeAla(nome);
-};
-
-const nomeEhAlaValida = (nome) =>
-  !!nome && !/perda|almoxarifado|farm[aá]cia sat[eé]lite/i.test(nome);
+import {
+  ALIASES_ALA,
+  normalizarNomeAla,
+  nomeCanonicoAla,
+  nomeEhAlaValida,
+} from "@/utils/alaUtils";
 
 export function formatarApresentacaoMed(med) {
   if (!med) return "COMPRIMIDO";

@@ -4,8 +4,11 @@ import { toast } from "sonner";
 import { getLogs } from "../lib/logger";
 import { db } from "@/api/db";
 import { useQuery } from "@tanstack/react-query";
+import { useEdition } from "@/lib/EditionContext";
 
 export default function ResponsavelTecnico() {
+  const { edition } = useEdition();
+  const podeGerenciarFuncionarios = edition.id === "rh";
   const [showForm, setShowForm] = useState(false);
   const [activeTab, setActiveTab] = useState("usuarios"); // 'usuarios' | 'auditoria'
   const [auditSubTab, setAuditSubTab] = useState("trilha"); // 'trilha' | 'exclusoes' | 'acessos'
@@ -600,7 +603,10 @@ export default function ResponsavelTecnico() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className={`p-6 max-w-7xl mx-auto space-y-6 ${!podeGerenciarFuncionarios ? "rt-sem-gerenciar" : ""}`}>
+      <style>{`
+        .rt-sem-gerenciar .acoes-funcionario { display: none !important; }
+      `}</style>
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
@@ -608,11 +614,11 @@ export default function ResponsavelTecnico() {
             Painel do Responsável Técnico (RT)
           </h1>
           <p className="text-slate-500 text-sm mt-1">
-            Gestão técnica da farmácia, equipe de enfermagem e administração de usuários do sistema.
+            Gestão técnica da farmácia, equipe de enfermagem e conferência de conselhos profissionais.
           </p>
         </div>
         
-        {activeTab === "usuarios" && (
+        {podeGerenciarFuncionarios && activeTab === "usuarios" && (
           <button
             onClick={() => {
               if (showForm) resetForm();
@@ -625,7 +631,7 @@ export default function ResponsavelTecnico() {
           </button>
         )}
 
-        {activeTab === "enfermagem" && (
+        {podeGerenciarFuncionarios && activeTab === "enfermagem" && (
           <div className="flex items-center gap-2">
             <button
               onClick={() => {
@@ -656,7 +662,7 @@ export default function ResponsavelTecnico() {
           </div>
         )}
 
-        {activeTab === "medicos" && (
+        {podeGerenciarFuncionarios && activeTab === "medicos" && (
           <button
             onClick={() => {
               resetForm();
@@ -670,6 +676,16 @@ export default function ResponsavelTecnico() {
           </button>
         )}
       </div>
+
+      {!podeGerenciarFuncionarios && (
+        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 font-semibold">
+          <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>
+            O cadastro e a edição de funcionários agora são feitos exclusivamente no <strong>ZORION RH</strong>.
+            Aqui você apenas consulta a equipe e valida os conselhos profissionais (CRF, COREN e CRM).
+          </span>
+        </div>
+      )}
 
       <div className="flex gap-4 border-b border-slate-200 dark:border-slate-800 pb-2">
         <button 
@@ -1648,7 +1664,7 @@ export default function ResponsavelTecnico() {
                     <th className="py-3 px-6">Cargo Hospitalar</th>
                     <th className="py-3 px-6">Registro COREN</th>
                     <th className="py-3 px-6">Módulos Autorizados</th>
-                    <th className="py-3 px-6 text-center">Ações</th>
+                    <th className="py-3 px-6 text-center acoes-funcionario">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs sm:text-sm">
@@ -1730,7 +1746,7 @@ export default function ResponsavelTecnico() {
                           </div>
                         </td>
 
-                        <td className="py-3.5 px-6 text-center space-x-1.5">
+                        <td className="py-3.5 px-6 text-center space-x-1.5 acoes-funcionario">
                           <button
                             onClick={() => handleOpenResetPasswordModal(u)}
                             className="p-1.5 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/30 rounded-lg transition-colors cursor-pointer"
@@ -1767,13 +1783,13 @@ export default function ResponsavelTecnico() {
                         <div className="flex items-center justify-center gap-2 pt-2">
                           <button
                             onClick={handleNewEnfermeiro}
-                            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md cursor-pointer"
+                            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md cursor-pointer acoes-funcionario"
                           >
                             + Novo Enfermeiro
                           </button>
                           <button
                             onClick={handleNewTecnico}
-                            className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-md cursor-pointer"
+                            className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-md cursor-pointer acoes-funcionario"
                           >
                             + Novo Técnico de Enfermagem
                           </button>
@@ -1876,7 +1892,7 @@ export default function ResponsavelTecnico() {
                   handleCargoChange("medico");
                   setShowForm(true);
                 }}
-                className="bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
+                className="bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors acoes-funcionario"
               >
                 <UserPlus className="w-3.5 h-3.5" />
                 Cadastrar Médico (CRM)
@@ -1892,7 +1908,7 @@ export default function ResponsavelTecnico() {
                     <th className="py-3 px-6">Especialidade</th>
                     <th className="py-3 px-6">Usuário Login</th>
                     <th className="py-3 px-6">Status ZORION-MEDICO</th>
-                    <th className="py-3 px-6 text-center">Ações</th>
+                    <th className="py-3 px-6 text-center acoes-funcionario">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs sm:text-sm">
@@ -1931,7 +1947,7 @@ export default function ResponsavelTecnico() {
                         </span>
                       </td>
 
-                      <td className="py-3.5 px-6 text-center space-x-1">
+                      <td className="py-3.5 px-6 text-center space-x-1 acoes-funcionario">
                         <button
                           onClick={() => setPreviewCarimboMedico(m)}
                           className="p-1.5 text-sky-600 hover:bg-sky-50 dark:hover:bg-sky-900/30 rounded-lg transition-colors cursor-pointer"
@@ -2139,7 +2155,7 @@ export default function ResponsavelTecnico() {
                     <th className="py-3 px-6">Usuário Login</th>
                     <th className="py-3 px-6">Cargo / Perfil</th>
                     <th className="py-3 px-6">Conselho / Registro</th>
-                    <th className="py-3 px-6 text-center">Ações</th>
+                    <th className="py-3 px-6 text-center acoes-funcionario">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs sm:text-sm">
@@ -2224,7 +2240,7 @@ export default function ResponsavelTecnico() {
                           )}
                         </td>
 
-                        <td className="py-3.5 px-6 text-center space-x-1.5">
+                        <td className="py-3.5 px-6 text-center space-x-1.5 acoes-funcionario">
                           <button
                             onClick={() => handleOpenResetPasswordModal(u)}
                             className="p-1.5 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/30 rounded-lg transition-colors cursor-pointer"

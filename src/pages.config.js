@@ -75,6 +75,7 @@ import PassagemPlantao from './pages/PassagemPlantao';
 import SateliteInventario from './pages/SateliteInventario';
 import MapaDispensacao from './pages/MapaDispensacao';
 import RH from './pages/RH';
+import Diretoria from './pages/Diretoria';
 import __Layout from './Layout.jsx';
 
 
@@ -106,6 +107,7 @@ export const PAGES = {
   "PassagemPlantao": PassagemPlantao,
   "MapaDispensacao": MapaDispensacao,
   "RH": RH,
+  "Diretoria": Diretoria,
 }
 
 export const pagesConfig = {
