@@ -60,7 +60,11 @@
     "tauri:build:recepcao": "tauri build --config src-tauri/tauri.recepcao.conf.json",
     "tauri:build:enfermagem": "tauri build --config src-tauri/tauri.enfermagem.conf.json",
     "tauri:build:to": "tauri build --config src-tauri/tauri.terapia_ocupacional.conf.json",
-    "sign:artifacts:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/sign/sign-artifacts.ps1 -Path release-artifacts"
+    "sign:artifacts:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/sign/sign-artifacts.ps1 -Path release-artifacts",
+    "dev:terapia_ocupacional": "vite --mode terapia_ocupacional",
+    "build:terapia_ocupacional": "vite build --mode terapia_ocupacional",
+    "tauri:dev:terapia_ocupacional": "tauri dev --config src-tauri/tauri.terapia_ocupacional.conf.json",
+    "tauri:build:terapia_ocupacional": "tauri build --config src-tauri/tauri.terapia_ocupacional.conf.json"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^17.0.0",
