@@ -10,55 +10,130 @@ function getPgConfig() {
   return { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password };
 }
 
+function esc(val) {
+  return String(val ?? "").replace(/'/g, "''");
+}
+
 let tableEnsured = false;
+
+export const HOSPITAL_MODULES = [
+  "Central",
+  "Satélite",
+  "Médico",
+  "Enfermagem",
+  "Terapia Ocupacional",
+  "Recepção",
+  "RT",
+  "Diretoria",
+  "RH",
+];
 
 export const CHAT_CHANNELS = [
   {
+    id: "farmacia_recepcao",
+    nome: "Geral (Todo o Hospital)",
+    descricao: "Canal aberto e integrado entre todos os setores e profissionais",
+    categoria: "geral",
+    cor: "blue",
+    tag: "Geral",
+  },
+  {
     id: "central_satelite",
     nome: "Satélite ⇄ Central",
-    descricao: "Linha direta de atendimento e urgências entre Satélite e Central",
+    descricao: "Linha direta de reposição, pedidos e urgências de estoque",
     categoria: "direto",
     cor: "sky",
-    modulos: ["Central", "Satélite"],
-    tag: "Linha Direta"
+    tag: "Farmácia",
+  },
+  {
+    id: "medico_farmacia",
+    nome: "Médico ⇄ Farmácia",
+    descricao: "Dúvidas de prescrição, substituições e compras especiais",
+    categoria: "direto",
+    cor: "teal",
+    tag: "Clínico",
+  },
+  {
+    id: "enfermagem_medico",
+    nome: "Enfermagem ⇄ Médico",
+    descricao: "Intercorrências de plantão, aprazamento e condutas",
+    categoria: "direto",
+    cor: "emerald",
+    tag: "Plantão",
   },
   {
     id: "modulo_central",
-    nome: "Módulo Central",
+    nome: "Farmácia Central",
     descricao: "Comunicação e avisos da Farmácia Central",
     categoria: "modulo",
     cor: "blue",
-    modulos: ["Central"],
-    tag: "Central"
+    tag: "Central",
   },
   {
     id: "modulo_satelite",
-    nome: "Módulo Satélite",
-    descricao: "Comunicação da Farmácia Satélite",
+    nome: "Farmácia Satélite",
+    descricao: "Comunicação da Farmácia Satélite e dispensação",
     categoria: "modulo",
     cor: "emerald",
-    modulos: ["Satélite"],
-    tag: "Satélite"
+    tag: "Satélite",
+  },
+  {
+    id: "modulo_medico",
+    nome: "Corpo Clínico (Médico)",
+    descricao: "Canal da equipe médica e prescrição",
+    categoria: "modulo",
+    cor: "indigo",
+    tag: "Médico",
+  },
+  {
+    id: "modulo_enfermagem",
+    nome: "Enfermagem",
+    descricao: "Equipe de enfermagem, técnicos e passagens de plantão",
+    categoria: "modulo",
+    cor: "teal",
+    tag: "Enfermagem",
+  },
+  {
+    id: "modulo_to",
+    nome: "Terapia Ocupacional",
+    descricao: "Equipe de Terapia Ocupacional, grupos e altas",
+    categoria: "modulo",
+    cor: "violet",
+    tag: "TO",
   },
   {
     id: "modulo_recepcao",
-    nome: "Módulo Recepção",
-    descricao: "Comunicação com Recepção, internações e triagem",
+    nome: "Recepção / Internação",
+    descricao: "Internações, leitos, altas e visitas",
     categoria: "modulo",
     cor: "purple",
-    modulos: ["Recepção"],
-    tag: "Recepção"
+    tag: "Recepção",
   },
   {
-    id: "farmacia_recepcao",
-    nome: "Geral (Todos)",
-    descricao: "Canal aberto e integrado entre todos os módulos",
-    categoria: "geral",
-    cor: "indigo",
-    modulos: ["Central", "Satélite", "Recepção"],
-    tag: "Geral"
-  }
+    id: "modulo_gestao",
+    nome: "RT · Diretoria · RH",
+    descricao: "Gestão técnica, administrativa e recursos humanos",
+    categoria: "modulo",
+    cor: "amber",
+    tag: "Gestão",
+  },
 ];
+
+export function normalizeModuleLabel(raw) {
+  const s = String(raw || "").trim().toLowerCase();
+  if (!s) return "Geral";
+  if (s.includes("satel") || s.includes("satél")) return "Satélite";
+  if (s.includes("central") || s.includes("estoque")) return "Central";
+  if (s.includes("medic") || s.includes("médic")) return "Médico";
+  if (s.includes("enferm")) return "Enfermagem";
+  if (s.includes("terapia") || s === "to") return "Terapia Ocupacional";
+  if (s.includes("recep")) return "Recepção";
+  if (s === "rt" || s.includes("responsavel") || s.includes("técnic")) return "RT";
+  if (s.includes("diretor")) return "Diretoria";
+  if (s === "rh" || s.includes("recursos")) return "RH";
+  if (s.includes("carrinho")) return "Carrinho";
+  return raw;
+}
 
 export async function ensureChatTable() {
   if (tableEnsured) return;
@@ -91,8 +166,13 @@ export async function ensureChatTable() {
       ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "status_online" TEXT DEFAULT 'offline';
       ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "ultimo_acesso" TEXT;
       ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "modulo_ativo" TEXT;
+      ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "crm" TEXT;
+      ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "coren" TEXT;
+      ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "crf" TEXT;
+      ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "crefito" TEXT;
+      ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "especialidade" TEXT;
     `;
-    await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
+    await invoke("execute_postgres", { ip, dbName, user, password, query });
     tableEnsured = true;
   } catch (e) {
     console.warn("Aviso ao verificar tabela ChatMessage:", e);
@@ -100,12 +180,10 @@ export async function ensureChatTable() {
 }
 
 export const ChatService = {
-  // Lista dos canais padrão por módulo
   getChannels() {
     return CHAT_CHANNELS;
   },
 
-  // Gera o identificador determinístico do canal 1-a-1 estritamente privado
   getDmChannel(idA, idB) {
     if (!idA || !idB) return null;
     const a = String(idA).toLowerCase().trim();
@@ -115,47 +193,49 @@ export const ChatService = {
     return `dm_${sorted[0]}_${sorted[1]}`;
   },
 
-  // Atualiza a presença (heartbeat e status selecionado)
-  async updatePresence(userId, status = "online", modulo = "Geral") {
-    if (!userId) return;
+  async updatePresence(userId, status = "online", modulo = "Geral", userLogin = null) {
+    if (!userId && !userLogin) return;
     try {
       await ensureChatTable();
       const { ip, dbName, user, password } = getPgConfig();
       const now = new Date().toISOString();
-      const safeUserId = String(userId).replace(/'/g, "''");
-      const safeStatus = (status || "online").replace(/'/g, "''");
-      const safeModulo = (modulo || "Geral").replace(/'/g, "''");
+      const keys = [userId, userLogin].filter(Boolean).map((k) => `'${esc(String(k).toLowerCase().trim())}'`);
+      if (keys.length === 0) return;
+
+      const safeStatus = esc(status || "online");
+      const safeModulo = esc(normalizeModuleLabel(modulo || "Geral"));
 
       const query = `
         UPDATE "Usuario"
         SET "status_online" = '${safeStatus}',
             "ultimo_acesso" = '${now}',
             "modulo_ativo" = '${safeModulo}'
-        WHERE "id" = '${safeUserId}' OR "login" = '${safeUserId}';
-        NOTIFY app_update;
-        NOTIFY table_change;
+        WHERE LOWER(COALESCE("id", '')) IN (${keys.join(", ")})
+           OR LOWER(COALESCE("login", '')) IN (${keys.join(", ")});
       `;
-      await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
+      await invoke("execute_postgres", { ip, dbName, user, password, query });
     } catch (e) {
       console.warn("Erro ao atualizar presença:", e);
     }
   },
 
-  // Lista todos os funcionários com status calculado em tempo real
-  async listStaff(currentUserId = null) {
+  async listStaff(currentUserId = null, currentUserLogin = null) {
     try {
       await ensureChatTable();
       const { ip, dbName, user, password } = getPgConfig();
       const query = `
-        SELECT "id", "nome", "login", "perfil", "crm", "coren", "crf", "especialidade", 
+        SELECT "id", "nome", "login", "perfil", "crm", "coren", "crf", "crefito", "especialidade",
                COALESCE("status_online", 'offline') as status_online,
                "ultimo_acesso", "modulo_ativo"
         FROM "Usuario"
         WHERE "deleted_at" IS NULL
         ORDER BY "nome" ASC;
       `;
-      const rows = await invoke("query_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
+      const rows = await invoke("query_postgres", { ip, dbName, user, password, query });
       const now = Date.now();
+      const myKeys = [currentUserId, currentUserLogin]
+        .filter(Boolean)
+        .map((x) => String(x).toLowerCase().trim());
 
       const processed = (rows || []).map((u) => {
         let effectiveStatus = u.status_online || "offline";
@@ -165,7 +245,6 @@ export const ChatService = {
           const lastSeenTime = new Date(u.ultimo_acesso).getTime();
           const diffSeconds = Math.floor((now - lastSeenTime) / 1000);
 
-          // Se a última atividade foi há mais de 150 segundos (2.5 min), considera offline
           if (diffSeconds > 150) {
             effectiveStatus = "offline";
             const diffMinutes = Math.floor(diffSeconds / 60);
@@ -176,36 +255,34 @@ export const ChatService = {
               vistoTexto = diffHours < 24 ? `Visto há ${diffHours}h` : "Offline";
             }
           } else {
-            vistoTexto = effectiveStatus === "online" ? "Online agora" : effectiveStatus === "ausente" ? "Ausente" : "Em atendimento";
+            vistoTexto =
+              effectiveStatus === "online"
+                ? "Online agora"
+                : effectiveStatus === "ausente"
+                ? "Ausente"
+                : "Em atendimento";
           }
         }
 
-        // Mapear módulo legível
-        let moduloLimpo = u.modulo_ativo || "Geral";
-        if (moduloLimpo.toLowerCase().includes("satelite") || moduloLimpo.toLowerCase().includes("satélite")) {
-          moduloLimpo = "Satélite";
-        } else if (moduloLimpo.toLowerCase().includes("central") || moduloLimpo.toLowerCase().includes("estoque")) {
-          moduloLimpo = "Central";
-        } else if (moduloLimpo.toLowerCase().includes("recep") || moduloLimpo.toLowerCase().includes("recepção")) {
-          moduloLimpo = "Recepção";
-        }
+        const moduloLimpo = normalizeModuleLabel(u.modulo_ativo || u.perfil || "Geral");
+        const uIdLow = String(u.id || "").toLowerCase().trim();
+        const uLoginLow = String(u.login || "").toLowerCase().trim();
 
         return {
           ...u,
           modulo_ativo: moduloLimpo,
           status_online: effectiveStatus,
           vistoTexto,
-          isSelf: currentUserId && (u.id === currentUserId || u.login === currentUserId)
+          isSelf: myKeys.some((k) => k && (k === uIdLow || k === uLoginLow)),
         };
       });
 
-      // Ordenar: Online (1), Ocupado (2), Ausente (3), Offline (4)
       const rank = { online: 1, ocupado: 2, ausente: 3, offline: 4 };
       return processed.sort((a, b) => {
         const rankA = rank[a.status_online] || 5;
         const rankB = rank[b.status_online] || 5;
         if (rankA !== rankB) return rankA - rankB;
-        return (a.nome || "").localeCompare(b.nome || "");
+        return (a.nome || "").localeCompare(b.nome || "", "pt-BR");
       });
     } catch (e) {
       console.warn("Erro ao listar funcionários:", e);
@@ -213,37 +290,59 @@ export const ChatService = {
     }
   },
 
-  // Busca mensagens de um canal com restrição estrita de privacidade
-  async list(canal = "farmacia_recepcao", limit = 100, currentUserId = null, currentUserLogin = null) {
+  async list(
+    canal = "farmacia_recepcao",
+    limit = 120,
+    currentUserId = null,
+    currentUserLogin = null,
+    partnerIds = []
+  ) {
     try {
       await ensureChatTable();
       const { ip, dbName, user, password } = getPgConfig();
-      const safeCanal = (canal || "farmacia_recepcao").replace(/'/g, "''");
-      
-      let privacyFilter = "";
-      // PRIVACIDADE TOTAL: Em canais diretos (DM), NINGUÉM vê a conversa do outro!
+      const safeCanal = esc(canal || "farmacia_recepcao");
+
       if (safeCanal.startsWith("dm_")) {
-        if (!currentUserId && !currentUserLogin) {
-          return []; // Sem autenticação, não expõe nenhuma mensagem privada
-        }
-        const ids = [currentUserId, currentUserLogin]
+        const myIds = [currentUserId, currentUserLogin]
           .filter(Boolean)
-          .map(x => `'${String(x).toLowerCase().replace(/'/g, "''")}'`);
-        
-        privacyFilter = ` AND (
-          LOWER(COALESCE("remetente_id", '')) IN (${ids.join(", ")})
-          OR LOWER(COALESCE("destinatario_id", '')) IN (${ids.join(", ")})
-          OR LOWER("canal") LIKE '%${String(currentUserLogin || currentUserId).toLowerCase().replace(/'/g, "''")}%'
+          .map((x) => `'${esc(String(x).toLowerCase().trim())}'`);
+        if (myIds.length === 0) return [];
+
+        const otherIds = (Array.isArray(partnerIds) ? partnerIds : [])
+          .filter(Boolean)
+          .map((x) => `'${esc(String(x).toLowerCase().trim())}'`);
+
+        let whereClause = `"canal" = '${safeCanal}' AND (
+          LOWER(COALESCE("remetente_id", '')) IN (${myIds.join(", ")})
+          OR LOWER(COALESCE("destinatario_id", '')) IN (${myIds.join(", ")})
         )`;
+
+        // Garante que mensagens enviadas usando id OU login entre os mesmos 2 usuários apareçam juntas
+        if (otherIds.length > 0) {
+          whereClause = `("canal" LIKE 'dm_%' AND (
+            (LOWER(COALESCE("remetente_id", '')) IN (${myIds.join(", ")}) AND LOWER(COALESCE("destinatario_id", '')) IN (${otherIds.join(", ")}))
+            OR
+            (LOWER(COALESCE("remetente_id", '')) IN (${otherIds.join(", ")}) AND LOWER(COALESCE("destinatario_id", '')) IN (${myIds.join(", ")}))
+          ))`;
+        }
+
+        const query = `
+          SELECT * FROM "ChatMessage"
+          WHERE "deleted_at" IS NULL AND ${whereClause}
+          ORDER BY "created_at" DESC
+          LIMIT ${limit};
+        `;
+        const rows = await invoke("query_postgres", { ip, dbName, user, password, query });
+        return (rows || []).reverse();
       }
 
       const query = `
         SELECT * FROM "ChatMessage"
-        WHERE "canal" = '${safeCanal}' AND "deleted_at" IS NULL ${privacyFilter}
+        WHERE "canal" = '${safeCanal}' AND "deleted_at" IS NULL
         ORDER BY "created_at" DESC
         LIMIT ${limit};
       `;
-      const rows = await invoke("query_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
+      const rows = await invoke("query_postgres", { ip, dbName, user, password, query });
       return (rows || []).reverse();
     } catch (e) {
       console.warn("Erro ao buscar mensagens do chat:", e);
@@ -251,17 +350,16 @@ export const ChatService = {
     }
   },
 
-  // Envia mensagem em canal de módulo ou DM
-  async send({ 
-    canal = "farmacia_recepcao", 
-    mensagem, 
+  async send({
+    canal = "farmacia_recepcao",
+    mensagem,
     remetente_id = null,
-    remetente_modulo = "Central", 
-    remetente_usuario = "Usuário", 
+    remetente_modulo = "Geral",
+    remetente_usuario = "Usuário",
     remetente_cargo = "",
     destinatario_id = null,
     destinatario_nome = null,
-    destinatario_modulo = null
+    destinatario_modulo = null,
   }) {
     if (!mensagem || !mensagem.trim()) return null;
     await ensureChatTable();
@@ -269,19 +367,21 @@ export const ChatService = {
 
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
-    const safeCanal = (canal || "farmacia_recepcao").replace(/'/g, "''");
-    const safeMsg = mensagem.trim().replace(/'/g, "''");
-    const safeRemId = remetente_id ? `'${String(remetente_id).replace(/'/g, "''")}'` : "NULL";
-    const safeMod = (remetente_modulo || "Central").replace(/'/g, "''");
-    const safeUser = (remetente_usuario || "Usuário").replace(/'/g, "''");
-    const safeCargo = (remetente_cargo || "").replace(/'/g, "''");
-    const safeDestId = destinatario_id ? `'${String(destinatario_id).replace(/'/g, "''")}'` : "NULL";
-    const safeDestNome = destinatario_nome ? `'${String(destinatario_nome).replace(/'/g, "''")}'` : "NULL";
-    const safeDestMod = destinatario_modulo ? `'${String(destinatario_modulo).replace(/'/g, "''")}'` : "NULL";
+    const safeCanal = esc(canal || "farmacia_recepcao");
+    const safeMsg = esc(mensagem.trim());
+    const safeRemId = remetente_id ? `'${esc(remetente_id)}'` : "NULL";
+    const safeMod = esc(normalizeModuleLabel(remetente_modulo || "Geral"));
+    const safeUser = esc(remetente_usuario || "Usuário");
+    const safeCargo = esc(remetente_cargo || "");
+    const safeDestId = destinatario_id ? `'${esc(destinatario_id)}'` : "NULL";
+    const safeDestNome = destinatario_nome ? `'${esc(destinatario_nome)}'` : "NULL";
+    const safeDestMod = destinatario_modulo
+      ? `'${esc(normalizeModuleLabel(destinatario_modulo))}'`
+      : "NULL";
 
     const query = `
       INSERT INTO "ChatMessage" (
-        "id", "canal", "remetente_id", "remetente_modulo", "remetente_usuario", "remetente_cargo", 
+        "id", "canal", "remetente_id", "remetente_modulo", "remetente_usuario", "remetente_cargo",
         "destinatario_id", "destinatario_nome", "destinatario_modulo", "mensagem", "lida", "created_at"
       ) VALUES (
         '${id}', '${safeCanal}', ${safeRemId}, '${safeMod}', '${safeUser}', '${safeCargo}',
@@ -291,7 +391,7 @@ export const ChatService = {
       NOTIFY table_change;
     `;
 
-    await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
+    await invoke("execute_postgres", { ip, dbName, user, password, query });
     return {
       id,
       canal: safeCanal,
@@ -301,30 +401,28 @@ export const ChatService = {
       remetente_cargo: safeCargo,
       destinatario_id,
       destinatario_nome,
-      destinatario_modulo: destinatario_modulo,
-      mensagem: safeMsg,
+      destinatario_modulo,
+      mensagem: mensagem.trim(),
       lida: false,
-      created_at: now
+      created_at: now,
     };
   },
 
-  // Conta mensagens não lidas em canais públicos/modulares
-  async countUnreadByChannels(currentUserId = null, currentModule = "Geral") {
+  async countUnreadByChannels(currentUserId = null, currentUserLogin = null) {
     try {
       await ensureChatTable();
       const { ip, dbName, user, password } = getPgConfig();
-      
-      let filter = "";
-      if (currentUserId) {
-        const safeUid = String(currentUserId).replace(/'/g, "''");
-        filter = `AND ("remetente_id" IS NULL OR "remetente_id" != '${safeUid}')`;
-      } else {
-        const safeMod = (currentModule || "").replace(/'/g, "''");
-        filter = `AND "remetente_modulo" != '${safeMod}'`;
-      }
+
+      const ids = [currentUserId, currentUserLogin]
+        .filter(Boolean)
+        .map((x) => `'${esc(String(x).toLowerCase().trim())}'`);
+      const filter =
+        ids.length > 0
+          ? `AND ("remetente_id" IS NULL OR LOWER(COALESCE("remetente_id", '')) NOT IN (${ids.join(", ")}))`
+          : "";
 
       const query = `
-        SELECT "canal", COUNT(*) as count 
+        SELECT "canal", COUNT(*) as count
         FROM "ChatMessage"
         WHERE "canal" NOT LIKE 'dm_%'
           ${filter}
@@ -332,7 +430,7 @@ export const ChatService = {
           AND "deleted_at" IS NULL
         GROUP BY "canal";
       `;
-      const rows = await invoke("query_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
+      const rows = await invoke("query_postgres", { ip, dbName, user, password, query });
       const byChannel = {};
       let total = 0;
       for (const r of rows || []) {
@@ -349,40 +447,6 @@ export const ChatService = {
     }
   },
 
-  // Conta mensagens não lidas no canal único
-  async countUnread(canal = "farmacia_recepcao", currentUserId = null, currentModule = "Geral") {
-    try {
-      await ensureChatTable();
-      const { ip, dbName, user, password } = getPgConfig();
-      const safeCanal = (canal || "farmacia_recepcao").replace(/'/g, "''");
-      
-      let filter = "";
-      if (currentUserId) {
-        const safeUid = String(currentUserId).replace(/'/g, "''");
-        filter = `AND ("remetente_id" IS NULL OR "remetente_id" != '${safeUid}')`;
-      } else {
-        const safeMod = (currentModule || "").replace(/'/g, "''");
-        filter = `AND "remetente_modulo" != '${safeMod}'`;
-      }
-
-      const query = `
-        SELECT COUNT(*) as total FROM "ChatMessage"
-        WHERE "canal" = '${safeCanal}' 
-          ${filter}
-          AND "lida" = false
-          AND "deleted_at" IS NULL;
-      `;
-      const res = await invoke("query_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
-      if (res && res[0] && res[0].total !== undefined) {
-        return parseInt(res[0].total, 10) || 0;
-      }
-      return 0;
-    } catch {
-      return 0;
-    }
-  },
-
-  // Contagem de DMs não lidas agrupadas por remetente para a lista de funcionários
   async countUnreadDmsBySender(currentUserId, currentUserLogin = null) {
     if (!currentUserId && !currentUserLogin) return { total: 0, bySender: {} };
     try {
@@ -390,21 +454,19 @@ export const ChatService = {
       const { ip, dbName, user, password } = getPgConfig();
       const ids = [currentUserId, currentUserLogin]
         .filter(Boolean)
-        .map(x => `'${String(x).toLowerCase().replace(/'/g, "''")}'`);
+        .map((x) => `'${esc(String(x).toLowerCase().trim())}'`);
 
       const query = `
-        SELECT "remetente_id", COUNT(*) as count 
+        SELECT "remetente_id", COUNT(*) as count
         FROM "ChatMessage"
         WHERE "canal" LIKE 'dm_%'
-          AND (
-            LOWER(COALESCE("destinatario_id", '')) IN (${ids.join(", ")})
-            OR ("destinatario_id" IS NULL AND LOWER(COALESCE("remetente_id", '')) NOT IN (${ids.join(", ")}))
-          )
+          AND LOWER(COALESCE("destinatario_id", '')) IN (${ids.join(", ")})
+          AND LOWER(COALESCE("remetente_id", '')) NOT IN (${ids.join(", ")})
           AND "lida" = false
           AND "deleted_at" IS NULL
         GROUP BY "remetente_id";
       `;
-      const rows = await invoke("query_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
+      const rows = await invoke("query_postgres", { ip, dbName, user, password, query });
       const bySender = {};
       let total = 0;
       for (const r of rows || []) {
@@ -421,8 +483,6 @@ export const ChatService = {
     }
   },
 
-  // Lista as conversas ativas exclusivas do usuário logado (Inbox / Minhas Conversas)
-  // Garante que ninguém vê a lista de conversas de outro usuário
   async listUserConversations(currentUserId, currentUserLogin = null) {
     if (!currentUserId && !currentUserLogin) return [];
     try {
@@ -430,8 +490,8 @@ export const ChatService = {
       const { ip, dbName, user, password } = getPgConfig();
       const myIds = [currentUserId, currentUserLogin]
         .filter(Boolean)
-        .map(x => String(x).toLowerCase().trim());
-      const idsClause = myIds.map(x => `'${x.replace(/'/g, "''")}'`).join(", ");
+        .map((x) => String(x).toLowerCase().trim());
+      const idsClause = myIds.map((x) => `'${esc(x)}'`).join(", ");
 
       const query = `
         SELECT * FROM "ChatMessage"
@@ -443,7 +503,7 @@ export const ChatService = {
           )
         ORDER BY "created_at" DESC;
       `;
-      const rows = await invoke("query_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
+      const rows = await invoke("query_postgres", { ip, dbName, user, password, query });
       if (!rows || rows.length === 0) return [];
 
       const conversationsMap = new Map();
@@ -451,7 +511,7 @@ export const ChatService = {
       for (const msg of rows) {
         const remLower = String(msg.remetente_id || "").toLowerCase().trim();
         const isFromMe = myIds.includes(remLower);
-        const partnerKey = isFromMe 
+        const partnerKey = isFromMe
           ? String(msg.destinatario_id || "").toLowerCase().trim()
           : remLower;
 
@@ -460,13 +520,19 @@ export const ChatService = {
         if (!conversationsMap.has(partnerKey)) {
           conversationsMap.set(partnerKey, {
             partnerId: partnerKey,
-            partnerNome: isFromMe ? (msg.destinatario_nome || "Colaborador") : (msg.remetente_usuario || "Colaborador"),
-            partnerModulo: isFromMe ? (msg.destinatario_modulo || "Geral") : (msg.remetente_modulo || "Geral"),
-            partnerCargo: isFromMe ? "" : (msg.remetente_cargo || ""),
+            partnerNome: isFromMe
+              ? msg.destinatario_nome || "Colaborador"
+              : msg.remetente_usuario || "Colaborador",
+            partnerModulo: normalizeModuleLabel(
+              isFromMe
+                ? msg.destinatario_modulo || "Geral"
+                : msg.remetente_modulo || "Geral"
+            ),
+            partnerCargo: isFromMe ? "" : msg.remetente_cargo || "",
             lastMessage: msg.mensagem,
             lastMessageTime: msg.created_at,
             lastMessageFromMe: isFromMe,
-            unreadCount: (!msg.lida && !isFromMe) ? 1 : 0
+            unreadCount: !msg.lida && !isFromMe ? 1 : 0,
           });
         } else {
           const conv = conversationsMap.get(partnerKey);
@@ -483,46 +549,50 @@ export const ChatService = {
     }
   },
 
-  // Marca todas como lidas em um canal
-  async markAllAsRead(canal = "farmacia_recepcao", currentUserId = null, currentModule = "Geral", currentUserLogin = null) {
+  async markAllAsRead(
+    canal = "farmacia_recepcao",
+    currentUserId = null,
+    currentUserLogin = null,
+    partnerIds = []
+  ) {
     try {
       await ensureChatTable();
       const { ip, dbName, user, password } = getPgConfig();
-      const safeCanal = (canal || "farmacia_recepcao").replace(/'/g, "''");
-      
-      let filter = "";
-      if (currentUserId || currentUserLogin) {
-        const ids = [currentUserId, currentUserLogin]
+      const safeCanal = esc(canal || "farmacia_recepcao");
+      const myIds = [currentUserId, currentUserLogin]
+        .filter(Boolean)
+        .map((x) => `'${esc(String(x).toLowerCase().trim())}'`);
+
+      let whereClause = `"canal" = '${safeCanal}'`;
+      if (safeCanal.startsWith("dm_") && myIds.length > 0 && partnerIds.length > 0) {
+        const otherIds = partnerIds
           .filter(Boolean)
-          .map(x => `'${String(x).toLowerCase().replace(/'/g, "''")}'`);
-        filter = `AND ("remetente_id" IS NULL OR LOWER(COALESCE("remetente_id", '')) NOT IN (${ids.join(", ")}))`;
-      } else {
-        const safeMod = (currentModule || "").replace(/'/g, "''");
-        filter = `AND "remetente_modulo" != '${safeMod}'`;
+          .map((x) => `'${esc(String(x).toLowerCase().trim())}'`);
+        whereClause = `"canal" LIKE 'dm_%' AND LOWER(COALESCE("remetente_id", '')) IN (${otherIds.join(", ")}) AND LOWER(COALESCE("destinatario_id", '')) IN (${myIds.join(", ")})`;
+      } else if (myIds.length > 0) {
+        whereClause += ` AND ("remetente_id" IS NULL OR LOWER(COALESCE("remetente_id", '')) NOT IN (${myIds.join(", ")}))`;
       }
 
       const query = `
         UPDATE "ChatMessage"
         SET "lida" = true
-        WHERE "canal" = '${safeCanal}'
-          ${filter}
+        WHERE ${whereClause}
           AND "lida" = false
           AND "deleted_at" IS NULL;
         NOTIFY app_update;
         NOTIFY table_change;
       `;
-      await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
+      await invoke("execute_postgres", { ip, dbName, user, password, query });
     } catch (e) {
       console.warn("Aviso ao marcar mensagens como lidas:", e);
     }
   },
 
-  // Exclui mensagem (soft delete com registro de auditoria e NOTIFY)
   async deleteMessage(messageId) {
     try {
       await ensureChatTable();
       const { ip, dbName, user, password } = getPgConfig();
-      const safeId = String(messageId).replace(/'/g, "''");
+      const safeId = esc(messageId);
       const now = new Date().toISOString();
       const query = `
         UPDATE "ChatMessage"
@@ -531,7 +601,7 @@ export const ChatService = {
         NOTIFY app_update;
         NOTIFY table_change;
       `;
-      await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
+      await invoke("execute_postgres", { ip, dbName, user, password, query });
       return true;
     } catch (e) {
       console.warn("Erro ao excluir mensagem:", e);

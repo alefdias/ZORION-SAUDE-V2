@@ -1,141 +1,159 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
-import { 
-  MessagesSquare, 
-  X, 
-  Send, 
-  Users, 
-  Search, 
-  ArrowLeft, 
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import {
+  MessagesSquare,
+  X,
+  Send,
+  Users,
+  Search,
+  ArrowLeft,
   Check,
-  CheckCheck, 
-  ChevronDown,
-  Building2,
-  Pill,
-  UserCheck,
-  Hospital,
-  MessageCircle,
-  UserPlus,
-  MessageSquarePlus,
+  CheckCheck,
   Lock,
   Trash2,
-  Megaphone
+  Megaphone,
+  MessageCircle,
+  ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { ChatService, CHAT_CHANNELS } from "@/api/chatService";
+import {
+  ChatService,
+  CHAT_CHANNELS,
+  HOSPITAL_MODULES,
+  normalizeModuleLabel,
+} from "@/api/chatService";
 import { listen } from "@tauri-apps/api/event";
+import { cn } from "@/lib/utils";
+import { normalizeSearch } from "@/utils/searchUtils";
 
-// Som ao enviar mensagem (Feedback sonoro suave estilo WhatsApp / Messenger)
 function playMessageSentSound() {
   try {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return;
-    const ctx = new AudioContext();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
     const now = ctx.currentTime;
-
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = "sine";
-    // Tom suave ascendente rápido (pop/tick)
-    osc.frequency.setValueAtTime(480, now);
-    osc.frequency.exponentialRampToValueAtTime(780, now + 0.08);
-    gain.gain.setValueAtTime(0.18, now);
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(820, now + 0.08);
+    gain.gain.setValueAtTime(0.12, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.12);
-  } catch (e) {
-    console.warn("Sent chime error:", e);
+    osc.stop(now + 0.13);
+    setTimeout(() => ctx.close().catch(() => {}), 300);
+  } catch {
+    // ignore
   }
 }
 
-// Som ao receber mensagem (Notificação audível cristalina estilo WhatsApp)
 function playMessageReceivedSound() {
   try {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return;
-    const ctx = new AudioContext();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
     const now = ctx.currentTime;
-
-    // Primeiro tom (E5)
-    const osc1 = ctx.createOscillator();
-    const gain1 = ctx.createGain();
-    osc1.type = "sine";
-    osc1.frequency.setValueAtTime(659.25, now);
-    gain1.gain.setValueAtTime(0.2, now);
-    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-    osc1.connect(gain1);
-    gain1.connect(ctx.destination);
-    osc1.start(now);
-    osc1.stop(now + 0.16);
-
-    // Segundo tom (A5 harmônico mais alto)
-    const osc2 = ctx.createOscillator();
-    const gain2 = ctx.createGain();
-    osc2.type = "sine";
-    osc2.frequency.setValueAtTime(880, now + 0.07);
-    gain2.gain.setValueAtTime(0.25, now + 0.07);
-    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-    osc2.connect(gain2);
-    gain2.connect(ctx.destination);
-    osc2.start(now + 0.07);
-    osc2.stop(now + 0.35);
-  } catch (e) {
-    console.warn("Received chime error:", e);
+    [
+      { freq: 659.25, start: 0, dur: 0.16, vol: 0.14 },
+      { freq: 880, start: 0.08, dur: 0.28, vol: 0.16 },
+    ].forEach(({ freq, start, dur, vol }) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + start);
+      gain.gain.setValueAtTime(vol, now + start);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + start);
+      osc.stop(now + start + dur + 0.02);
+    });
+    setTimeout(() => ctx.close().catch(() => {}), 500);
+  } catch {
+    // ignore
   }
 }
+
+function formatTime(iso) {
+  if (!iso) return "";
+  try {
+    const d = new Date(iso);
+    return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return "";
+  }
+}
+
+function getInitials(name) {
+  const parts = String(name || "U").trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] || ""}${parts[parts.length - 1][0] || ""}`.toUpperCase();
+}
+
+const STATUS_META = {
+  online: { label: "Online", dot: "bg-emerald-500", text: "text-emerald-700" },
+  ocupado: { label: "Em atendimento", dot: "bg-rose-500", text: "text-rose-700" },
+  ausente: { label: "Ausente", dot: "bg-amber-500", text: "text-amber-700" },
+  offline: { label: "Offline", dot: "bg-slate-300", text: "text-slate-500" },
+};
+
+const SECTION_TO_MODULE = {
+  estoque: "Central",
+  satelite: "Satélite",
+  rt: "RT",
+  medico: "Médico",
+  enfermagem: "Enfermagem",
+  terapia_ocupacional: "Terapia Ocupacional",
+  recepcao: "Recepção",
+  diretoria: "Diretoria",
+  rh: "RH",
+  carrinho: "Carrinho",
+};
 
 export function ZorionChatWidget({ activeSection, currentUser: propUser }) {
   const [isOpen, setIsOpen] = useState(false);
-  // Inicia prioritariamente em "conversas" (Minhas Conversas Privadas por Login)
-  const [activeTab, setActiveTab] = useState("conversas"); // "conversas" | "equipe" | "dm" | "canais"
-  const [selectedChannelId, setSelectedChannelId] = useState("central_satelite");
-  const [activeContact, setActiveContact] = useState(null); // Funcionário selecionado para DM
-  
-  // Status de presença pessoal do usuário logado
-  const [myStatus, setMyStatus] = useState(() => {
-    return localStorage.getItem("zorion_my_status") || "online";
-  });
-  const [statusMenuOpen, setStatusMenuOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("conversas"); // "conversas" | "equipe" | "canais" | "dm" | "canal_aberto"
+  const [selectedChannelId, setSelectedChannelId] = useState("farmacia_recepcao");
+  const [activeContact, setActiveContact] = useState(null);
+
+  const [myStatus, setMyStatus] = useState(
+    () => localStorage.getItem("zorion_my_status") || "online"
+  );
+  const [manualModule, setManualModule] = useState(
+    () => localStorage.getItem("zorion_chat_selected_module") || ""
+  );
   const [moduloMenuOpen, setModuloMenuOpen] = useState(false);
+  const moduloMenuRef = useRef(null);
 
-  // Módulo de trabalho selecionado pelo operador
-  const [manualModule, setManualModule] = useState(() => {
-    return localStorage.getItem("zorion_chat_selected_module") || null;
-  });
-
-  // Lista de conversas ativas do usuário logado
   const [userConversations, setUserConversations] = useState([]);
-  const [loadingConversations, setLoadingConversations] = useState(false);
-
-  // Lista de funcionários e pesquisa
   const [staffList, setStaffList] = useState([]);
   const [searchStaff, setSearchStaff] = useState("");
-  const [staffModuleFilter, setStaffModuleFilter] = useState("todos"); // "todos" | "Central" | "Satélite" | "Recepção"
+  const [staffModuleFilter, setStaffModuleFilter] = useState("todos");
   const [unreadDms, setUnreadDms] = useState({ total: 0, bySender: {} });
   const [channelUnread, setChannelUnread] = useState({ total: 0, byChannel: {} });
 
-  // Mensagens do canal ativo
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState("");
   const [isSending, setIsSending] = useState(false);
 
-  // Identificação universal e estrita do usuário logado pelo seu LOGIN e ID
+  const messagesEndRef = useRef(null);
+  const lastMsgIdRef = useRef(null);
+
   const currentUser = useMemo(() => {
     let u = propUser;
     if (!u || (!u.id && !u.login)) {
       try {
-        const stored = 
+        const stored =
           sessionStorage.getItem("axion_active_user") ||
           localStorage.getItem("pharma_user") ||
           sessionStorage.getItem("zorion_medico_user") ||
           sessionStorage.getItem("zorion_recepcao_user");
-        if (stored) {
-          u = JSON.parse(stored);
-        }
-      } catch {}
+        if (stored) u = JSON.parse(stored);
+      } catch {
+        // ignore
+      }
     }
     if (u) {
       const login = String(u.login || u.username || "").trim();
@@ -145,61 +163,95 @@ export function ZorionChatWidget({ activeSection, currentUser: propUser }) {
         login: login || id,
         nome: u.nome || u.full_name || u.username || login || "Usuário",
         cargo: u.cargo || u.perfil || "Colaborador",
-        crm: u.crm || "",
-        coren: u.coren || "",
-        crf: u.crf || "",
-        modulo_ativo: u.modulo_ativo || ""
       };
     }
     return { id: "user-default", login: "default", nome: "Usuário", cargo: "Colaborador" };
   }, [propUser]);
 
-  // Chaves padronizadas do usuário atual
-  const currentUserId = currentUser.id || currentUser.login;
-  const currentUserLogin = currentUser.login || currentUser.id;
+  const currentUserId = currentUser.id;
+  const currentUserLogin = currentUser.login;
 
-  // Identificação do módulo atual
   const currentModulo = useMemo(() => {
-    if (manualModule) return manualModule;
-    if (activeSection?.id === "satelite") return "Satélite";
-    if (activeSection?.id === "estoque" || activeSection?.id === "rt") return "Central";
-    if (window.location.hash?.toLowerCase().includes("satelite") || window.location.pathname?.toLowerCase().includes("satelite")) {
-      return "Satélite";
+    if (manualModule) return normalizeModuleLabel(manualModule);
+    if (activeSection?.id && SECTION_TO_MODULE[activeSection.id]) {
+      return SECTION_TO_MODULE[activeSection.id];
     }
-    return "Central";
+    return "Geral";
   }, [manualModule, activeSection]);
 
-  // Canal atual: geral, canal modular ou DM específico estritamente privado
+  const activePartnerIds = useMemo(() => {
+    if (!activeContact) return [];
+    return [activeContact.id, activeContact.login, activeContact.partnerId].filter(Boolean);
+  }, [activeContact]);
+
   const currentCanal = useMemo(() => {
     if (activeTab === "dm" && activeContact) {
-      const myKey = currentUserId || currentUserLogin;
-      const otherKey = activeContact.id || activeContact.login;
-      return ChatService.getDmChannel(myKey, otherKey);
+      return ChatService.getDmChannel(
+        currentUserId || currentUserLogin,
+        activeContact.id || activeContact.partnerId || activeContact.login
+      );
     }
-    if (activeTab === "canais") {
-      return selectedChannelId || "central_satelite";
+    if (activeTab === "canal_aberto") {
+      return selectedChannelId || "farmacia_recepcao";
     }
     return null;
-  }, [activeTab, activeContact, currentUserLogin, currentUserId, selectedChannelId]);
+  }, [activeTab, activeContact, currentUserId, currentUserLogin, selectedChannelId]);
 
-  const activeChannelMeta = useMemo(() => {
-    return CHAT_CHANNELS.find(c => c.id === selectedChannelId) || CHAT_CHANNELS[0];
-  }, [selectedChannelId]);
+  const activeChannelMeta = useMemo(
+    () => CHAT_CHANNELS.find((c) => c.id === selectedChannelId) || CHAT_CHANNELS[0],
+    [selectedChannelId]
+  );
 
-  const messagesEndRef = useRef(null);
-  const lastMsgIdRef = useRef(null);
+  const isMessageFromMe = useCallback(
+    (msg) => {
+      const rem = String(msg?.remetente_id || "").toLowerCase().trim();
+      const myIds = [currentUserId, currentUserLogin]
+        .filter(Boolean)
+        .map((x) => String(x).toLowerCase().trim());
+      if (rem && myIds.includes(rem)) return true;
+      return (
+        !rem &&
+        String(msg?.remetente_usuario || "").toLowerCase().trim() ===
+          String(currentUser.nome || "").toLowerCase().trim()
+      );
+    },
+    [currentUserId, currentUserLogin, currentUser.nome]
+  );
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
+  // Abrir DM com um colaborador (vindos da lista de equipe ou de conversas)
+  const handleStartDm = useCallback(
+    (contact) => {
+      if (!contact) return;
+      const partnerId = contact.id || contact.partnerId || contact.login;
+      const staffMatch = staffList.find(
+        (s) =>
+          String(s.id).toLowerCase() === String(partnerId).toLowerCase() ||
+          String(s.login).toLowerCase() === String(partnerId).toLowerCase()
+      );
+      setActiveContact(
+        staffMatch || {
+          id: partnerId,
+          login: contact.login || partnerId,
+          nome: contact.nome || contact.partnerNome || "Colaborador",
+          perfil: contact.perfil || contact.partnerCargo || "",
+          modulo_ativo: contact.modulo_ativo || contact.partnerModulo || "Geral",
+          status_online: contact.status_online || "offline",
+          vistoTexto: contact.vistoTexto || "Offline",
+        }
+      );
+      lastMsgIdRef.current = null;
+      setActiveTab("dm");
+    },
+    [staffList]
+  );
 
-  // Listener para evento customizado de abrir chat externo (ex: vindo de botões de pedido)
+  // Listener externo (ex.: botão "Abrir chat" em outras telas)
   useEffect(() => {
     const handleExternalOpen = (e) => {
       setIsOpen(true);
       if (e?.detail?.canal) {
         setSelectedChannelId(e.detail.canal);
-        setActiveTab("canais");
+        setActiveTab("canal_aberto");
         setActiveContact(null);
       } else if (e?.detail?.contact) {
         handleStartDm(e.detail.contact);
@@ -207,957 +259,621 @@ export function ZorionChatWidget({ activeSection, currentUser: propUser }) {
     };
     window.addEventListener("open_zorion_chat", handleExternalOpen);
     return () => window.removeEventListener("open_zorion_chat", handleExternalOpen);
-  }, []);
+  }, [handleStartDm]);
 
-  // Heartbeat de Presença do usuário atual
+  // Heartbeat de presença online
   useEffect(() => {
     if (!currentUserId && !currentUserLogin) return;
-
     const ping = () => {
-      ChatService.updatePresence(currentUserLogin || currentUserId, myStatus, currentModulo);
+      ChatService.updatePresence(currentUserId, myStatus, currentModulo, currentUserLogin);
     };
-
     ping();
-    const interval = setInterval(ping, 18000);
-
-    const handleUnload = () => {
-      ChatService.updatePresence(currentUserLogin || currentUserId, "offline", currentModulo);
+    const interval = setInterval(ping, 20000);
+    const onUnload = () => {
+      ChatService.updatePresence(currentUserId, "offline", currentModulo, currentUserLogin);
     };
-    window.addEventListener("beforeunload", handleUnload);
-
+    window.addEventListener("beforeunload", onUnload);
     return () => {
       clearInterval(interval);
-      window.removeEventListener("beforeunload", handleUnload);
+      window.removeEventListener("beforeunload", onUnload);
     };
   }, [currentUserId, currentUserLogin, myStatus, currentModulo]);
 
-  // Mudança de status pelo usuário
-  const handleStatusChange = (newStatus) => {
-    setMyStatus(newStatus);
-    localStorage.setItem("zorion_my_status", newStatus);
-    setStatusMenuOpen(false);
-    ChatService.updatePresence(currentUserLogin || currentUserId, newStatus, currentModulo);
-  };
-
-  // Mudança explícita de módulo pelo usuário
-  const handleModuleSelect = (mod) => {
-    setManualModule(mod);
-    localStorage.setItem("zorion_chat_selected_module", mod);
-    setModuloMenuOpen(false);
-    ChatService.updatePresence(currentUserLogin || currentUserId, myStatus, mod);
-  };
-
-  // Buscar lista de funcionários e contagem de DMs
-  const fetchStaff = async () => {
+  const refreshMetadata = useCallback(async () => {
     try {
-      const list = await ChatService.listStaff(currentUserId);
-      setStaffList(list);
-
-      const dms = await ChatService.countUnreadDmsBySender(currentUserId, currentUserLogin);
+      const [staff, dms, chUnread, convs] = await Promise.all([
+        ChatService.listStaff(currentUserId, currentUserLogin),
+        ChatService.countUnreadDmsBySender(currentUserId, currentUserLogin),
+        ChatService.countUnreadByChannels(currentUserId, currentUserLogin),
+        ChatService.listUserConversations(currentUserId, currentUserLogin),
+      ]);
+      setStaffList(staff);
       setUnreadDms(dms);
-    } catch (e) {
-      console.warn("Erro ao buscar equipe:", e);
+      setChannelUnread(chUnread);
+      setUserConversations(convs);
+    } catch {
+      // ignore
     }
-  };
+  }, [currentUserId, currentUserLogin]);
 
-  // Buscar contagem de não lidas por canal de aviso
-  const fetchUnreadChannels = async () => {
-    try {
-      const res = await ChatService.countUnreadByChannels(currentUserId, currentModulo);
-      setChannelUnread(res);
-    } catch (e) {
-      console.warn("Erro ao buscar não lidas de canais:", e);
-    }
-  };
-
-  // Buscar conversas ativas privadas exclusivas do usuário logado
-  const fetchUserConversations = async () => {
-    if (!currentUserId && !currentUserLogin) return;
-    try {
-      setLoadingConversations(true);
-      const list = await ChatService.listUserConversations(currentUserId, currentUserLogin);
-      setUserConversations(list);
-    } catch (e) {
-      console.warn("Erro ao buscar conversas:", e);
-    } finally {
-      setLoadingConversations(false);
-    }
-  };
-
-  // Buscar mensagens do canal ativo (apenas do canal atual com verificação de segurança)
-  const fetchMessages = async () => {
+  const fetchMessages = useCallback(async () => {
     if (!currentCanal) return;
     try {
-      const list = await ChatService.list(currentCanal, 100, currentUserId, currentUserLogin);
+      const list = await ChatService.list(
+        currentCanal,
+        120,
+        currentUserId,
+        currentUserLogin,
+        activePartnerIds
+      );
       setMessages(list);
-
-      // Tocar som se mensagem nova não foi enviada por mim
       if (list.length > 0) {
         const last = list[list.length - 1];
         if (last && last.id !== lastMsgIdRef.current) {
-          const isFromMe = 
-            String(last.remetente_id || "").toLowerCase() === String(currentUserLogin).toLowerCase() || 
-            String(last.remetente_id || "").toLowerCase() === String(currentUserId).toLowerCase() ||
-            last.remetente_usuario === currentUser.nome;
-
-          if (!isFromMe && lastMsgIdRef.current !== null) {
+          if (lastMsgIdRef.current !== null && !isMessageFromMe(last)) {
             playMessageReceivedSound();
           }
           lastMsgIdRef.current = last.id;
+          setTimeout(() => {
+            messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+          }, 50);
         }
       }
-
-      // Atualizar contadores
-      if (isOpen && currentCanal) {
-        await ChatService.markAllAsRead(currentCanal, currentUserId, currentModulo, currentUserLogin);
+      if (isOpen) {
+        await ChatService.markAllAsRead(
+          currentCanal,
+          currentUserId,
+          currentUserLogin,
+          activePartnerIds
+        );
       }
-      
-      await fetchUnreadChannels();
-      const dms = await ChatService.countUnreadDmsBySender(currentUserId, currentUserLogin);
-      setUnreadDms(dms);
-    } catch (e) {
-      console.warn("Erro ao carregar mensagens:", e);
+    } catch {
+      // ignore
     }
-  };
+  }, [
+    currentCanal,
+    currentUserId,
+    currentUserLogin,
+    activePartnerIds,
+    isOpen,
+    isMessageFromMe,
+  ]);
 
-  // Listeners em tempo real (Postgres LISTEN / NOTIFY e Polling)
+  // Polling + escuta em tempo real do Tauri/PostgreSQL
   useEffect(() => {
-    fetchMessages();
-    fetchStaff();
-    fetchUnreadChannels();
-    fetchUserConversations();
+    refreshMetadata();
+    if (isOpen && currentCanal) {
+      fetchMessages();
+    }
 
-    let unlistenUpdate;
-    let unlistenChange;
+    const pollMs = isOpen ? 4000 : 12000;
+    const timer = setInterval(() => {
+      refreshMetadata();
+      if (isOpen && currentCanal) fetchMessages();
+    }, pollMs);
 
-    const setupListeners = async () => {
-      try {
-        unlistenUpdate = await listen("db_update", () => {
-          fetchMessages();
-          fetchStaff();
-          fetchUnreadChannels();
-          fetchUserConversations();
-        });
-        unlistenChange = await listen("db_change", () => {
-          fetchMessages();
-          fetchStaff();
-          fetchUnreadChannels();
-          fetchUserConversations();
-        });
-      } catch (e) {
-        console.warn("Listeners chat aviso:", e);
-      }
-    };
-
-    setupListeners();
-
-    const msgTimer = setInterval(fetchMessages, isOpen && currentCanal ? 1800 : 4000);
-    const staffTimer = setInterval(() => {
-      fetchStaff();
-      fetchUserConversations();
-    }, 5000);
+    let unlistenTable = null;
+    let unlistenApp = null;
+    try {
+      listen("table_change", () => {
+        refreshMetadata();
+        if (isOpen && currentCanal) fetchMessages();
+      }).then((fn) => {
+        unlistenTable = fn;
+      });
+      listen("app_update", () => {
+        refreshMetadata();
+        if (isOpen && currentCanal) fetchMessages();
+      }).then((fn) => {
+        unlistenApp = fn;
+      });
+    } catch {
+      // ambiente web sem Tauri
+    }
 
     return () => {
-      if (unlistenUpdate) unlistenUpdate();
-      if (unlistenChange) unlistenChange();
-      clearInterval(msgTimer);
-      clearInterval(staffTimer);
+      clearInterval(timer);
+      if (unlistenTable) unlistenTable();
+      if (unlistenApp) unlistenApp();
     };
-  }, [isOpen, currentCanal, currentUserId, currentUserLogin]);
+  }, [isOpen, currentCanal, refreshMetadata, fetchMessages]);
 
-  useEffect(() => {
-    if (isOpen && (activeTab === "dm" || activeTab === "canais") && currentCanal) {
-      scrollToBottom();
-      ChatService.markAllAsRead(currentCanal, currentUserId, currentModulo, currentUserLogin);
-    }
-  }, [messages, isOpen, activeTab, currentCanal]);
-
-  // Envio de mensagem estritamente segura
-  
-  // Excluir mensagem do chat
-  const handleDeleteMessage = async (msgId, e) => {
-    if (e) e.stopPropagation();
-    if (!window.confirm("Deseja realmente apagar esta mensagem?")) return;
-    try {
-      await ChatService.deleteMessage(msgId);
-      setMessages(prev => prev.filter(m => m.id !== msgId));
-      toast.success("Mensagem apagada com sucesso.");
-    } catch (err) {
-      console.error("Erro ao apagar mensagem:", err);
-      toast.error("Não foi possível apagar a mensagem.");
-    }
-  };
-
-const handleSendMessage = async (e) => {
-    if (e) e.preventDefault();
+  const handleSend = async (e) => {
+    e?.preventDefault?.();
     const texto = inputText.trim();
-    if (!texto || isSending || !currentCanal) return;
+    if (!texto || !currentCanal || isSending) return;
 
     setIsSending(true);
     try {
-      const cargoStr = currentUser.crf ? `CRF ${currentUser.crf}` : 
-                       currentUser.crm ? `CRM ${currentUser.crm}` :
-                       currentUser.cargo || currentModulo;
-
-      const destKey = activeTab === "dm" && activeContact ? (activeContact.id || activeContact.login) : null;
-
-      await ChatService.send({
+      const sent = await ChatService.send({
         canal: currentCanal,
         mensagem: texto,
-        remetente_id: currentUserLogin || currentUserId,
+        remetente_id: currentUserId,
         remetente_modulo: currentModulo,
         remetente_usuario: currentUser.nome,
-        remetente_cargo: cargoStr,
-        destinatario_id: destKey,
-        destinatario_nome: activeTab === "dm" && activeContact ? activeContact.nome : null,
-        destinatario_modulo: activeTab === "dm" && activeContact ? activeContact.modulo_ativo : null
+        remetente_cargo: currentUser.cargo,
+        destinatario_id: activeTab === "dm" ? activeContact?.id || activeContact?.login : null,
+        destinatario_nome: activeTab === "dm" ? activeContact?.nome : null,
+        destinatario_modulo: activeTab === "dm" ? activeContact?.modulo_ativo : null,
       });
-
-      playMessageSentSound();
-      setInputText("");
-      await fetchMessages();
-      await fetchUserConversations();
-      scrollToBottom();
-    } catch (e) {
-      console.error("Falha ao enviar mensagem:", e);
+      if (sent) {
+        setInputText("");
+        lastMsgIdRef.current = sent.id;
+        setMessages((prev) => [...prev, sent]);
+        playMessageSentSound();
+        setTimeout(() => {
+          messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        }, 40);
+        refreshMetadata();
+      }
+    } catch (err) {
+      toast.error(`Não foi possível enviar a mensagem: ${err?.message || err}`);
     } finally {
       setIsSending(false);
     }
   };
 
-  const handleKeyDown = (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSendMessage();
+  const handleDeleteMsg = async (msgId) => {
+    try {
+      await ChatService.deleteMessage(msgId);
+      setMessages((prev) => prev.filter((m) => m.id !== msgId));
+      toast.success("Mensagem removida.");
+    } catch {
+      toast.error("Erro ao remover mensagem.");
     }
   };
 
-  // Abrir conversa direta (1-a-1) com um funcionário
-  const handleStartDm = (colleague) => {
-    setActiveContact(colleague);
-    setActiveTab("dm");
-    setMessages([]);
-    lastMsgIdRef.current = null;
+  const handleChangeStatus = (nextStatus) => {
+    setMyStatus(nextStatus);
+    localStorage.setItem("zorion_my_status", nextStatus);
+    ChatService.updatePresence(currentUserId, nextStatus, currentModulo, currentUserLogin);
   };
 
-  // Abrir conversa a partir do item da lista de conversas
-  const handleOpenConversation = (conv) => {
-    const match = staffList.find(s => 
-      String(s.login || "").toLowerCase() === String(conv.partnerId).toLowerCase() ||
-      String(s.id || "").toLowerCase() === String(conv.partnerId).toLowerCase()
-    );
-    const contact = match || {
-      id: conv.partnerId,
-      login: conv.partnerId,
-      nome: conv.partnerNome,
-      modulo_ativo: conv.partnerModulo,
-      cargo: conv.partnerCargo,
-      status_online: "offline"
-    };
-    handleStartDm(contact);
-  };
-
-  // Total de não lidas para o badge do botão flutuante
-  const totalUnreadBadge = (channelUnread?.total || 0) + (unreadDms?.total || 0);
-
-  // Filtragem da lista de funcionários (evita o próprio usuário)
-  const filteredStaff = useMemo(() => {
-    let list = staffList;
-    if (staffModuleFilter !== "todos") {
-      list = list.filter(s => (s.modulo_ativo || "").toLowerCase().includes(staffModuleFilter.toLowerCase()));
+  const handleChangeModulo = (mod) => {
+    setManualModule(mod);
+    if (mod) {
+      localStorage.setItem("zorion_chat_selected_module", mod);
+    } else {
+      localStorage.removeItem("zorion_chat_selected_module");
     }
-    const q = searchStaff.toLowerCase().trim();
-    if (!q) return list;
-    return list.filter(s => 
-      (s.nome || "").toLowerCase().includes(q) ||
-      (s.crm || "").toLowerCase().includes(q) ||
-      (s.coren || "").toLowerCase().includes(q) ||
-      (s.crf || "").toLowerCase().includes(q) ||
-      (s.login || "").toLowerCase().includes(q) ||
-      (s.modulo_ativo || "").toLowerCase().includes(q) ||
-      (s.perfil || "").toLowerCase().includes(q)
-    );
+    ChatService.updatePresence(currentUserId, myStatus, mod || currentModulo, currentUserLogin);
+  };
+
+  const staffOutros = useMemo(() => {
+    const q = normalizeSearch(searchStaff);
+    return staffList.filter((u) => {
+      if (u.isSelf) return false;
+      if (staffModuleFilter !== "todos" && u.modulo_ativo !== staffModuleFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return [u.nome, u.login, u.perfil, u.modulo_ativo, u.especialidade].some((c) =>
+        normalizeSearch(c).includes(q)
+      );
+    });
   }, [staffList, searchStaff, staffModuleFilter]);
 
-  // Formatação de hora
-  const formatHora = (isoStr) => {
-    try {
-      const d = new Date(isoStr);
-      return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-    } catch {
-      return "";
-    }
-  };
+  const onlineCount = useMemo(
+    () => staffList.filter((u) => !u.isSelf && u.status_online === "online").length,
+    [staffList]
+  );
 
-  // Renderizador de Badge de Status
-  const renderStatusBadge = (status) => {
-    switch (status) {
-      case "online":
-        return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]"></span>
-            Online
-          </span>
-        );
-      case "ausente":
-        return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 dark:text-amber-400">
-            <span className="w-2 h-2 rounded-full bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.8)]"></span>
-            Ausente
-          </span>
-        );
-      case "ocupado":
-        return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 dark:text-rose-400">
-            <span className="w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)]"></span>
-            Ocupado
-          </span>
-        );
-      default:
-        return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
-            <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600"></span>
-            Offline
-          </span>
-        );
-    }
-  };
+  const totalUnread = (unreadDms.total || 0) + (channelUnread.total || 0);
+  const inConversation = activeTab === "dm" || activeTab === "canal_aberto";
 
-  // Badge do módulo estilizado
-  const renderModuloBadge = (mod) => {
-    const m = (mod || "").toLowerCase();
-    if (m.includes("satelite") || m.includes("satélite")) {
-      return (
-        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-          <Pill className="w-3 h-3 text-emerald-600" />
-          Satélite
-        </span>
-      );
-    }
-    if (m.includes("central") || m.includes("estoque")) {
-      return (
-        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-950/80 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
-          <Building2 className="w-3 h-3 text-sky-600" />
-          Central
-        </span>
-      );
-    }
-    if (m.includes("recep") || m.includes("recepção")) {
-      return (
-        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
-          <Hospital className="w-3 h-3 text-purple-600" />
-          Recepção
-        </span>
-      );
-    }
-    return (
-      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-        {mod || "Geral"}
-      </span>
-    );
-  };
+  useEffect(() => {
+    if (!moduloMenuOpen) return undefined;
+    const onDown = (e) => {
+      if (moduloMenuRef.current && !moduloMenuRef.current.contains(e.target)) {
+        setModuloMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [moduloMenuOpen]);
 
   return (
-    <>
-      {/* Botão Flutuante no Canto Inferior Direito */}
-      <div className="fixed bottom-4 right-4 z-50 flex items-center print:hidden no-print">
+    <div className="fixed bottom-5 right-5 z-50 print:hidden">
+      {/* Botão flutuante redondo v2 com cor dinâmica do tema */}
+      {!isOpen && (
         <button
-          onClick={() => {
-            const nextState = !isOpen;
-            setIsOpen(nextState);
-            if (nextState) {
-              if (currentCanal) {
-                ChatService.markAllAsRead(currentCanal, currentUserId, currentModulo, currentUserLogin);
-              }
-              fetchStaff();
-              fetchUnreadChannels();
-              fetchUserConversations();
-            }
-          }}
-          title={isOpen ? "Fechar Chat Zorion" : "Zorion Chat - Conversas Privadas"}
-          className={`group relative flex items-center justify-center w-14 h-14 rounded-full shadow-[0_10px_30px_rgba(2,132,199,0.4)] hover:shadow-[0_14px_40px_rgba(2,132,199,0.6)] hover:scale-110 active:scale-95 transition-all duration-300 cursor-pointer border-2 border-white/90 dark:border-slate-700 backdrop-blur-md ${
-            isOpen
-              ? "bg-slate-900 text-white"
-              : "bg-gradient-to-tr from-sky-600 via-sky-700 to-indigo-700 text-white ring-4 ring-sky-400/20"
-          }`}
+          type="button"
+          onClick={() => setIsOpen(true)}
+          title={
+            onlineCount > 0
+              ? `Abrir ZORION Chat (${onlineCount} online)`
+              : "Abrir ZORION Chat — Comunicação entre todos os setores"
+          }
+          className="group relative w-14 h-14 rounded-full bg-gradient-to-br from-blue-500 via-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-800 text-white border border-white/25 ring-4 ring-blue-500/20 shadow-xl shadow-blue-900/30 flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
         >
-          {isOpen ? (
-            <X className="w-6 h-6 transition-transform group-hover:rotate-90 duration-200" />
-          ) : (
-            <MessagesSquare className="w-6 h-6 transition-transform group-hover:scale-110 duration-200" />
-          )}
-
-          {/* Badge total de mensagens não lidas */}
-          {!isOpen && totalUnreadBadge > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-rose-500 px-1.5 text-xs font-black text-white ring-2 ring-white shadow-lg animate-bounce">
-              {totalUnreadBadge > 9 ? "9+" : totalUnreadBadge}
+          <span className="absolute inset-0 rounded-full bg-gradient-to-t from-transparent via-white/5 to-white/25 pointer-events-none" />
+          <MessagesSquare className="w-6 h-6 relative z-10 transition-transform duration-200 group-hover:scale-110" />
+          <span
+            className={cn(
+              "absolute bottom-0.5 right-0.5 w-3.5 h-3.5 rounded-full ring-2 ring-white shadow-xs",
+              onlineCount > 0 ? "bg-emerald-400" : "bg-slate-300"
+            )}
+          />
+          {totalUnread > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-5.5 h-5.5 px-1.5 rounded-full bg-rose-600 text-white text-[10.5px] font-black flex items-center justify-center ring-2 ring-white shadow-md">
+              {totalUnread > 99 ? "99+" : totalUnread}
             </span>
           )}
-
-          {/* Indicador do meu status no botão flutuante */}
-          {!isOpen && (
-            <span 
-              className={`absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-white dark:border-slate-900 ${
-                myStatus === "online" ? "bg-emerald-500" :
-                myStatus === "ausente" ? "bg-amber-500" :
-                myStatus === "ocupado" ? "bg-rose-500" : "bg-slate-400"
-              }`}
-            />
-          )}
         </button>
-      </div>
+      )}
 
-      {/* Janela de Chat Aberta */}
+      {/* Janela do Chat v2 */}
       {isOpen && (
-        <div className="fixed bottom-20 right-4 z-50 w-[94vw] sm:w-[440px] max-w-[440px] h-[610px] bg-white dark:bg-slate-900 rounded-3xl shadow-[0_25px_60px_rgba(15,23,42,0.35)] border border-slate-200/90 dark:border-slate-800 flex flex-col overflow-hidden animate-in slide-in-from-bottom-5 duration-300 print:hidden no-print">
-          
-          {/* Header Superior Principal */}
-          <div className="p-3 bg-gradient-to-r from-sky-700 via-sky-800 to-indigo-900 text-white flex items-center justify-between shrink-0 shadow-md">
-            
-            {activeTab === "dm" && activeContact ? (
-              // Topo no Modo Conversa Direta 1-a-1
-              <div className="flex items-center gap-2 flex-1 min-w-0">
-                <button
-                  onClick={() => {
-                    setActiveTab("conversas");
-                    setActiveContact(null);
-                    fetchUserConversations();
-                  }}
-                  className="p-1.5 rounded-xl hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
-                  title="Voltar para Minhas Conversas"
-                >
-                  <ArrowLeft className="w-5 h-5" />
-                </button>
-
-                <div className="relative">
-                  <div className="w-9 h-9 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center font-black text-sm text-white shadow-inner">
-                    {(activeContact.nome || "U").charAt(0).toUpperCase()}
-                  </div>
-                  <span 
-                    className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ring-2 ring-sky-700 ${
-                      activeContact.status_online === "online" ? "bg-emerald-400" :
-                      activeContact.status_online === "ausente" ? "bg-amber-400" :
-                      activeContact.status_online === "ocupado" ? "bg-rose-400" : "bg-slate-400"
-                    }`}
-                  />
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <h3 className="font-bold text-xs truncate text-white flex items-center gap-1.5">
-                    {activeContact.nome}
-                  </h3>
-                  <div className="flex items-center gap-1.5 text-[10px] text-sky-100/90">
-                    <span>{activeContact.status_online === "online" ? "Online agora" : activeContact.status_online === "ausente" ? "Ausente" : activeContact.status_online === "ocupado" ? "Ocupado" : activeContact.vistoTexto || "Offline"}</span>
-                    {activeContact.modulo_ativo && (
+        <div className="w-[380px] sm:w-[410px] max-w-[calc(100vw-2rem)] h-[580px] max-h-[calc(100vh-5rem)] rounded-2xl bg-white border border-slate-200/90 shadow-2xl shadow-slate-900/20 flex flex-col overflow-hidden">
+          {/* Header v2 com cor dinâmica do tema */}
+          <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-4 py-3 shrink-0 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                {inConversation && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(activeTab === "dm" ? "conversas" : "canais");
+                      setActiveContact(null);
+                      setMessages([]);
+                    }}
+                    className="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center shrink-0 cursor-pointer"
+                    title="Voltar"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
+                )}
+                <div className="min-w-0">
+                  <p className="text-sm font-black tracking-tight truncate flex items-center gap-1.5">
+                    {activeTab === "dm" && activeContact ? (
                       <>
-                        <span>•</span>
-                        <span className="font-semibold text-sky-200">{activeContact.modulo_ativo}</span>
+                        <Lock className="w-3.5 h-3.5 opacity-80 shrink-0" />
+                        <span className="truncate">{activeContact.nome}</span>
+                      </>
+                    ) : activeTab === "canal_aberto" ? (
+                      <>
+                        <Megaphone className="w-3.5 h-3.5 opacity-80 shrink-0" />
+                        <span className="truncate">{activeChannelMeta.nome}</span>
+                      </>
+                    ) : (
+                      <>
+                        <MessagesSquare className="w-4 h-4 shrink-0" />
+                        <span>ZORION Chat</span>
+                        <span className="px-1.5 py-0.5 rounded bg-white/20 text-[9px] font-extrabold uppercase">
+                          v2
+                        </span>
                       </>
                     )}
-                  </div>
+                  </p>
+                  <p className="text-[11px] text-white/80 truncate">
+                    {activeTab === "dm" && activeContact
+                      ? `${activeContact.modulo_ativo || "Hospital"} · ${activeContact.vistoTexto || "Offline"}`
+                      : activeTab === "canal_aberto"
+                      ? activeChannelMeta.descricao
+                      : `${currentUser.nome} · ${currentModulo}`}
+                  </p>
                 </div>
               </div>
-            ) : (
-              // Topo no Modo Normal: Exibe identidade clara do usuário logado
-              <div className="flex items-center gap-2 min-w-0 flex-1">
-                <div className="w-9 h-9 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center border border-white/20 text-white shadow-xs shrink-0">
-                  <MessagesSquare className="w-4 h-4" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <h3 className="font-black text-sm tracking-tight text-white flex items-center gap-1">
-                      Zorion Chat
-                    </h3>
-                    <span 
-                      title={`Seu login: @${currentUserLogin}`} 
-                      className="text-[10px] bg-sky-400/25 text-sky-100 border border-sky-300/40 px-2 py-0.2 rounded-full font-bold truncate max-w-[150px]"
-                    >
-                      @{currentUserLogin}
-                    </span>
-                  </div>
 
-                  {/* Seletor de Módulo Ativo do Usuário */}
-                  <div className="relative inline-block mt-0.5">
-                    <button
-                      onClick={() => setModuloMenuOpen(!moduloMenuOpen)}
-                      className="text-[10px] font-bold text-sky-100 hover:text-white flex items-center gap-1 bg-white/10 hover:bg-white/20 px-2 py-0.5 rounded-lg border border-white/15 transition-all cursor-pointer"
-                      title="Clique para alternar seu módulo atual"
-                    >
-                      <span>Módulo: <strong>{currentModulo}</strong></span>
-                      <ChevronDown className="w-2.5 h-2.5 opacity-80" />
-                    </button>
-
-                    {moduloMenuOpen && (
-                      <div className="absolute left-0 mt-1.5 w-44 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 py-1 z-50 text-slate-800 dark:text-slate-100 animate-in fade-in zoom-in-95 duration-150">
-                        <div className="px-3 py-1 text-[9px] font-extrabold uppercase text-slate-400 border-b border-slate-100 dark:border-slate-700/60 mb-1">
-                          Meu Módulo Ativo
-                        </div>
-                        <button
-                          onClick={() => handleModuleSelect("Central")}
-                          className={`w-full px-3 py-1.5 text-xs text-left flex items-center gap-2 hover:bg-sky-50 dark:hover:bg-slate-700 cursor-pointer ${
-                            currentModulo === "Central" ? "font-bold text-sky-600 bg-sky-50/70" : ""
-                          }`}
-                        >
-                          <Building2 className="w-3.5 h-3.5 text-sky-600" />
-                          <span>Módulo Central</span>
-                        </button>
-                        <button
-                          onClick={() => handleModuleSelect("Satélite")}
-                          className={`w-full px-3 py-1.5 text-xs text-left flex items-center gap-2 hover:bg-emerald-50 dark:hover:bg-slate-700 cursor-pointer ${
-                            currentModulo === "Satélite" ? "font-bold text-emerald-600 bg-emerald-50/70" : ""
-                          }`}
-                        >
-                          <Pill className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>Módulo Satélite</span>
-                        </button>
-                        <button
-                          onClick={() => handleModuleSelect("Recepção")}
-                          className={`w-full px-3 py-1.5 text-xs text-left flex items-center gap-2 hover:bg-purple-50 dark:hover:bg-slate-700 cursor-pointer ${
-                            currentModulo === "Recepção" ? "font-bold text-purple-600 bg-purple-50/70" : ""
-                          }`}
-                        >
-                          <Hospital className="w-3.5 h-3.5 text-purple-600" />
-                          <span>Módulo Recepção</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Ações do Topo Direito (Status do Usuário e Fechar) */}
-            <div className="flex items-center gap-1.5 shrink-0 ml-2">
-              <div className="relative">
-                <button
-                  onClick={() => setStatusMenuOpen(!statusMenuOpen)}
-                  title="Alterar seu status de presença"
-                  className="flex items-center gap-1 px-2 py-1 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-[11px] font-bold transition-all cursor-pointer"
-                >
-                  <span 
-                    className={`w-2 h-2 rounded-full ${
-                      myStatus === "online" ? "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)] animate-pulse" :
-                      myStatus === "ausente" ? "bg-amber-400" :
-                      myStatus === "ocupado" ? "bg-rose-400" : "bg-slate-300"
-                    }`}
-                  />
-                  <span className="capitalize">{myStatus}</span>
-                  <ChevronDown className="w-3 h-3 text-white/80" />
-                </button>
-
-                {/* Dropdown de Status */}
-                {statusMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-40 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 py-1.5 z-50 text-slate-800 dark:text-slate-100 animate-in fade-in zoom-in-95 duration-150">
-                    <div className="px-3 py-1 text-[10px] font-extrabold uppercase text-slate-400 border-b border-slate-100 dark:border-slate-700/60 mb-1">
-                      Meu Status
-                    </div>
-
-                    <button
-                      onClick={() => handleStatusChange("online")}
-                      className={`w-full px-3 py-1.5 text-xs text-left flex items-center gap-2 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer ${
-                        myStatus === "online" ? "font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50/50" : ""
-                      }`}
-                    >
-                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-xs" />
-                      <span>Online</span>
-                    </button>
-
-                    <button
-                      onClick={() => handleStatusChange("ausente")}
-                      className={`w-full px-3 py-1.5 text-xs text-left flex items-center gap-2 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer ${
-                        myStatus === "ausente" ? "font-bold text-amber-600 dark:text-amber-400 bg-amber-50/50" : ""
-                      }`}
-                    >
-                      <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-xs" />
-                      <span>Ausente</span>
-                    </button>
-
-                    <button
-                      onClick={() => handleStatusChange("ocupado")}
-                      className={`w-full px-3 py-1.5 text-xs text-left flex items-center gap-2 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer ${
-                        myStatus === "ocupado" ? "font-bold text-rose-600 dark:text-rose-400 bg-rose-50/50" : ""
-                      }`}
-                    >
-                      <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-xs" />
-                      <span>Ocupado</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Fechar Janela */}
               <button
+                type="button"
                 onClick={() => setIsOpen(false)}
-                className="p-1.5 rounded-xl hover:bg-white/20 text-white/90 hover:text-white transition-colors cursor-pointer"
-                title="Minimizar Chat"
+                className="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center shrink-0 cursor-pointer"
+                title="Fechar chat"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-          </div>
 
-          {/* Abas Principais: Foco em Conversas Privadas por Usuário */}
-          <div className="bg-slate-100/90 dark:bg-slate-800/80 px-2 py-1.5 border-b border-slate-200/80 dark:border-slate-700 flex items-center gap-1.5 shrink-0">
-            
-            {/* Aba 1: Minhas Conversas Privadas */}
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("conversas");
-                setActiveContact(null);
-                fetchUserConversations();
-              }}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
-                activeTab === "conversas"
-                  ? "bg-white dark:bg-slate-900 text-sky-600 dark:text-sky-400 shadow-xs"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 hover:bg-slate-200/60"
-              }`}
-              title="Apenas as suas conversas privadas associadas ao seu login"
-            >
-              <MessageCircle className="w-3.5 h-3.5 text-sky-600" />
-              <span>Conversas</span>
-              {unreadDms?.total > 0 && (
-                <span className="bg-rose-500 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full animate-pulse">
-                  {unreadDms.total}
-                </span>
-              )}
-            </button>
-
-            {/* Aba 2: Nova Conversa / Lista de Equipe */}
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("equipe");
-                setActiveContact(null);
-                fetchStaff();
-              }}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
-                activeTab === "equipe"
-                  ? "bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 hover:bg-slate-200/60"
-              }`}
-              title="Iniciar conversa privada com qualquer colaborador"
-            >
-              <UserPlus className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Nova / Equipe</span>
-            </button>
-
-            {/* Aba 3: Mural Coletivo de Avisos */}
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("canais");
-                setActiveContact(null);
-              }}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
-                activeTab === "canais"
-                  ? "bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-xs"
-                  : "text-slate-500 dark:text-slate-400 hover:text-slate-900 hover:bg-slate-200/60"
-              }`}
-              title="Mural de avisos gerais entre setores"
-            >
-              <Megaphone className="w-3.5 h-3.5 text-amber-500" />
-              <span>Mural</span>
-              {channelUnread?.total > 0 && (
-                <span className="bg-rose-500 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full">
-                  {channelUnread.total}
-                </span>
-              )}
-            </button>
-
-            {/* Indicador no Modo DM */}
-            {activeTab === "dm" && activeContact && (
-              <div className="px-2 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 text-[10px] font-extrabold border border-indigo-200/60 flex items-center gap-1">
-                <Lock className="w-3 h-3 text-indigo-500" />
-                <span>Privado</span>
-              </div>
-            )}
-          </div>
-
-          {/* ================================================================= */}
-          {/* CONTEÚDO PRINCIPAL: ABA "CONVERSAS" (INBOX PRIVADO DO USUÁRIO)    */}
-          {/* ================================================================= */}
-          {activeTab === "conversas" && (
-            <div className="flex-1 flex flex-col overflow-hidden bg-slate-50/50 dark:bg-slate-950/40">
-              
-              {/* Banner de Confidencialidade e Login */}
-              <div className="px-3 py-2 bg-sky-50/80 dark:bg-sky-950/30 border-b border-sky-100 dark:border-sky-900/40 flex items-center justify-between text-[11px] text-sky-900 dark:text-sky-300">
-                <div className="flex items-center gap-1.5 font-medium truncate">
-                  <Lock className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                  <span className="truncate">
-                    Chat Privado de: <strong>{currentUser.nome}</strong> (@{currentUserLogin})
-                  </span>
-                </div>
-                <button
-                  onClick={() => setActiveTab("equipe")}
-                  className="px-2 py-0.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold text-[10px] flex items-center gap-1 shrink-0 cursor-pointer shadow-xs"
-                >
-                  <MessageSquarePlus className="w-3 h-3" />
-                  <span>Nova</span>
-                </button>
-              </div>
-
-              {/* Lista de Conversas Recentes */}
-              <div className="flex-1 overflow-y-auto p-3 space-y-2">
-                {loadingConversations ? (
-                  <div className="h-full flex items-center justify-center text-slate-400 text-xs">
-                    Carregando suas conversas...
-                  </div>
-                ) : userConversations.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 p-6 space-y-3">
-                    <div className="w-14 h-14 rounded-3xl bg-sky-50 dark:bg-sky-950/50 border border-sky-100 dark:border-sky-900 flex items-center justify-center text-sky-500">
-                      <Lock className="w-7 h-7" />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-xs text-slate-700 dark:text-slate-200">
-                        Nenhuma conversa ativa ainda
-                      </h4>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 max-w-[260px] leading-relaxed">
-                        Suas conversas são 100% privadas para o seu login (@{currentUserLogin}). Ninguém mais tem acesso a elas.
-                      </p>
-                    </div>
-                    <Button
-                      onClick={() => setActiveTab("equipe")}
-                      size="sm"
-                      className="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl gap-1.5 cursor-pointer shadow-sm"
-                    >
-                      <UserPlus className="w-3.5 h-3.5" />
-                      <span>Iniciar Conversa com um Colega</span>
-                    </Button>
-                  </div>
-                ) : (
-                  userConversations.map((conv) => {
-                    const matchStaff = staffList.find(s => 
-                      String(s.login || "").toLowerCase() === String(conv.partnerId).toLowerCase() ||
-                      String(s.id || "").toLowerCase() === String(conv.partnerId).toLowerCase()
-                    );
-                    const status = matchStaff?.status_online || "offline";
-
-                    return (
-                      <div
-                        key={conv.partnerId}
-                        onClick={() => handleOpenConversation(conv)}
-                        className="group relative p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-sky-300 dark:hover:border-sky-700 hover:shadow-md cursor-pointer transition-all duration-200 flex items-center justify-between gap-3"
-                      >
-                        {/* Avatar com status */}
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="relative shrink-0">
-                            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-sky-100 to-indigo-100 dark:from-slate-800 dark:to-slate-700 flex items-center justify-center font-black text-sky-800 dark:text-slate-200 text-sm border border-slate-200 dark:border-slate-700 shadow-xs">
-                              {(conv.partnerNome || "U").charAt(0).toUpperCase()}
-                            </div>
-                            <span 
-                              className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full ring-2 ring-white dark:ring-slate-900 ${
-                                status === "online" ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.8)]" :
-                                status === "ausente" ? "bg-amber-500" :
-                                status === "ocupado" ? "bg-rose-500" : "bg-slate-300 dark:bg-slate-600"
-                              }`}
-                              title={status}
-                            />
-                          </div>
-
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <h4 className="font-bold text-xs text-slate-800 dark:text-slate-100 truncate">
-                                {conv.partnerNome}
-                              </h4>
-                              {renderModuloBadge(conv.partnerModulo)}
-                            </div>
-
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5 max-w-[210px]">
-                              {conv.lastMessageFromMe && <span className="font-semibold text-sky-600 dark:text-sky-400">Você: </span>}
-                              {conv.lastMessage}
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Hora e Badge de Não Lidas */}
-                        <div className="flex flex-col items-end shrink-0 gap-1">
-                          <span className="text-[9px] text-slate-400 font-medium">
-                            {formatHora(conv.lastMessageTime)}
-                          </span>
-
-                          {conv.unreadCount > 0 && (
-                            <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black shadow-xs animate-pulse">
-                              {conv.unreadCount}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* ================================================================= */}
-          {/* CONTEÚDO PRINCIPAL: ABA "EQUIPE & NOVA CONVERSA"                  */}
-          {/* ================================================================= */}
-          {activeTab === "equipe" && (
-            <div className="flex-1 flex flex-col overflow-hidden bg-slate-50/50 dark:bg-slate-950/40">
-              
-              {/* Filtros de Módulo da Equipe */}
-              <div className="p-2.5 bg-white dark:bg-slate-900 border-b border-slate-200/70 dark:border-slate-800 space-y-2">
-                <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-                  {[
-                    { id: "todos", label: "Todos" },
-                    { id: "Central", label: "Central" },
-                    { id: "Satélite", label: "Satélite" },
-                    { id: "Recepção", label: "Recepção" }
-                  ].map(tab => (
+            {/* Presença e Setor (somente na tela principal) */}
+            {!inConversation && (
+              <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/15 text-[11px]">
+                <div className="flex items-center gap-1">
+                  {["online", "ocupado", "ausente"].map((st) => (
                     <button
-                      key={tab.id}
-                      onClick={() => setStaffModuleFilter(tab.id)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                        staffModuleFilter === tab.id
-                          ? "bg-sky-600 text-white shadow-xs"
-                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/60"
-                      }`}
+                      key={st}
+                      type="button"
+                      onClick={() => handleChangeStatus(st)}
+                      className={cn(
+                        "inline-flex items-center gap-1 px-2 py-0.5 rounded-full transition-colors cursor-pointer font-semibold",
+                        myStatus === st
+                          ? "bg-white text-slate-900 shadow-2xs"
+                          : "bg-white/10 text-white/85 hover:bg-white/20"
+                      )}
                     >
-                      {tab.label}
+                      <span className={cn("w-2 h-2 rounded-full", STATUS_META[st].dot)} />
+                      {st === "online" ? "Online" : st === "ocupado" ? "Ocupado" : "Ausente"}
                     </button>
                   ))}
                 </div>
 
-                {/* Barra de Pesquisa de Funcionários */}
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
-                  <input
-                    type="text"
-                    value={searchStaff}
-                    onChange={(e) => setSearchStaff(e.target.value)}
-                    placeholder="Buscar colega por nome, cargo, CRM, CRF..."
-                    className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
-                  />
-                  {searchStaff && (
-                    <button
-                      onClick={() => setSearchStaff("")}
-                      className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
+                <div className="relative" ref={moduloMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => setModuloMenuOpen((prev) => !prev)}
+                    className="inline-flex items-center gap-1 bg-white text-slate-900 text-[10.5px] font-bold rounded-lg px-2.5 py-1 shadow-xs hover:bg-slate-50 transition-colors cursor-pointer max-w-[140px]"
+                    title="Selecionar seu setor atual no chat"
+                  >
+                    <span className="truncate">{currentModulo}</span>
+                    <ChevronDown
+                      className={cn(
+                        "w-3 h-3 text-slate-600 shrink-0 transition-transform",
+                        moduloMenuOpen && "rotate-180"
+                      )}
+                    />
+                  </button>
+
+                  {moduloMenuOpen && (
+                    <div className="absolute right-0 mt-1.5 w-48 max-h-60 overflow-y-auto zorion-scrollbar rounded-xl bg-white border border-slate-200 shadow-xl py-1 z-50">
+                      <p className="px-2.5 py-1 text-[9.5px] font-extrabold uppercase tracking-wider text-slate-400">
+                        Selecionar setor
+                      </p>
+                      {HOSPITAL_MODULES.map((m) => {
+                        const selected = currentModulo === m;
+                        return (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => {
+                              handleChangeModulo(m);
+                              setModuloMenuOpen(false);
+                            }}
+                            className={cn(
+                              "w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-left text-xs font-semibold transition-colors cursor-pointer",
+                              selected
+                                ? "bg-blue-50 text-blue-700 font-bold"
+                                : "text-slate-800 hover:bg-slate-100"
+                            )}
+                          >
+                            <span className="truncate">{m}</span>
+                            {selected && <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
                   )}
                 </div>
               </div>
+            )}
+          </div>
 
-              {/* Lista com Status de cada Funcionário */}
-              <div className="flex-1 overflow-y-auto p-3 space-y-2">
-                {filteredStaff.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 p-6 space-y-2">
-                    <Users className="w-10 h-10 text-slate-300 dark:text-slate-700" />
-                    <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                      Nenhum colaborador encontrado no filtro selecionado
-                    </p>
+          {/* Barra de Abas (Conversas | Equipe | Canais) */}
+          {!inConversation && (
+            <div className="grid grid-cols-3 border-b border-slate-200 bg-slate-50/80 p-1 gap-1 shrink-0">
+              {[
+                { id: "conversas", label: "Conversas", icon: MessageCircle, badge: unreadDms.total },
+                { id: "equipe", label: `Equipe (${staffOutros.length})`, icon: Users, badge: 0 },
+                { id: "canais", label: "Canais", icon: Megaphone, badge: channelUnread.total },
+              ].map((t) => {
+                const Icon = t.icon;
+                const active = activeTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setActiveTab(t.id)}
+                    className={cn(
+                      "flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer relative",
+                      active
+                        ? "bg-white text-blue-700 shadow-2xs border border-slate-200/80"
+                        : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
+                    )}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span className="truncate">{t.label}</span>
+                    {t.badge > 0 && (
+                      <span className="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[9px] font-black">
+                        {t.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* CORPO DO CHAT */}
+          <div className="flex-1 overflow-y-auto zorion-scrollbar bg-slate-50/40">
+            {/* ABA 1: MINHAS CONVERSAS PRIVADAS */}
+            {activeTab === "conversas" && (
+              <div className="p-2.5 space-y-1.5">
+                {userConversations.length === 0 ? (
+                  <div className="py-12 px-4 text-center space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
+                      <MessageCircle className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-slate-800">
+                        Nenhuma conversa privada ainda
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Escolha qualquer colega na aba <strong>Equipe</strong> para iniciar uma conversa direta ou acesse um canal em <strong>Canais</strong>.
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      onClick={() => setActiveTab("equipe")}
+                      className="rounded-xl h-8 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white"
+                    >
+                      Ver toda a equipe
+                    </Button>
                   </div>
                 ) : (
-                  filteredStaff.map((person) => {
-                    const isSelf = 
-                      (person.login && String(person.login).toLowerCase() === String(currentUserLogin).toLowerCase()) ||
-                      (person.id && String(person.id).toLowerCase() === String(currentUserId).toLowerCase());
-
-                    const unreadForPerson = unreadDms?.bySender?.[person.login] || unreadDms?.bySender?.[person.id] || 0;
-
+                  userConversations.map((conv) => {
+                    const staffMatch = staffList.find(
+                      (s) =>
+                        String(s.id).toLowerCase() === String(conv.partnerId).toLowerCase() ||
+                        String(s.login).toLowerCase() === String(conv.partnerId).toLowerCase()
+                    );
+                    const st = STATUS_META[staffMatch?.status_online || "offline"];
                     return (
-                      <div
-                        key={person.id || person.login}
-                        onClick={() => !isSelf && handleStartDm(person)}
-                        className={`group relative p-2.5 rounded-2xl border transition-all duration-200 flex items-center justify-between gap-3 ${
-                          isSelf 
-                            ? "bg-slate-100/70 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-700 cursor-default opacity-85"
-                            : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-sky-300 dark:hover:border-sky-700 hover:shadow-md cursor-pointer hover:scale-[1.01]"
-                        }`}
+                      <button
+                        key={conv.partnerId}
+                        type="button"
+                        onClick={() => handleStartDm(staffMatch || conv)}
+                        className="w-full flex items-center gap-3 p-2.5 rounded-xl bg-white hover:bg-blue-50/60 border border-slate-200/70 transition-colors text-left cursor-pointer"
                       >
-                        {/* Avatar com badge luminoso de status */}
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="relative shrink-0">
-                            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 flex items-center justify-center font-black text-slate-700 dark:text-slate-200 text-sm border border-slate-200 dark:border-slate-700 shadow-xs">
-                              {(person.nome || "U").charAt(0).toUpperCase()}
-                            </div>
-                            <span 
-                              className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full ring-2 ring-white dark:ring-slate-900 ${
-                                person.status_online === "online" ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.8)]" :
-                                person.status_online === "ausente" ? "bg-amber-500" :
-                                person.status_online === "ocupado" ? "bg-rose-500" : "bg-slate-300 dark:bg-slate-600"
-                              }`}
-                              title={person.status_online}
-                            />
+                        <div className="relative shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 font-black text-xs flex items-center justify-center border border-blue-200/70">
+                            {getInitials(conv.partnerNome)}
                           </div>
-
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <h4 className="font-bold text-xs text-slate-800 dark:text-slate-100 truncate">
-                                {person.nome}
-                              </h4>
-                              {isSelf && (
-                                <span className="bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 text-[9px] font-extrabold px-1.5 py-0.2 rounded-md">
-                                  Você (@{currentUserLogin})
-                                </span>
-                              )}
-                              {renderModuloBadge(person.modulo_ativo)}
-                            </div>
-
-                            <div className="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                              {person.crf && <span className="font-semibold text-emerald-600">CRF {person.crf}</span>}
-                              {person.crm && <span className="font-semibold text-sky-600">CRM {person.crm}</span>}
-                              {person.coren && <span className="font-semibold text-indigo-600">COREN {person.coren}</span>}
-                              {person.perfil && !person.crf && !person.crm && !person.coren && (
-                                <span className="truncate max-w-[130px]">{person.perfil}</span>
-                              )}
-                            </div>
-                          </div>
+                          <span
+                            className={cn(
+                              "absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ring-2 ring-white",
+                              st.dot
+                            )}
+                          />
                         </div>
-
-                        {/* Status visual e Ação */}
-                        <div className="flex flex-col items-end shrink-0 gap-1">
-                          {renderStatusBadge(person.status_online)}
-                          <span className="text-[9px] text-slate-400 font-medium">
-                            {person.vistoTexto}
-                          </span>
-
-                          {unreadForPerson > 0 && (
-                            <span className="mt-0.5 px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black shadow-xs animate-pulse">
-                              {unreadForPerson} nova{unreadForPerson > 1 ? "s" : ""}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-xs font-bold text-slate-900 truncate">
+                              {conv.partnerNome}
+                            </p>
+                            <span className="text-[10px] text-slate-400 font-mono shrink-0">
+                              {formatTime(conv.lastMessageTime)}
                             </span>
-                          )}
+                          </div>
+                          <div className="flex items-center justify-between gap-2 mt-0.5">
+                            <p className="text-[11px] text-slate-500 truncate">
+                              {conv.lastMessageFromMe ? "Você: " : ""}
+                              {conv.lastMessage}
+                            </p>
+                            {conv.unreadCount > 0 && (
+                              <span className="min-w-5 h-5 px-1.5 rounded-full bg-blue-600 text-white text-[10px] font-black flex items-center justify-center shrink-0">
+                                {conv.unreadCount}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                      </div>
+                      </button>
                     );
                   })
                 )}
               </div>
-            </div>
-          )}
+            )}
 
-          {/* ================================================================= */}
-          {/* CONTEÚDO PRINCIPAL: MURAL DE AVISOS GERAIS                        */}
-          {/* ================================================================= */}
-          {activeTab === "canais" && (
-            <div className="flex-1 flex flex-col overflow-hidden bg-slate-50/60 dark:bg-slate-950/40">
-              
-              {/* Seletor dos Canais do Mural */}
-              <div className="bg-white dark:bg-slate-900 px-2 py-1.5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 shadow-xs">
+            {/* ABA 2: TODA A EQUIPE DO HOSPITAL */}
+            {activeTab === "equipe" && (
+              <div className="p-2.5 space-y-2.5">
+                <div className="space-y-1.5 sticky top-0 bg-slate-50/95 backdrop-blur-xs pb-1 z-10">
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      value={searchStaff}
+                      onChange={(e) => setSearchStaff(e.target.value)}
+                      placeholder="Buscar por nome, cargo ou setor..."
+                      className="w-full h-9 pl-8 pr-3 rounded-xl bg-white border border-slate-300 text-xs font-medium text-slate-900 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
+                    />
+                  </div>
+                  <div className="flex gap-1 overflow-x-auto no-scrollbar pb-0.5">
+                    {["todos", ...HOSPITAL_MODULES].map((mod) => (
+                      <button
+                        key={mod}
+                        type="button"
+                        onClick={() => setStaffModuleFilter(mod)}
+                        className={cn(
+                          "px-2.5 py-1 rounded-lg text-[10.5px] font-bold whitespace-nowrap border transition-colors cursor-pointer",
+                          staffModuleFilter === mod
+                            ? "bg-blue-600 text-white border-blue-600 shadow-2xs"
+                            : "bg-white text-slate-700 border-slate-300/90 hover:bg-blue-50 hover:text-blue-700"
+                        )}
+                      >
+                        {mod === "todos" ? "Todos" : mod}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  {staffOutros.map((u) => {
+                    const st = STATUS_META[u.status_online] || STATUS_META.offline;
+                    const unread =
+                      unreadDms.bySender[u.id] ||
+                      unreadDms.bySender[String(u.id).toLowerCase()] ||
+                      unreadDms.bySender[String(u.login || "").toLowerCase()] ||
+                      0;
+                    return (
+                      <button
+                        key={u.id || u.login}
+                        type="button"
+                        onClick={() => handleStartDm(u)}
+                        className="w-full flex items-center gap-3 p-2.5 rounded-xl bg-white hover:bg-blue-50/60 border border-slate-200/70 transition-colors text-left cursor-pointer"
+                      >
+                        <div className="relative shrink-0">
+                          <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 font-black text-xs flex items-center justify-center">
+                            {getInitials(u.nome)}
+                          </div>
+                          <span
+                            className={cn(
+                              "absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white",
+                              st.dot
+                            )}
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-xs font-bold text-slate-900 truncate">
+                              {u.nome}
+                            </p>
+                            <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[9.5px] font-bold shrink-0">
+                              {u.modulo_ativo}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 mt-0.5">
+                            <p className="text-[10.5px] text-slate-500 truncate">
+                              {u.perfil || "Colaborador"} ·{" "}
+                              <span className={st.text}>{u.vistoTexto}</span>
+                            </p>
+                            {unread > 0 && (
+                              <span className="min-w-5 h-5 px-1.5 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center shrink-0">
+                                {unread}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                  {staffOutros.length === 0 && (
+                    <p className="py-10 text-center text-xs text-slate-500">
+                      Nenhum colaborador encontrado para este filtro.
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* ABA 3: CANAIS POR SETOR */}
+            {activeTab === "canais" && (
+              <div className="p-2.5 space-y-1.5">
                 {CHAT_CHANNELS.map((ch) => {
-                  const isSelected = selectedChannelId === ch.id;
-                  const unread = channelUnread?.byChannel?.[ch.id] || 0;
-
+                  const unread = channelUnread.byChannel[ch.id] || 0;
                   return (
                     <button
                       key={ch.id}
+                      type="button"
                       onClick={() => {
                         setSelectedChannelId(ch.id);
-                        setMessages([]);
                         lastMsgIdRef.current = null;
-                        ChatService.markAllAsRead(ch.id, currentUserId, currentModulo, currentUserLogin);
+                        setActiveTab("canal_aberto");
                       }}
-                      className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold whitespace-nowrap transition-all duration-200 cursor-pointer shadow-xs ${
-                        isSelected
-                          ? "bg-slate-900 text-white shadow-md scale-102"
-                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70"
-                      }`}
+                      className="w-full flex items-center justify-between gap-3 p-3 rounded-xl bg-white hover:bg-blue-50/60 border border-slate-200/70 transition-colors text-left cursor-pointer"
                     >
-                      <span>{ch.nome}</span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-black text-slate-900 truncate">
+                            {ch.nome}
+                          </span>
+                          <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9.5px] font-bold shrink-0">
+                            {ch.tag}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                          {ch.descricao}
+                        </p>
+                      </div>
                       {unread > 0 && (
-                        <span className="ml-1 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px] font-black animate-pulse">
+                        <span className="min-w-5 h-5 px-1.5 rounded-full bg-blue-600 text-white text-[10px] font-black flex items-center justify-center shrink-0">
                           {unread}
                         </span>
                       )}
@@ -1165,59 +881,65 @@ const handleSendMessage = async (e) => {
                   );
                 })}
               </div>
+            )}
 
-              {/* Banner Informativo do Mural Público */}
-              <div className="px-3 py-1.5 bg-amber-50 dark:bg-amber-950/30 border-b border-amber-200/60 dark:border-amber-900/40 text-[10px] text-amber-800 dark:text-amber-300 flex items-center justify-between">
-                <span>📢 <strong>Mural Público:</strong> Mensagens postadas aqui são visíveis para todos os operadores.</span>
-                <span className="font-bold px-1.5 py-0.2 rounded bg-white/70 dark:bg-slate-900/70 shadow-2xs">
-                  {activeChannelMeta?.tag}
-                </span>
-              </div>
-
-              {/* Lista de Mensagens do Mural */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            {/* CONVERSA ATIVA (DM OU CANAL) */}
+            {inConversation && (
+              <div className="p-3 space-y-2.5">
                 {messages.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 text-xs p-6 space-y-2">
-                    <MessagesSquare className="w-10 h-10 text-slate-300 animate-bounce" />
-                    <p className="font-bold text-slate-700 dark:text-slate-200">
-                      {activeChannelMeta?.nome}
+                  <div className="py-14 text-center space-y-1.5">
+                    <Circle className="w-8 h-8 text-slate-300 mx-auto" />
+                    <p className="text-xs font-bold text-slate-600">
+                      Nenhuma mensagem ainda
                     </p>
-                    <p className="text-[11px] max-w-xs leading-relaxed">
-                      {activeChannelMeta?.descricao}
+                    <p className="text-[11px] text-slate-400">
+                      Envie a primeira mensagem abaixo.
                     </p>
                   </div>
                 ) : (
-                  messages.map((m) => {
-                    const isMe = 
-                      String(m.remetente_id || "").toLowerCase() === String(currentUserLogin).toLowerCase() ||
-                      String(m.remetente_id || "").toLowerCase() === String(currentUserId).toLowerCase() ||
-                      m.remetente_usuario === currentUser.nome;
-
+                  messages.map((msg) => {
+                    const mine = isMessageFromMe(msg);
                     return (
-                      <div key={m.id} className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}>
-                        <div className="flex items-center gap-1.5 mb-1 px-1 text-[10px] text-slate-400 font-semibold">
-                          {renderModuloBadge(m.remetente_modulo)}
-                          <span>•</span>
-                          <span className="text-slate-600 dark:text-slate-300 font-bold">
-                            {m.remetente_usuario}
+                      <div
+                        key={msg.id}
+                        className={cn(
+                          "flex flex-col max-w-[84%] group",
+                          mine ? "ml-auto items-end" : "mr-auto items-start"
+                        )}
+                      >
+                        {!mine && (
+                          <span className="text-[10px] font-bold text-slate-500 mb-0.5 px-1">
+                            {msg.remetente_usuario} · {msg.remetente_modulo}
                           </span>
-                        </div>
+                        )}
                         <div
-                          className={`relative group/msg max-w-[85%] rounded-2xl px-3.5 py-2 text-xs break-words shadow-2xs ${
-                            isMe
-                              ? "bg-gradient-to-r from-sky-600 to-indigo-600 text-white rounded-tr-xs"
-                              : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-slate-700 rounded-tl-xs"
-                          }`}
+                          className={cn(
+                            "relative rounded-2xl px-3.5 py-2 text-xs leading-relaxed shadow-2xs whitespace-pre-wrap break-words",
+                            mine
+                              ? "bg-blue-600 text-white rounded-br-sm"
+                              : "bg-white text-slate-800 border border-slate-200/80 rounded-bl-sm"
+                          )}
                         >
-                          <p className="leading-relaxed whitespace-pre-wrap">{m.mensagem}</p>
-                          <div className={`text-[9px] mt-1 flex items-center justify-end gap-1.5 ${isMe ? "text-sky-100" : "text-slate-400"}`}>
-                            <span>{formatHora(m.created_at)}</span>
-                            {isMe && (
+                          {msg.mensagem}
+                          <div
+                            className={cn(
+                              "flex items-center justify-end gap-1 mt-1 text-[9.5px]",
+                              mine ? "text-white/75" : "text-slate-400"
+                            )}
+                          >
+                            <span className="font-mono">{formatTime(msg.created_at)}</span>
+                            {mine &&
+                              (msg.lida ? (
+                                <CheckCheck className="w-3 h-3 text-sky-200" />
+                              ) : (
+                                <Check className="w-3 h-3" />
+                              ))}
+                            {mine && (
                               <button
                                 type="button"
-                                onClick={(e) => handleDeleteMessage(m.id, e)}
-                                title="Apagar mensagem"
-                                className="opacity-0 group-hover/msg:opacity-100 p-0.5 hover:text-red-300 transition-opacity cursor-pointer ml-1"
+                                onClick={() => handleDeleteMsg(msg.id)}
+                                title="Excluir mensagem"
+                                className="opacity-0 group-hover:opacity-100 transition-opacity ml-1 hover:text-rose-200 cursor-pointer"
                               >
                                 <Trash2 className="w-3 h-3" />
                               </button>
@@ -1230,159 +952,41 @@ const handleSendMessage = async (e) => {
                 )}
                 <div ref={messagesEndRef} />
               </div>
+            )}
+          </div>
 
-              {/* Campo de Envio no Mural */}
-              <form
-                onSubmit={handleSendMessage}
-                className="p-3 bg-white dark:bg-slate-900 border-t border-slate-200/80 dark:border-slate-800 flex items-center gap-2"
+          {/* Campo de digitação (somente em conversa ativa) */}
+          {inConversation && (
+            <form
+              onSubmit={handleSend}
+              className="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0"
+            >
+              <input
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSend();
+                  }
+                }}
+                placeholder="Digite sua mensagem..."
+                className="flex-1 h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500"
+              />
+              <Button
+                type="submit"
+                size="icon"
+                disabled={!inputText.trim() || isSending}
+                className="h-9 w-9 rounded-xl bg-blue-600 hover:bg-blue-700 text-white shrink-0"
+                title="Enviar mensagem"
               >
-                <input
-                  type="text"
-                  value={inputText}
-                  onChange={(e) => setInputText(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  placeholder={`Postar aviso no canal ${activeChannelMeta?.nome}...`}
-                  disabled={isSending}
-                  className="flex-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
-                />
-                <Button
-                  type="submit"
-                  size="icon"
-                  disabled={!inputText.trim() || isSending}
-                  className="w-10 h-10 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white shrink-0 shadow-md cursor-pointer disabled:opacity-50 transition-all"
-                >
-                  <Send className="w-4 h-4" />
-                </Button>
-              </form>
-            </div>
+                <Send className="w-4 h-4" />
+              </Button>
+            </form>
           )}
-
-          {/* ================================================================= */}
-          {/* CONTEÚDO PRINCIPAL: CHAT PRIVADO 1-A-1 (DM)                       */}
-          {/* ================================================================= */}
-          {activeTab === "dm" && activeContact && (
-            <div className="flex-1 flex flex-col overflow-hidden bg-slate-50/60 dark:bg-slate-950/40">
-              
-              {/* Banner de Segurança: Ninguém vê esta conversa */}
-              <div className="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/40 border-b border-emerald-100 dark:border-emerald-900/60 text-[10px] text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span>
-                  <strong>Conversa Privada e Confidencial:</strong> Visível apenas para você (@{currentUserLogin}) e {activeContact.nome}.
-                </span>
-              </div>
-
-              {/* Lista de Mensagens da Conversa Privada */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                {messages.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 text-xs p-6 space-y-2">
-                    <UserCheck className="w-10 h-10 text-sky-500/50 animate-pulse" />
-                    <p className="font-bold text-slate-700 dark:text-slate-200">
-                      Conversa Direta com {activeContact?.nome}
-                    </p>
-                    <p className="text-[11px] max-w-xs leading-relaxed">
-                      Envie uma mensagem abaixo. Este diálogo é estritamente confidencial e ninguém mais no hospital tem acesso.
-                    </p>
-                  </div>
-                ) : (
-                  messages.map((m) => {
-                    const isMe = 
-                      String(m.remetente_id || "").toLowerCase() === String(currentUserLogin).toLowerCase() ||
-                      String(m.remetente_id || "").toLowerCase() === String(currentUserId).toLowerCase() ||
-                      m.remetente_usuario === currentUser.nome;
-
-                    return (
-                      <div
-                        key={m.id}
-                        className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}
-                      >
-                        {/* Remetente */}
-                        <div className="flex items-center gap-1.5 mb-1 px-1 text-[10px] text-slate-400 font-semibold">
-                          <span className="text-slate-600 dark:text-slate-300 font-bold">
-                            {isMe ? "Você" : m.remetente_usuario}
-                          </span>
-                          {m.remetente_cargo && (
-                            <span className="text-[9px] text-slate-400 font-normal">
-                              ({m.remetente_cargo})
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Balão de Mensagem */}
-                        <div
-                          className={`relative group/msg max-w-[85%] rounded-2xl px-3.5 py-2 text-xs break-words shadow-2xs ${
-                            isMe
-                              ? "bg-gradient-to-r from-sky-600 to-indigo-600 text-white rounded-tr-xs"
-                              : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-slate-700 rounded-tl-xs"
-                          }`}
-                        >
-                          <p className="leading-relaxed whitespace-pre-wrap">{m.mensagem}</p>
-                          <div
-                            className={`text-[9px] mt-1 flex items-center justify-end gap-1.5 ${
-                              isMe ? "text-sky-100" : "text-slate-400"
-                            }`}
-                          >
-                            <span>{formatHora(m.created_at)}</span>
-                            {isMe && (
-                              <>
-                                <div className="flex items-center ml-0.5">
-                                  {(m.lida === true || m.lida === 1 || m.lida === "t" || m.lida === "true") ? (
-                                    <span title="Visualizada" className="flex items-center text-sky-300 drop-shadow-[0_0_2px_rgba(56,189,248,0.8)]">
-                                      <CheckCheck className="w-3.5 h-3.5 stroke-[2.5]" />
-                                    </span>
-                                  ) : (
-                                    <span title="Enviada" className="flex items-center text-white/70">
-                                      <Check className="w-3.5 h-3.5 stroke-[2.2]" />
-                                    </span>
-                                  )}
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={(e) => handleDeleteMessage(m.id, e)}
-                                  title="Apagar mensagem"
-                                  className="opacity-0 group-hover/msg:opacity-100 p-0.5 hover:text-red-300 transition-opacity cursor-pointer ml-1"
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-                <div ref={messagesEndRef} />
-              </div>
-
-              {/* Campo de Envio de Mensagem Privada */}
-              <form
-                onSubmit={handleSendMessage}
-                className="p-3 bg-white dark:bg-slate-900 border-t border-slate-200/80 dark:border-slate-800 flex items-center gap-2"
-              >
-                <input
-                  type="text"
-                  value={inputText}
-                  onChange={(e) => setInputText(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  placeholder={`Mensagem privada para ${activeContact.nome}...`}
-                  disabled={isSending}
-                  className="flex-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
-                />
-                <Button
-                  type="submit"
-                  size="icon"
-                  disabled={!inputText.trim() || isSending}
-                  className="w-10 h-10 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white shrink-0 shadow-md cursor-pointer disabled:opacity-50 transition-all"
-                >
-                  <Send className="w-4 h-4" />
-                </Button>
-              </form>
-            </div>
-          )}
-
         </div>
       )}
-    </>
+    </div>
   );
 }
 

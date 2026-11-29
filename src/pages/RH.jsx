@@ -4,6 +4,7 @@ import { db } from "@/api/db";
 import { useEdition } from "@/lib/EditionContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import {
