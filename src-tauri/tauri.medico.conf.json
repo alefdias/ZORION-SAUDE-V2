@@ -1,0 +1,22 @@
+{
+  "productName": "ZORION Medico",
+  "identifier": "com.zorion.medico",
+  "mainBinaryName": "zorion-medico",
+  "build": {
+    "beforeDevCommand": "npm run dev:medico",
+    "beforeBuildCommand": "npm run build:medico",
+    "devUrl": "http://localhost:5178"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ZORION Médico",
+        "width": 1360,
+        "height": 850,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  }
+}

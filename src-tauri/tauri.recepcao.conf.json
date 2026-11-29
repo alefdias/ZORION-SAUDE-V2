@@ -1,0 +1,22 @@
+{
+  "productName": "ZORION Recepcao",
+  "identifier": "com.zorion.recepcao",
+  "mainBinaryName": "zorion-recepcao",
+  "build": {
+    "beforeDevCommand": "npm run dev:recepcao",
+    "beforeBuildCommand": "npm run build:recepcao",
+    "devUrl": "http://localhost:5180"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ZORION Recepção",
+        "width": 1360,
+        "height": 850,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  }
+}

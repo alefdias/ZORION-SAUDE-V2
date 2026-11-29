@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Plus, Search, PackagePlus, FileText, Trash2, Printer, AlertTriangle, Clock, Pencil, User } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { format, differenceInDays, parseISO, subDays, addDays, isValid, startOfDay } from "date-fns";
+import { format, differenceInDays, parseISO, isValid, startOfDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { safeFormatDate } from "@/utils/dateUtils";
 import { isMav, isPsicotropico } from "@/utils/mavUtils";
@@ -84,14 +84,6 @@ export default function Entradas({ isTab = false }) {
     queryKey: ['lotes'],
     queryFn: () => db.entities.Lote.list(),
   });
-
-  const handlePrevDay = () => {
-    setDateRange(prev => prev.from ? { from: subDays(prev.from, 1), to: subDays(prev.to || prev.from, 1) } : { from: subDays(new Date(), 1), to: subDays(new Date(), 1) });
-  };
-
-  const handleNextDay = () => {
-    setDateRange(prev => prev.from ? { from: addDays(prev.from, 1), to: addDays(prev.to || prev.from, 1) } : { from: addDays(new Date(), 1), to: addDays(new Date(), 1) });
-  };
 
   const medicamentosMap = useMemo(() => {
     const map = {};
@@ -191,7 +183,7 @@ export default function Entradas({ isTab = false }) {
             responsavel = u.full_name || u.nome || u.login || "Farmacêutico";
             responsavelCrf = u.crf || "";
           }
-        } catch (e) {}
+        } catch {}
 
         console.log("Criando registro de entrada...");
         const entradaData = {
@@ -436,7 +428,7 @@ export default function Entradas({ isTab = false }) {
       pdf.save(`relatorio-entradas-${format(new Date(), "dd-MM-yyyy")}.pdf`);
       toast.dismiss();
       toast.success("PDF exportado com sucesso!");
-    } catch (error) {
+    } catch {
       toast.dismiss();
       toast.error("Erro ao gerar PDF");
     }

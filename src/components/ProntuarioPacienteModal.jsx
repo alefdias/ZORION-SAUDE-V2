@@ -33,19 +33,19 @@ import {
   Activity,
   Stethoscope,
   ShieldAlert,
-  AlertTriangle,
   FolderOpen,
   FlaskConical,
   CheckCircle2,
   FileCheck,
   Eye,
-  Sparkles
+  Sparkles,
+  CalendarDays
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
-import { PrescricaoService, VisitaService, PacienteService, AlaService } from "../api/db";
+import { VisitaService, PacienteService, AlaService } from "../api/db";
 import { ProntuarioService } from "../api/prontuarioService";
 import { AjusteDiasEntregaModal } from "./AjusteDiasEntregaModal";
 import { PhotoCaptureField } from "@/components/ui/PhotoCaptureField";
@@ -134,9 +134,7 @@ export function ProntuarioPacienteModal({
   prescricoes = [],
   medicamentos = [],
   lotes = [],
-  onOpenNewPrescricao,
-  onEditPrescricao,
-  onOpenPrintReceita,
+  onProgramarCiclo,
   onRefresh
 }) {
   const [activeTab, setActiveTab] = useState("medicacoes"); // "resumo" | "historico_clinico" | "medicacoes" | "visitas" | "exames" | "alergias" | "documentos"
@@ -147,8 +145,6 @@ export function ProntuarioPacienteModal({
   const [exames, setExames] = useState([]);
   const [alergias, setAlergias] = useState([]);
   const [documentos, setDocumentos] = useState([]);
-  const [loadingData, setLoadingData] = useState(false);
-
   // Modais de Ação do Cabeçalho
   const [transferModalOpen, setTransferModalOpen] = useState(false);
   const [editPatientModalOpen, setEditPatientModalOpen] = useState(false);
@@ -163,10 +159,6 @@ export function ProntuarioPacienteModal({
   });
 
   // Modal de Suspensão de Medicação
-  const [suspendModalOpen, setSuspendModalOpen] = useState(false);
-  const [prescToSuspend, setPrescToSuspend] = useState(null);
-  const [motivoSuspensao, setMotivoSuspensao] = useState("");
-  const [isSuspending, setIsSuspending] = useState(false);
 
   // Modal: Ajuste de Dias de Entrega (Complemento de Ciclo)
   const [ajusteCicloModalOpen, setAjusteCicloModalOpen] = useState(false);
@@ -250,7 +242,6 @@ export function ProntuarioPacienteModal({
   // Carrega todos os dados do paciente ao abrir
   const loadProntuarioData = async () => {
     if (!patient?.id) return;
-    setLoadingData(true);
     try {
       const [vList, evList, exList, alList, dcList] = await Promise.all([
         VisitaService.list({ pacienteId: patient.id }).catch(() => []),
@@ -267,8 +258,6 @@ export function ProntuarioPacienteModal({
       setDiagnosticoText(patient.diagnostico || patient.observacoes || "");
     } catch (e) {
       console.warn("Aviso ao carregar dados do prontuário:", e);
-    } finally {
-      setLoadingData(false);
     }
   };
 
@@ -364,34 +353,6 @@ export function ProntuarioPacienteModal({
 
   // ─── HANDLERS DE AÇÕES ──────────────────────────────────────────────────────
 
-  // Suspensão de medicamento
-  const handleOpenSuspend = (pr) => {
-    setPrescToSuspend(pr);
-    setMotivoSuspensao("");
-    setSuspendModalOpen(true);
-  };
-
-  const handleConfirmSuspend = async () => {
-    if (!prescToSuspend) return;
-    setIsSuspending(true);
-    try {
-      const doctorName = currentDoctor?.nome ? `Dr(a). ${currentDoctor.nome}` : "Médico Assistente";
-      const motivoFinal = motivoSuspensao.trim() 
-        ? `${motivoSuspensao.trim()} (Suspenso por ${doctorName})`
-        : `Suspenso clinicamente por ${doctorName}`;
-
-      await PrescricaoService.suspend(prescToSuspend.id, motivoFinal);
-      toast.success(`Medicamento "${prescToSuspend.medicamentoNome}" suspenso.`);
-      setSuspendModalOpen(false);
-      setPrescToSuspend(null);
-      if (onRefresh) onRefresh();
-    } catch (e) {
-      toast.error("Erro ao suspender medicamento.");
-    } finally {
-      setIsSuspending(false);
-    }
-  };
-
   // Transferência de Ala
   const handleSaveTransfer = async () => {
     try {
@@ -407,7 +368,7 @@ export function ProntuarioPacienteModal({
       toast.success("Paciente transferido com sucesso!");
       setTransferModalOpen(false);
       if (onRefresh) onRefresh();
-    } catch (e) {
+    } catch {
       toast.error("Erro ao transferir ala.");
     }
   };
@@ -473,7 +434,7 @@ export function ProntuarioPacienteModal({
         glicemia: ""
       });
       loadProntuarioData();
-    } catch (err) {
+    } catch {
       toast.error("Erro ao salvar evolução clínica.");
     }
   };
@@ -1065,7 +1026,7 @@ export function ProntuarioPacienteModal({
                       </Button>
                     </div>
                   ) : (
-                    evolucoes.map((ev, index) => (
+                    evolucoes.map((ev) => (
                       <div 
                         key={ev.id} 
                         className="bg-white dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-3 hover:border-blue-200 transition-colors"
@@ -1135,6 +1096,10 @@ export function ProntuarioPacienteModal({
             {/* ================================================================= */}
             {activeTab === 'medicacoes' && (
               <div className="space-y-6 max-w-6xl mx-auto pb-10">
+
+                <div className="rounded-lg border border-teal-200 bg-teal-50 px-4 py-2.5 text-xs font-medium text-teal-800">
+                  Prescrições são criadas e alteradas exclusivamente pelo médico. A Farmácia Satélite programa o ciclo e realiza a dispensação.
+                </div>
                 
                 {/* 1. Medicações Ativas */}
                 <div className="bg-white dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
@@ -1156,20 +1121,22 @@ export function ProntuarioPacienteModal({
                     <div className="flex items-center gap-2">
                       <Button 
                         variant="outline"
-                        className="border-indigo-300 text-indigo-700 bg-indigo-50/80 hover:bg-indigo-100 rounded-lg px-3 gap-1.5 font-bold shadow-xs cursor-pointer text-xs h-9" 
-                        onClick={() => setAjusteCicloModalOpen(true)}
-                        title="Equalizar novas medicações ou alterações de dose até a data de fechamento do lote deste paciente"
+                        className="border-teal-300 text-teal-700 bg-teal-50/80 hover:bg-teal-100 rounded-lg px-3 gap-1.5 font-bold shadow-xs cursor-pointer text-xs h-9"
+                        onClick={() => onProgramarCiclo?.(patient)}
+                        title="Programar ciclo de 8, 15 ou personalizado"
                       >
-                        <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                        Ajuste de Dias de Entrega (Complemento de Ciclo)
+                        <CalendarDays className="w-3.5 h-3.5 text-teal-600" />
+                        Programar Ciclo
                       </Button>
 
                       <Button 
-                        className="bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg px-4 gap-2 font-semibold shadow-sm cursor-pointer h-9 text-xs" 
-                        onClick={() => onOpenNewPrescricao(patient?.id || patient)}
+                        variant="outline"
+                        className="border-indigo-300 text-indigo-700 bg-indigo-50/80 hover:bg-indigo-100 rounded-lg px-3 gap-1.5 font-bold shadow-xs cursor-pointer text-xs h-9"
+                        onClick={() => setAjusteCicloModalOpen(true)}
+                        title="Complementar a cobertura já existente"
                       >
-                        <Plus className="w-4 h-4" />
-                        Adicionar Medicação
+                        <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                        Complementar Ciclo
                       </Button>
                     </div>
                   </div>
@@ -1363,27 +1330,10 @@ export function ProntuarioPacienteModal({
                                   )}
                                 </TableCell>
 
-                                <TableCell className="text-right py-3 space-x-1.5 whitespace-nowrap">
-                                  <Button 
-                                    size="sm" 
-                                    variant="outline" 
-                                    className="h-8 px-2.5 text-xs text-blue-700 bg-blue-50/80 border-blue-200 hover:bg-blue-100 hover:text-blue-800 font-semibold gap-1.5 shadow-xs cursor-pointer" 
-                                    onClick={() => onEditPrescricao(pr)} 
-                                    title="Alterar medicamento ou posologia"
-                                  >
-                                    <Pencil className="w-3.5 h-3.5" />
-                                    Alterar
-                                  </Button>
-
-                                  <Button 
-                                    size="icon" 
-                                    variant="ghost" 
-                                    className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer" 
-                                    onClick={() => handleOpenSuspend(pr)} 
-                                    title="Suspender medicamento"
-                                  >
-                                    <Trash2 className="w-4 h-4" />
-                                  </Button>
+                                <TableCell className="text-right py-3 whitespace-nowrap">
+                                  <Badge variant="outline" className="border-slate-200 bg-slate-100 text-[10px] font-semibold text-slate-600">
+                                    🔒 Somente leitura
+                                  </Badge>
                                 </TableCell>
 
                               </TableRow>
@@ -2516,56 +2466,6 @@ export function ProntuarioPacienteModal({
               className="bg-rose-600 hover:bg-rose-700 text-white text-xs rounded-xl font-bold cursor-pointer"
             >
               Gravar Medição
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* ─── MODAL DE CONFIRMAÇÃO DE SUSPENSÃO ─── */}
-      <Dialog open={suspendModalOpen} onOpenChange={setSuspendModalOpen}>
-        <DialogContent className="sm:max-w-md p-6 bg-white rounded-2xl shadow-xl border border-slate-200">
-          <div className="flex items-center gap-3 text-rose-600 mb-2">
-            <div className="p-2.5 bg-rose-100 rounded-xl">
-              <AlertTriangle className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="font-black text-base text-slate-900">Suspender Medicação</h3>
-              <p className="text-xs text-slate-500">Confirme a interrupção terapêutica</p>
-            </div>
-          </div>
-
-          <div className="my-3 p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1">
-            <span className="text-slate-400 block text-[10px] uppercase font-bold">Medicamento</span>
-            <strong className="text-slate-800 text-sm block">{prescToSuspend?.medicamentoNome}</strong>
-            <span className="text-slate-500 block">{prescToSuspend?.esquemaPosologico}</span>
-          </div>
-
-          <div className="space-y-2">
-            <Label className="text-xs font-bold text-slate-700">
-              Motivo Clínico da Suspensão:
-            </Label>
-            <Input 
-              value={motivoSuspensao}
-              onChange={(e) => setMotivoSuspensao(e.target.value)}
-              placeholder="Ex: Melhora clínica, reação adversa, troca de antibiótico..."
-              className="text-xs rounded-xl"
-            />
-          </div>
-
-          <div className="flex justify-end gap-2 mt-5">
-            <Button
-              variant="outline"
-              onClick={() => setSuspendModalOpen(false)}
-              className="text-xs rounded-xl cursor-pointer"
-            >
-              Cancelar
-            </Button>
-            <Button
-              onClick={handleConfirmSuspend}
-              disabled={isSuspending}
-              className="bg-rose-600 hover:bg-rose-700 text-white text-xs rounded-xl font-bold cursor-pointer"
-            >
-              {isSuspending ? "Suspendendo..." : "Confirmar Suspensão"}
             </Button>
           </div>
         </DialogContent>

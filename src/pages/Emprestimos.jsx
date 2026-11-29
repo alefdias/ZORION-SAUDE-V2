@@ -199,11 +199,6 @@ export default function Emprestimos() {
     }
   };
 
-  const handleDelete = (emprestimo) => {
-    if (confirm("Tem certeza que deseja excluir este empréstimo?")) {
-      deleteMutation.mutate(emprestimo);
-    }
-  };
   const handlePrevDay = () => {
     setFilterDate(prev => prev ? subDays(prev, 1) : subDays(new Date(), 1));
   };
@@ -265,7 +260,7 @@ export default function Emprestimos() {
       pdf.save(`emprestimos-${format(new Date(), "dd-MM-yyyy")}.pdf`);
       toast.dismiss();
       toast.success("PDF exportado com sucesso!");
-    } catch (error) {
+    } catch {
       toast.dismiss();
       toast.error("Erro ao gerar PDF");
     }
@@ -273,16 +268,24 @@ export default function Emprestimos() {
 
 
   return (
-    <div className="p-6 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="space-y-5">
+      {/* Header v2 */}
+      <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Empréstimos</h1>
-          <p className="text-slate-500 text-sm">Controle de medicamentos emprestados entre hospitais</p>
+          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-violet-50 border border-violet-200/80 text-violet-700 text-[11px] font-bold mb-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-violet-500" />
+            ZORION RT · Inter-Hospitalar
+          </div>
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
+            Empréstimos
+          </h1>
+          <p className="text-slate-500 text-xs sm:text-sm mt-0.5">
+            Controle de medicamentos emprestados entre hospitais e devoluções
+          </p>
         </div>
-        <div className="flex gap-2">
-          <Button onClick={() => setRelatorioOpen(true)} variant="outline">
-            <FileText className="w-4 h-4 mr-2" />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={() => setRelatorioOpen(true)} variant="outline" className="rounded-xl h-9 text-xs font-bold bg-slate-50 border-slate-200">
+            <FileText className="w-4 h-4 mr-1.5" />
             Relatório
           </Button>
 

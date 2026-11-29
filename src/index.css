@@ -53,7 +53,24 @@
   }
 
   .theme-ocean {
-    /* Same as default */
+    /* Default Azul Oceano */
+  }
+
+  .theme-teal {
+    --theme-50: #f0fdfa;
+    --theme-100: #ccfbf1;
+    --theme-200: #99f6e4;
+    --theme-300: #5eead4;
+    --theme-400: #2dd4bf;
+    --theme-500: #14b8a6;
+    --theme-600: #0d9488;
+    --theme-700: #0f766e;
+    --theme-800: #115e59;
+    --theme-900: #134e4a;
+    --theme-950: #042f2e;
+    --sidebar-primary: 175 84% 25%;
+    --sidebar-primary-foreground: 166 76% 97%;
+    --ring: 173 80% 40%;
   }
 
   .theme-emerald {
@@ -228,28 +245,20 @@
   }
 }
 
-@media print {
-  @page {
-    margin: 10mm;
-    size: auto;
-  }
-
-  body {
-    background: #ffffff !important;
-    color: #000000 !important;
-  }
-
-  aside,
-  nav,
-  header,
-  .print\:hidden {
-    display: none !important;
-  }
-
-  main {
-    margin: 0 !important;
-    padding: 0 !important;
-  }
+/* Scrollbar discreta e moderna para o Shell v2 */
+.zorion-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.zorion-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.zorion-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+.zorion-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.55);
 }
 
 /* Utilitário para ocultar barras de rolagem horizontais em menus */
@@ -258,6 +267,74 @@
   width: 0;
   height: 0;
 }
+
+/* Animações globais da tela de inicialização ZORION v2 (todas as edições) */
+@keyframes zorionLogoEnter {
+  0% {
+    opacity: 0;
+    transform: scale(0.62) rotate(-45deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.07) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes zorionFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes zorionPulseRing {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.28);
+  }
+}
+
+@keyframes zorionGlow {
+  0%, 100% {
+    opacity: 0.28;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.52;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes zorionFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes zorionShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;

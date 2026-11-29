@@ -971,7 +971,6 @@ export default function PassagemPlantao({ isTab = false }) {
             </div>
           ) : (
             filteredEvents.map((ev) => {
-              const isSaida = ev.tipoCategoria === "saida";
               const isDevolucao = ev.tipoCategoria === "devolucao";
               const isEntrada = ev.tipoCategoria === "entrada";
               const isAlta = ev.tipoCategoria === "alta";

@@ -19,6 +19,10 @@ Antes de executar, troque as senhas `TROQUE_SENHA_...` no arquivo.
 | RT | `zorion_rt` | Leitura + auditoria/cadastros de apoio |
 | Diretoria | `zorion_diretoria` | **Somente SELECT** |
 | RH | `zorion_rh` | Leitura + escrita em `Usuario` |
+| Médico | `zorion_medico` | Leitura + prescrição e prontuário (sem estoque) |
+| Recepção | `zorion_recepcao` | Leitura + pacientes e visitas (sem clínica/estoque) |
+| Enfermagem | `zorion_enfermagem` | Leitura + checagem, sinais, balanço, cuidados e anotações |
+| Terapia Ocupacional | `zorion_to` | Leitura + avaliações, metas, sessões, grupos e adaptações |
 
 Central e Satélite **não podem** criar, editar ou excluir usuários.
 
@@ -49,7 +53,20 @@ ERROR: permission denied for table Medicamento
 
 Se isso acontecer, a Diretoria está realmente somente leitura.
 
-## 5. Importante
+## 5. Conferir a Terapia Ocupacional
+
+Depois de aplicar as migrações, rode:
+
+```bash
+psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO -f database/security/verificar_permissoes_to.sql
+```
+
+Todas as linhas devem retornar `OK`. O script confirma que `zorion_to` lê o
+paciente, escreve apenas nas tabelas TO e não toca em estoque, prescrição,
+usuários ou no cadastro do paciente. Também confere que médico e enfermagem
+conseguem ler o resumo de TO sem poder alterá-lo.
+
+## 6. Importante
 
 - O app Rust ainda conecta sem TLS. Para produção, ativar TLS é o próximo passo.
 - O `test_postgres_connection` só executa o schema automático quando o usuário é `postgres`. Usuários de edição não criam tabelas.

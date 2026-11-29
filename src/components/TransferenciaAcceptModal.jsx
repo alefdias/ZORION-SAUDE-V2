@@ -13,7 +13,7 @@ export function TransferenciaAcceptModal({ activeSection }) {
   const [open, setOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
 
-  const { data: pendingTransfers = [], isLoading } = useQuery({
+  const { data: pendingTransfers = [] } = useQuery({
     queryKey: ['transferencias_pendentes', activeSection?.id],
     queryFn: async () => {
       try {

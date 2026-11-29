@@ -27,13 +27,12 @@ import {
 } from "lucide-react";
 import { format, parseISO, startOfMonth, endOfMonth } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { isPsicotropico, getPortaria344List, getPortaria344CategoryKey } from "@/utils/mavUtils";
 
 export default function LivroRegistro() {
   const location = useLocation();
-  const navigate = useNavigate();
   const searchParams = new URLSearchParams(location.search);
   const initialMedId = searchParams.get("medId") || "";
   const queryClient = useQueryClient();
@@ -129,7 +128,7 @@ export default function LivroRegistro() {
       }
       if (isNaN(d.getTime())) return String(dateVal);
       return format(d, formatPattern, { locale: ptBR });
-    } catch (e) {
+    } catch {
       return String(dateVal) || fallback;
     }
   };
@@ -796,27 +795,28 @@ export default function LivroRegistro() {
   };
 
   return (
-    <div className="bg-slate-50 min-h-screen p-4 sm:p-8 font-sans">
-      {/* Top Action Bar (No-Print) */}
-      <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 no-print">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="text-xl font-black text-slate-900 flex items-center gap-2">
-              <ShieldCheck className="w-6 h-6 text-indigo-600" />
-              Portaria 344/98 & Rastreabilidade Reversa
-            </h1>
-            <p className="text-xs text-slate-500">
-              Conformidade SNGPC, Livro de Registro, Balanço BMPO/BSPO e Trilha por Lote.
-            </p>
+    <div className="space-y-5 font-sans">
+      {/* Top Action Bar v2 (No-Print) */}
+      <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 no-print">
+        <div>
+          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-violet-50 border border-violet-200/80 text-violet-700 text-[11px] font-bold mb-1.5">
+            <ShieldCheck className="w-3.5 h-3.5" />
+            Anvisa · Portaria 344/98
           </div>
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
+            Portaria 344/98 & Rastreabilidade Reversa
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Conformidade SNGPC, Livro de Registro, Balanço BMPO/BSPO e Trilha por Lote.
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {activeTab === "livro_diario" && (
             <Button
               onClick={() => setIsPerdaModalOpen(true)}
               variant="outline"
-              className="gap-2 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 shadow-sm font-semibold text-xs"
+              className="gap-2 rounded-xl border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100 font-bold text-xs h-9"
             >
               <AlertTriangle className="w-4 h-4" />
               Registrar Quebra / Perda
@@ -825,7 +825,7 @@ export default function LivroRegistro() {
 
           <Button
             onClick={handlePrint}
-            className="gap-2 bg-indigo-600 hover:bg-indigo-700 text-white shadow-md font-semibold text-xs"
+            className="gap-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white shadow-xs font-bold text-xs h-9"
           >
             <Printer className="w-4 h-4" />
             Imprimir Documento Oficial (A4)
@@ -834,19 +834,19 @@ export default function LivroRegistro() {
       </div>
 
       {/* Main Tab Navigation (No-Print) */}
-      <div className="max-w-6xl mx-auto mb-6 no-print">
+      <div className="no-print">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid grid-cols-1 md:grid-cols-3 bg-slate-200/80 p-1.5 rounded-xl h-auto gap-1">
-            <TabsTrigger value="livro_diario" className="gap-2 font-bold py-2.5 text-xs">
-              <Book className="w-4 h-4 text-indigo-600" />
+          <TabsList className="grid grid-cols-1 md:grid-cols-3 bg-slate-100 border border-slate-200/80 p-1 rounded-xl h-auto gap-1">
+            <TabsTrigger value="livro_diario" className="gap-2 font-bold py-2.5 text-xs rounded-lg data-[state=active]:bg-white data-[state=active]:text-violet-700 data-[state=active]:shadow-2xs">
+              <Book className="w-4 h-4 text-violet-600" />
               1. Folha Diária de Registro Específico
             </TabsTrigger>
-            <TabsTrigger value="bmpo_bspo" className="gap-2 font-bold py-2.5 text-xs">
+            <TabsTrigger value="bmpo_bspo" className="gap-2 font-bold py-2.5 text-xs rounded-lg data-[state=active]:bg-white data-[state=active]:text-emerald-700 data-[state=active]:shadow-2xs">
               <FileCheck2 className="w-4 h-4 text-emerald-600" />
               2. Fechamento BMPO / BSPO (Anvisa)
             </TabsTrigger>
-            <TabsTrigger value="rastreabilidade" className="gap-2 font-bold py-2.5 text-xs">
-              <Layers className="w-4 h-4 text-blue-600" />
+            <TabsTrigger value="rastreabilidade" className="gap-2 font-bold py-2.5 text-xs rounded-lg data-[state=active]:bg-white data-[state=active]:text-sky-700 data-[state=active]:shadow-2xs">
+              <Layers className="w-4 h-4 text-sky-600" />
               3. Rastreabilidade Ponta a Ponta por Lote
             </TabsTrigger>
           </TabsList>

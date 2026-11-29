@@ -27,7 +27,7 @@ const emptyForm = {
     observacao: "",
 };
 
-export default function EmprestimoForm({ open, onClose, onSave, medicamentos = [], lotes = [], alas = [], isLoading }) {
+export default function EmprestimoForm({ open, onClose, onSave, medicamentos = [], lotes = [], isLoading }) {
     const [form, setForm] = useState(emptyForm);
 
     useEffect(() => {

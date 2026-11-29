@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useWelcome } from "@/lib/AppInitializer";
+import { useEdition } from "@/lib/EditionContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -43,8 +44,16 @@ const DEFAULT_CARTS = [
   { id: 'ucp', nome: 'Carrinho UCP', setor: 'Setor UCP' }
 ];
 
-export default function CarrinhoParada() {
+export default function CarrinhoParada({ forcedMode = null, embedded = false } = {}) {
   const { showWelcome } = useWelcome();
+  const { edition } = useEdition();
+  const resolvedForcedMode =
+    forcedMode ||
+    (edition?.id === "satelite"
+      ? "pharmacy"
+      : edition?.id === "enfermagem"
+      ? "nursing"
+      : null);
   const queryClient = useQueryClient();
   const [viewState, setViewState] = useState('role_selection'); // 'role_selection', 'pharmacy', 'nursing'
   const [nursingView, setNursingView] = useState('dashboard'); // 'dashboard', 'form', 'print_preview', 'emergency_form', 'daily_seal_form'
@@ -89,10 +98,6 @@ export default function CarrinhoParada() {
     queryKey: ['medicamentos'],
     queryFn: () => db.entities.Medicamento.list(),
   });
-  const { data: lotes = [] } = useQuery({
-    queryKey: ['lotes'],
-    queryFn: () => db.entities.Lote.list(),
-  });
   const { data: padronizacao = [] } = useQuery({
     queryKey: ['carrinho_padronizacao'],
     queryFn: () => db.entities.CarrinhoPadronizacao.list(),
@@ -118,8 +123,6 @@ export default function CarrinhoParada() {
   // Storage de Solicitações de Reposição / Chamados de Emergência
   const [solicitacoes, setSolicitacoes] = useState([]);
   const [selectedSolicitacaoToReplenish, setSelectedSolicitacaoToReplenish] = useState(null);
-  const [selectedInconsistencia, setSelectedInconsistencia] = useState(null);
-  const [novoLacreResolverInconsistencia, setNovoLacreResolverInconsistencia] = useState('');
   const [novoLacreFarmacia, setNovoLacreFarmacia] = useState('');
   const [farmaceuticoNome, setFarmaceuticoNome] = useState('');
   const [reposicaoQtds, setReposicaoQtds] = useState({}); // { padronizacaoId: qtdARepor }
@@ -172,7 +175,7 @@ export default function CarrinhoParada() {
             setEnfermeiroNome(prev => prev !== u.nome ? u.nome : prev);
             setFarmaceuticoNome(prev => prev !== u.nome ? u.nome : prev);
           }
-        } catch (e) {}
+        } catch {}
       }
     };
 
@@ -198,19 +201,19 @@ export default function CarrinhoParada() {
     // 4. Checagens Mensais
     const savedChecks = localStorage.getItem(`axion_carrinho_checagens_${carrinhoSelecionadoId}`) || localStorage.getItem("axion_carrinho_checagens");
     if (savedChecks) {
-      try { setChecagensMensais(JSON.parse(savedChecks)); } catch (e) { setChecagensMensais([]); }
+      try { setChecagensMensais(JSON.parse(savedChecks)); } catch { setChecagensMensais([]); }
     } else { setChecagensMensais([]); }
 
     // 5. Checagens Diárias
     const savedDaily = localStorage.getItem(`axion_carrinho_checagens_diarias_${carrinhoSelecionadoId}`) || localStorage.getItem("axion_carrinho_checagens_diarias");
     if (savedDaily) {
-      try { setChecagensDiariasLacre(JSON.parse(savedDaily)); } catch (e) { setChecagensDiariasLacre([]); }
+      try { setChecagensDiariasLacre(JSON.parse(savedDaily)); } catch { setChecagensDiariasLacre([]); }
     } else { setChecagensDiariasLacre([]); }
 
     // 6. Solicitações de Emergência
     const savedReqs = localStorage.getItem(`axion_carrinho_solicitacoes_${carrinhoSelecionadoId}`) || localStorage.getItem("axion_carrinho_solicitacoes");
     if (savedReqs) {
-      try { setSolicitacoes(JSON.parse(savedReqs)); } catch (e) { setSolicitacoes([]); }
+      try { setSolicitacoes(JSON.parse(savedReqs)); } catch { setSolicitacoes([]); }
     } else { setSolicitacoes([]); }
   }, [carrinhoSelecionadoId]);
 
@@ -831,42 +834,6 @@ export default function CarrinhoParada() {
     }
   };
 
-  // Resolver Inconsistência de Lacre pela Farmácia
-  const resolverInconsistenciaLacre = (e) => {
-    e.preventDefault();
-    if (!novoLacreResolverInconsistencia) {
-      toast.error("Por favor, digite o número do Novo Lacre de Segurança.");
-      return;
-    }
-
-    const atualizadas = checagensDiariasLacre.map(c => {
-      if (c.id === selectedInconsistencia.id) {
-        return {
-          ...c,
-          status: `✓ RESOLVIDO (Novo Lacre: ${novoLacreResolverInconsistencia})`,
-          resolvidoEm: new Date().toISOString(),
-          resolvidoPor: farmaceuticoNome || 'Farmacêutico'
-        };
-      }
-      return c;
-    });
-
-    setChecagensDiariasLacre(atualizadas);
-    localStorage.setItem("axion_carrinho_checagens_diarias", JSON.stringify(atualizadas));
-
-    setLacreRegistradoAtual(novoLacreResolverInconsistencia);
-    localStorage.setItem("axion_carrinho_lacre_ativo", novoLacreResolverInconsistencia);
-
-    setCarrinhoBloqueado(false);
-    localStorage.removeItem("axion_carrinho_bloqueado");
-
-    addLog(farmaceuticoNome || 'Farmacêutico', "Resolução Lacre", `Inconsistência resolvida. Novo lacre: ${novoLacreResolverInconsistencia}`);
-
-    toast.success("✅ Novo lacre atribuído com sucesso! Carrinho desbloqueado.");
-    setSelectedInconsistencia(null);
-    setNovoLacreResolverInconsistencia('');
-  };
-
   const abrirImpressao = (checagem) => {
     setSelectedChecagem(checagem);
     setNursingView('print_preview');
@@ -933,23 +900,23 @@ export default function CarrinhoParada() {
   const renderPharmacy = () => {
     const safeSolicitacoes = Array.isArray(solicitacoes) ? solicitacoes : [];
     const safeChecagensDiarias = Array.isArray(checagensDiariasLacre) ? checagensDiariasLacre : [];
-    const safeItemsPadrao = Array.isArray(padronizacao) ? padronizacao : [];
 
     const pendentes = safeSolicitacoes.filter(s => s && s.status === 'pendente');
-    const repostas = safeSolicitacoes.filter(s => s && s.status === 'reposto');
     const inconsistencias = safeChecagensDiarias.filter(c => c && c.status && typeof c.status === 'string' && c.status.includes('INCONSISTÊNCIA'));
 
     return (
       <div className="p-6 space-y-6">
         <div className="flex items-center gap-4 mb-2">
-          <Button 
-            variant="outline" 
-            size="icon" 
-            onClick={() => showWelcome && showWelcome()}
-            className="rounded-full w-10 h-10 border-slate-200 dark:border-slate-800"
-          >
-            <ArrowLeft size={18} />
-          </Button>
+          {!embedded && (
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => showWelcome && showWelcome()}
+              className="rounded-full w-10 h-10 border-slate-200 dark:border-slate-800"
+            >
+              <ArrowLeft size={18} />
+            </Button>
+          )}
           <div>
             <h2 className="text-2xl font-bold text-slate-800 dark:text-white">Controle da Farmácia</h2>
             <p className="text-slate-500 dark:text-slate-400 text-sm">Gestão, Reposição e Padronização dos Carrinhos de Parada</p>
@@ -2768,20 +2735,22 @@ export default function CarrinhoParada() {
     <div className="p-6">
       <div className="flex items-center justify-between mb-8 print:hidden">
         <div className="flex items-center gap-4">
-          <Button 
-            variant="outline" 
-            size="icon" 
-            onClick={() => {
-              if (nursingView !== 'dashboard') {
-                setNursingView('dashboard');
-              } else if (showWelcome) {
-                showWelcome();
-              }
-            }}
-            className="rounded-full w-10 h-10 border-slate-200 dark:border-slate-800"
-          >
-            <ArrowLeft size={18} />
-          </Button>
+          {(!embedded || nursingView !== 'dashboard') && (
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => {
+                if (nursingView !== 'dashboard') {
+                  setNursingView('dashboard');
+                } else if (showWelcome) {
+                  showWelcome();
+                }
+              }}
+              className="rounded-full w-10 h-10 border-slate-200 dark:border-slate-800"
+            >
+              <ArrowLeft size={18} />
+            </Button>
+          )}
           <div>
             <h2 className="text-2xl font-bold text-slate-800 dark:text-white">Checagem Enfermagem</h2>
             <p className="text-slate-500 dark:text-slate-400 text-sm">Registro diário do lacre, abertura em emergência e checagem mensal do Carrinho de Parada</p>
@@ -2846,14 +2815,18 @@ export default function CarrinhoParada() {
   );
 
   const activeMode = typeof window !== 'undefined' ? sessionStorage.getItem("axion_carrinho_mode") : null;
-  const effectiveViewState = (viewState === 'role_selection' && (activeMode === 'pharmacy' || activeMode === 'nursing')) ? activeMode : viewState;
+  const effectiveViewState = resolvedForcedMode
+    ? resolvedForcedMode
+    : (viewState === 'role_selection' && (activeMode === 'pharmacy' || activeMode === 'nursing'))
+      ? activeMode
+      : viewState;
 
   return (
     <div className="min-h-[calc(100vh-64px)] w-full relative">
       <div className="max-w-6xl mx-auto w-full">
         {effectiveViewState === 'pharmacy' && renderPharmacy()}
         {effectiveViewState === 'nursing' && renderNursing()}
-        {(effectiveViewState === 'role_selection' || !effectiveViewState) && renderRoleSelection()}
+        {!forcedMode && (effectiveViewState === 'role_selection' || !effectiveViewState) && renderRoleSelection()}
       </div>
     </div>
   );

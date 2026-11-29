@@ -243,6 +243,7 @@ const ensureTableQuery = {
     );
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "coren" TEXT;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "crf" TEXT;
+    ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "crefito" TEXT;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "crm" TEXT;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "especialidade" TEXT;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "cargo" TEXT;
@@ -253,6 +254,17 @@ const ensureTableQuery = {
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "conselho_uf" TEXT;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "conselho_valido" BOOLEAN DEFAULT false;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "primeiro_acesso" BOOLEAN DEFAULT true;
+    ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "matricula" TEXT;
+    ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "matricula_empresa" TEXT;
+    ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "equipe" TEXT;
+    ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "tipo_vinculo" TEXT DEFAULT 'CLT';
+    ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "data_admissao" TEXT;
+    ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "data_desligamento" TEXT;
+    ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "status_funcionario" TEXT DEFAULT 'Ativo';
+    ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "carga_horaria" TEXT;
+    ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "gestor_id" TEXT;
+    ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "coordenador_id" TEXT;
+    ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "observacoes_rh" TEXT;
     INSERT INTO "Usuario" ("id", "nome", "login", "senha", "perfil", "primeiro_acesso") 
     SELECT 'user-admin-uuid', 'Administrador', 'admin', 'admin123', 'admin', false
     WHERE NOT EXISTS (SELECT 1 FROM "Usuario" WHERE "login" = 'admin');
@@ -1074,6 +1086,8 @@ export const db = {
     CarrinhoMovimentacao: createEntityProxy("CarrinhoMovimentacao"),
     Paciente: createEntityProxy("Paciente"),
     PrescricaoPaciente: createEntityProxy("PrescricaoPaciente"),
+    PrescricaoCiclo: createEntityProxy("PrescricaoCiclo"),
+    PrescricaoEvento: createEntityProxy("PrescricaoEvento"),
     Auditoria: createEntityProxy("Auditoria"),
     TransferenciaPendente: createEntityProxy("TransferenciaPendente"),
     PedidoSatelite: createEntityProxy("PedidoSatelite"),
@@ -1081,7 +1095,32 @@ export const db = {
     GavetaPaciente: createEntityProxy("GavetaPaciente"),
     Visita: createEntityProxy("Visita"),
     NotificacaoFarmacia: createEntityProxy("NotificacaoFarmacia"),
-    HistoricoSeparacaoConsolidada: createEntityProxy("HistoricoSeparacaoConsolidada")
+    HistoricoSeparacaoConsolidada: createEntityProxy("HistoricoSeparacaoConsolidada"),
+    Escala: createEntityProxy("Escala"),
+    EscalaItem: createEntityProxy("EscalaItem"),
+    EnfermagemChecagem: createEntityProxy("EnfermagemChecagem"),
+    EnfermagemSinalVital: createEntityProxy("EnfermagemSinalVital"),
+    EnfermagemBalancoHidrico: createEntityProxy("EnfermagemBalancoHidrico"),
+    EnfermagemPrescricaoCuidado: createEntityProxy("EnfermagemPrescricaoCuidado"),
+    EnfermagemChecagemCuidado: createEntityProxy("EnfermagemChecagemCuidado"),
+    EnfermagemAnotacao: createEntityProxy("EnfermagemAnotacao"),
+    EnfermagemPassagemPlantao: createEntityProxy("EnfermagemPassagemPlantao"),
+    TOEncaminhamento: createEntityProxy("TOEncaminhamento"),
+    TOAvaliacao: createEntityProxy("TOAvaliacao"),
+    TOEscala: createEntityProxy("TOEscala"),
+    TOEscalaResultado: createEntityProxy("TOEscalaResultado"),
+    TOPlanoTerapeutico: createEntityProxy("TOPlanoTerapeutico"),
+    TOMeta: createEntityProxy("TOMeta"),
+    TOAgendamento: createEntityProxy("TOAgendamento"),
+    TOSessao: createEntityProxy("TOSessao"),
+    TOEvolucao: createEntityProxy("TOEvolucao"),
+    TOGrupo: createEntityProxy("TOGrupo"),
+    TOGrupoSessao: createEntityProxy("TOGrupoSessao"),
+    TOPrescencaGrupo: createEntityProxy("TOPresencaGrupo"),
+    TOVisitaDomiciliar: createEntityProxy("TOVisitaDomiciliar"),
+    TOAdaptacao: createEntityProxy("TOAdaptacao"),
+    TOPlanoAlta: createEntityProxy("TOPlanoAlta"),
+    TOAnexo: createEntityProxy("TOAnexo")
   }
 };
 

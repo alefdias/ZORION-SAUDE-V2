@@ -38,16 +38,17 @@ import {
   startOfMonth,
   subMonths,
   endOfDay,
-  subDays,
   format,
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 
 export default function Compras() {
-  // Período de projeção desejado
+  // Período de projeção desejado e parâmetros de cálculo inteligente
   const [periodoMeses, setPeriodoMeses] = useState(12); // Padrão: 1 ano (12 meses)
   const [customMeses, setCustomMeses] = useState(12);
+  const [baseHistoricoMeses, setBaseHistoricoMeses] = useState(3); // 3, 4 ou 6 meses de histórico real
+  const [margemSeguranca, setMargemSeguranca] = useState(15); // 0%, 15%, 20%, 30%
   const [selectedTab, setSelectedTab] = useState("comprar"); // 'todos' | 'comprar' | 'suficiente' | 'top'
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategoria, setSelectedCategoria] = useState("all");
@@ -58,6 +59,11 @@ export default function Compras() {
   const { data: medicamentos = [], isLoading: loadingMeds } = useQuery({
     queryKey: ["medicamentos"],
     queryFn: () => db.entities.Medicamento.list(),
+  });
+
+  const { data: lotes = [] } = useQuery({
+    queryKey: ["lotes"],
+    queryFn: () => db.entities.Lote.list(),
   });
 
   const { data: saidas = [], isLoading: loadingSaidas } = useQuery({
@@ -72,78 +78,110 @@ export default function Compras() {
 
   const isLoading = loadingMeds || loadingSaidas;
 
-  // ─── CÁLCULO DO CONSUMO MÉDIO MENSAL (MMC) ───
-  // Analisa as saídas históricas dos últimos 4 meses fechados (ou total registrado)
+  // Mapa de saldo vencido por medicamento (lotes já expirados não contam como estoque utilizável)
+  const mapaVencidos = useMemo(() => {
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    const map = {};
+    (lotes || []).forEach((l) => {
+      const qtd = Number(l.quantidade_atual || 0);
+      if (qtd <= 0 || !l.data_validade || !l.medicamento_id) return;
+      const d = parseISO(String(l.data_validade));
+      if (isValid(d) && d < hoje) {
+        map[l.medicamento_id] = (map[l.medicamento_id] || 0) + qtd;
+      }
+    });
+    return map;
+  }, [lotes]);
+
+  // ─── CÁLCULO APRIMORADO DO CONSUMO MÉDIO MENSAL (MMC) ───
+  // 1. Exclui transferências internas, perdas, descartes, cancelamentos e estornos
+  // 2. Considera janela móvel real incluindo o mês atual
+  // 3. Divide pelo número REAL de meses com movimento (evita subestimar quando há menos meses de histórico)
   const { consumoMMC, mesesHistorico } = useMemo(() => {
     const hoje = new Date();
-    const mesAtualInicio = startOfMonth(hoje);
-    const mmcDataFim = endOfDay(subDays(mesAtualInicio, 1));
-    const mmcDataInicio = startOfMonth(subMonths(mesAtualInicio, 4));
+    const mmcDataFim = endOfDay(hoje);
+    const mmcDataInicio = startOfMonth(subMonths(hoje, Math.max(0, baseHistoricoMeses - 1)));
 
     const mapaConsumo = {};
-    let countComData = 0;
+    const mesesComMovimento = new Set();
 
     saidas.forEach((s) => {
-      if (s.motivo === "Transferência de Estoque") return; // Não conta remanejamento interno como consumo
-      const qtd = Number(s.quantidade || 0);
-      if (qtd <= 0) return;
+      if (!s || s.deleted_at) return;
+      if (s.status === "Cancelada" || s.status === "Cancelado") return;
+      if (s.motivo === "Transferência de Estoque") return;
 
-      let matchPeriodo = true;
-      if (s.data_saida) {
-        try {
-          const d = parseISO(s.data_saida);
-          if (isValid(d)) {
-            countComData++;
-            if (d < mmcDataInicio || d > mmcDataFim) {
-              // Se houver poucas saídas históricas gerais, aproveitamos todas as saídas disponíveis
-              matchPeriodo = saidas.length < 50;
-            }
+      const metaText = `${s.motivo || ""} ${s.tipo || ""} ${s.observacao || ""} ${s.observacoes || ""}`.toLowerCase();
+      if (
+        metaText.includes("perda") ||
+        metaText.includes("descarte") ||
+        metaText.includes("vencid") ||
+        metaText.includes("estorno") ||
+        metaText.includes("cancel") ||
+        metaText.includes("exclus") ||
+        metaText.includes("[log")
+      ) {
+        return;
+      }
+
+      const qtd = Number(s.quantidade || 0);
+      if (qtd <= 0 || !s.medicamento_id) return;
+
+      const rawDate = s.data_saida || s.created_at;
+      if (rawDate) {
+        const d = parseISO(String(rawDate));
+        if (isValid(d)) {
+          if (d < mmcDataInicio || d > mmcDataFim) {
+            if (saidas.length >= 30) return;
           }
-        } catch {
-          // ignora
+          mesesComMovimento.add(format(d, "yyyy-MM"));
         }
       }
 
-      if (matchPeriodo && s.medicamento_id) {
-        mapaConsumo[s.medicamento_id] =
-          (mapaConsumo[s.medicamento_id] || 0) + qtd;
-      }
+      mapaConsumo[s.medicamento_id] =
+        (mapaConsumo[s.medicamento_id] || 0) + qtd;
     });
 
-    const divisorMeses = 4;
-    return { consumoMMC: mapaConsumo, mesesHistorico: divisorMeses };
-  }, [saidas]);
+    const divisorReal = Math.min(
+      baseHistoricoMeses,
+      Math.max(1, mesesComMovimento.size)
+    );
+    return { consumoMMC: mapaConsumo, mesesHistorico: divisorReal };
+  }, [saidas, baseHistoricoMeses]);
 
   // Meses efetivos para a projeção
   const mesesProjecao = Number(periodoMeses) || 12;
 
   // ─── ANÁLISE COMPLETA POR MEDICAMENTO ───
   const analiseCompras = useMemo(() => {
+    const fatorMargem = 1 + Number(margemSeguranca || 0) / 100;
+
     return medicamentos.map((m) => {
       const estoqueAtual = Number(m.estoque_atual || 0);
       const estoqueSatelite = Number(m.estoque_satelite || 0);
-      const estoqueTotal = estoqueAtual + estoqueSatelite;
+      const estoqueBruto = estoqueAtual + estoqueSatelite;
+      const estoqueVencido = mapaVencidos[m.id] || 0;
+      const estoqueTotal = Math.max(0, estoqueBruto - estoqueVencido);
 
       const totalConsumoHist = consumoMMC[m.id] || 0;
       let mmcCalculado = Math.ceil(totalConsumoHist / mesesHistorico);
 
-      // Fallback inteligente: se o sistema não possui saídas registradas ainda para este item,
-      // utiliza o estoque_minimo cadastrado como estimativa de giro mensal
+      // Fallback inteligente: utiliza estoque_minimo cadastrado como giro mensal estimado
       let usouFallback = false;
       if (mmcCalculado === 0 && usarEstoqueMinimoComoFallback && (m.estoque_minimo || 0) > 0) {
         mmcCalculado = Number(m.estoque_minimo);
         usouFallback = true;
       }
 
-      // Demanda prevista para o período escolhido (ex: 6 meses, 12 meses, 24 meses)
-      const demandaPeriodo = Math.ceil(mmcCalculado * mesesProjecao);
+      // Demanda prevista para o período escolhido + margem de segurança
+      const demandaPeriodo = Math.ceil(mmcCalculado * mesesProjecao * fatorMargem);
 
-      // Quantos meses o estoque atual vai durar?
+      // Quantos meses o estoque válido atual vai durar
       let mesesCobertura = 0;
       if (mmcCalculado > 0) {
         mesesCobertura = Number((estoqueTotal / mmcCalculado).toFixed(1));
       } else if (estoqueTotal > 0) {
-        mesesCobertura = 999; // Cobertura indeterminada / sem consumo
+        mesesCobertura = 999;
       }
 
       // Déficit ou Superávit
@@ -151,16 +189,13 @@ export default function Compras() {
       const precisaComprar = saldoFinalEstimado < 0 && mmcCalculado > 0;
       const quantidadeAComprar = precisaComprar ? Math.abs(saldoFinalEstimado) : 0;
 
-      // Status
-      let statusTipo = "suficiente"; // 'comprar' | 'suficiente' | 'sem_consumo' | 'critico'
+      let statusTipo = "suficiente";
       if (mmcCalculado === 0 && estoqueTotal === 0) {
         statusTipo = "zerado_sem_giro";
       } else if (mmcCalculado === 0) {
         statusTipo = "sem_consumo";
       } else if (precisaComprar) {
         statusTipo = estoqueTotal <= 0 ? "critico" : "comprar";
-      } else {
-        statusTipo = "suficiente";
       }
 
       return {
@@ -173,6 +208,7 @@ export default function Compras() {
         categoriaNome: m.categoria || m.categoria_nome || "Geral",
         estoqueCentral: estoqueAtual,
         estoqueSatelite: estoqueSatelite,
+        estoqueVencido,
         estoqueTotal: estoqueTotal,
         estoqueMinimo: m.estoque_minimo || 0,
         mmc: mmcCalculado,
@@ -189,9 +225,11 @@ export default function Compras() {
     });
   }, [
     medicamentos,
+    mapaVencidos,
     consumoMMC,
     mesesHistorico,
     mesesProjecao,
+    margemSeguranca,
     usarEstoqueMinimoComoFallback,
   ]);
 
@@ -284,12 +322,13 @@ export default function Compras() {
     ]);
 
     const csvContent =
-      "data:text/csv;charset=utf-8," +
+      "\uFEFF" +
       [headers.join(";"), ...rows.map((r) => r.join(";"))].join("\n");
 
-    const encodedUri = encodeURI(csvContent);
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
+    link.setAttribute("href", url);
     link.setAttribute(
       "download",
       `previsao_compras_${mesesProjecao}meses_${format(new Date(), "yyyyMMdd")}.csv`
@@ -297,6 +336,7 @@ export default function Compras() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const formatPeriodoLabel = (meses) => {
@@ -307,7 +347,7 @@ export default function Compras() {
   };
 
   return (
-    <div className="space-y-6 p-4 sm:p-8 bg-slate-50/50 dark:bg-slate-950 min-h-full print:bg-white print:p-0">
+    <div className="space-y-5 min-h-full print:bg-white print:p-0">
       {/* Estilos de Impressão A4 */}
       <style>{`
         @media print {
@@ -376,38 +416,35 @@ export default function Compras() {
         </div>
       </div>
 
-      {/* ─── HEADER DE TELA (No-Print) ─── */}
-      <div className="no-print flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* ─── HEADER DE TELA v2 (No-Print) ─── */}
+      <div className="no-print bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2.5">
-            <div className="p-2.5 bg-indigo-600/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 rounded-xl">
-              <ShoppingCart className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                Planejamento de Compras • Análise MMC
-              </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                Previsão de suprimentos e consumo médio mensal. Selecione o período desejado para saber se o estoque dá ou quanto precisa comprar.
-              </p>
-            </div>
+          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/80 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold mb-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
+            Farmácia Central · Análise MMC
           </div>
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100">
+            Planejamento de Compras
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            Previsão de suprimentos e consumo médio mensal por horizonte de cobertura.
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             onClick={handleExportCSV}
             variant="outline"
-            className="border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 h-9 text-xs font-bold"
           >
-            <FileSpreadsheet className="w-4 h-4 mr-2 text-emerald-600" />
+            <FileSpreadsheet className="w-4 h-4 mr-1.5 text-emerald-600" />
             Exportar CSV
           </Button>
           <Button
             onClick={handlePrint}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm"
+            className="rounded-xl bg-sky-600 hover:bg-sky-700 text-white shadow-xs h-9 text-xs font-bold"
           >
-            <Printer className="w-4 h-4 mr-2" />
+            <Printer className="w-4 h-4 mr-1.5" />
             Imprimir Lista A4
           </Button>
         </div>
@@ -424,11 +461,49 @@ export default function Compras() {
               </h3>
             </div>
             <p className="text-xs text-indigo-200">
-              O sistema calcula o consumo mensal (MMC) e informa exatamente se o estoque atual dura todo esse tempo ou quantas unidades você precisará comprar.
+              Cálculo inteligente: desconta lotes vencidos, ignora perdas/estornos, usa {mesesHistorico} mês(es) real(is) de consumo e aplica +{margemSeguranca}% de margem de segurança.
             </p>
           </div>
 
           <div className="flex items-center flex-wrap gap-2">
+            {/* Base histórica + Margem de segurança */}
+            <div className="flex items-center gap-1.5 bg-indigo-950/60 px-2 py-1 rounded-lg border border-indigo-600/40">
+              <span className="text-[11px] text-indigo-200 font-medium">Base MMC:</span>
+              <select
+                value={baseHistoricoMeses}
+                onChange={(e) => setBaseHistoricoMeses(Number(e.target.value))}
+                className="bg-white text-indigo-950 text-xs font-bold rounded px-1.5 py-0.5 outline-none"
+              >
+                <option value={3}>3M</option>
+                <option value={4}>4M</option>
+                <option value={6}>6M</option>
+              </select>
+              <span className="text-[11px] text-indigo-200 font-medium pl-1">Margem:</span>
+              <select
+                value={margemSeguranca}
+                onChange={(e) => setMargemSeguranca(Number(e.target.value))}
+                className="bg-white text-indigo-950 text-xs font-bold rounded px-1.5 py-0.5 outline-none"
+              >
+                <option value={0}>0%</option>
+                <option value={15}>+15%</option>
+                <option value={20}>+20%</option>
+                <option value={30}>+30%</option>
+              </select>
+            </div>
+
+            <Button
+              size="sm"
+              onClick={() => setPeriodoMeses(3)}
+              className={cn(
+                "font-semibold text-xs transition-all",
+                periodoMeses === 3
+                  ? "bg-white text-indigo-900 hover:bg-indigo-50 shadow-md font-bold scale-105"
+                  : "bg-indigo-700/60 hover:bg-indigo-700 text-white border border-indigo-500/50"
+              )}
+            >
+              3 Meses
+            </Button>
+
             <Button
               size="sm"
               onClick={() => setPeriodoMeses(6)}
@@ -439,7 +514,7 @@ export default function Compras() {
                   : "bg-indigo-700/60 hover:bg-indigo-700 text-white border border-indigo-500/50"
               )}
             >
-              📅 6 Meses
+              6 Meses
             </Button>
 
             <Button
@@ -452,7 +527,7 @@ export default function Compras() {
                   : "bg-indigo-700/60 hover:bg-indigo-700 text-white border border-indigo-500/50"
               )}
             >
-              📅 1 Ano (12 meses)
+              1 Ano
             </Button>
 
             <Button
@@ -465,7 +540,7 @@ export default function Compras() {
                   : "bg-indigo-700/60 hover:bg-indigo-700 text-white border border-indigo-500/50"
               )}
             >
-              📅 2 Anos (24 meses)
+              2 Anos
             </Button>
 
             {/* Período Personalizado */}

@@ -19,12 +19,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { isLiquido, extrairVolumeMl, converterGotasParaMl, calcularDuracaoFrascoDias } from "@/utils/liquidUtils";
 import { isPsicotropico, getPortaria344List } from "@/utils/mavUtils";
-import { 
-  ShoppingCart, 
-  PackageCheck, 
-  Send, 
-  CheckCircle2, 
-  Clock, 
+import {
+  ShoppingCart,
+  PackageCheck,
+  Send,
+  CheckCircle2,
+  Clock,
   Truck,
   Search,
   Layers,
@@ -60,7 +60,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
         const login = String(u.login || u.username || "").toLowerCase();
         return role === "administrador" || role === "admin" || login === "admin";
       }
-    } catch {}
+    } catch { }
     return false;
   }, []);
 
@@ -165,7 +165,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
 
       // 2. Paciente check
       const pacId = p.pacienteId || p.paciente_id || p.pacienteid;
-      const pac = pacientes.find(patient => 
+      const pac = pacientes.find(patient =>
         (pacId && pacId !== "[object Object]" && String(patient.id) === String(pacId)) ||
         (p.prontuario && patient.prontuario && String(patient.prontuario).trim() === String(p.prontuario).trim()) ||
         (p.pacienteNome && patient.nome && patient.nome.trim().toLowerCase() === p.pacienteNome.trim().toLowerCase())
@@ -247,7 +247,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
             if (Array.isArray(parsedH)) {
               dailyDose = parsedH.reduce((acc, h) => acc + (Number(h.dose) || 0), 0);
             }
-          } catch (e) {}
+          } catch { }
         }
       }
       if (!dailyDose || dailyDose <= 0) {
@@ -271,11 +271,11 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
           let diasRest = 1;
           try {
             diasRest = differenceInCalendarDays(parseISO(dataProximo), parseISO(hojeStr));
-          } catch (e) {
+          } catch {
             diasRest = 1;
           }
 
-          const pac = pacientes.find(patient => 
+          const pac = pacientes.find(patient =>
             (p.pacienteId && String(patient.id) === String(p.pacienteId)) ||
             (p.pacienteNome && patient.nome && patient.nome.trim().toLowerCase() === p.pacienteNome.trim().toLowerCase())
           );
@@ -303,8 +303,8 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
         const groupKey = med?.id
           ? String(med.id)
           : (medId
-              ? String(medId)
-              : `${finalMed.nome}_${p.concentracao || finalMed.concentracao || ''}_${p.apresentacao || finalMed.apresentacao || ''}`.toLowerCase().replace(/\s+/g, '_'));
+            ? String(medId)
+            : `${finalMed.nome}_${p.concentracao || finalMed.concentracao || ''}_${p.apresentacao || finalMed.apresentacao || ''}`.toLowerCase().replace(/\s+/g, '_'));
 
         if (!medMap[groupKey]) {
           medMap[groupKey] = {
@@ -359,8 +359,8 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
       const groupKey = med?.id
         ? String(med.id)
         : (medId
-            ? String(medId)
-            : `${finalMed.nome}_${p.concentracao || finalMed.concentracao || ''}_${p.apresentacao || finalMed.apresentacao || ''}`.toLowerCase().replace(/\s+/g, '_'));
+          ? String(medId)
+          : `${finalMed.nome}_${p.concentracao || finalMed.concentracao || ''}_${p.apresentacao || finalMed.apresentacao || ''}`.toLowerCase().replace(/\s+/g, '_'));
 
       if (!medMap[groupKey]) {
         medMap[groupKey] = {
@@ -456,8 +456,8 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
     });
 
     calculoNecessidadeFiltrado.forEach(item => {
-      const finalQtd = customQuantities[item.medicamentoId] !== undefined 
-        ? parseInt(customQuantities[item.medicamentoId], 10) || 0 
+      const finalQtd = customQuantities[item.medicamentoId] !== undefined
+        ? parseInt(customQuantities[item.medicamentoId], 10) || 0
         : item.qtdSugerida;
 
       totalPrescrito += item.qtdCalculada;
@@ -490,14 +490,14 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
 
       const isAllAlasCalc = selectedAlaIds.includes("all") || selectedAlaIds.length === 0;
       const alasEncontradas = alas.filter(a => selectedAlaIds.includes(String(a.id)));
-      const alaNomeStr = isAllAlasCalc 
-        ? "Todas as Alas" 
+      const alaNomeStr = isAllAlasCalc
+        ? "Todas as Alas"
         : (alasEncontradas.length > 0 ? alasEncontradas.map(a => a.nome).join(" + ") : "Alas Selecionadas");
       const alaIdStr = isAllAlasCalc ? "all" : selectedAlaIds.join(",");
 
       const itens = calculoNecessidadeFiltrado.map(item => {
-        const finalQtd = customQuantities[item.medicamentoId] !== undefined 
-          ? parseInt(customQuantities[item.medicamentoId], 10) || 0 
+        const finalQtd = customQuantities[item.medicamentoId] !== undefined
+          ? parseInt(customQuantities[item.medicamentoId], 10) || 0
           : item.qtdSugerida;
 
         return {
@@ -619,7 +619,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
       });
       queryClient.invalidateQueries({ queryKey: ['prescricoes_paciente'] });
       toast.success(`Frasco entregue para ${frasco.pacienteNome}! Próxima reposição em ${format(parseISO(prox), "dd/MM/yyyy")} (${dur} dias).`);
-    } catch (e) {
+    } catch {
       toast.error("Erro ao registrar entrega do frasco.");
     }
   };
@@ -632,7 +632,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
       });
       queryClient.invalidateQueries({ queryKey: ['prescricoes_paciente'] });
       toast.info(`Frasco de ${frasco.medicamentoNome} (${frasco.pacienteNome}) inserido no pedido de hoje para reposição!`);
-    } catch (e) {
+    } catch {
       toast.error("Erro ao solicitar reposição do frasco.");
     }
   };
@@ -645,7 +645,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
 
       let rawItens = pedidoCustom.itens || pedidoCustom.itens_json || [];
       if (typeof rawItens === "string") {
-        try { rawItens = JSON.parse(rawItens); } catch {}
+        try { rawItens = JSON.parse(rawItens); } catch { }
       }
       const itensArr = Array.isArray(rawItens) ? rawItens : [];
       setPrintOrderData({
@@ -669,12 +669,12 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
           const isPsico = i.is_psicotropico !== undefined
             ? Boolean(i.is_psicotropico)
             : (i.isPsicotropico !== undefined
-                ? Boolean(i.isPsicotropico)
-                : Boolean(
-                    (medObj && isPsicotropico(medObj)) ||
-                    isPsicotropico(i.medicamento_nome || i.nome) ||
-                    isPsicotropico(i.grupo_terapeutico || i.categoria)
-                  ));
+              ? Boolean(i.isPsicotropico)
+              : Boolean(
+                (medObj && isPsicotropico(medObj)) ||
+                isPsicotropico(i.medicamento_nome || i.nome) ||
+                isPsicotropico(i.grupo_terapeutico || i.categoria)
+              ));
 
           const portariaList = i.portaria_344 || (isPsico ? getPortaria344List(medObj || i.medicamento_nome || i.nome) : null);
 
@@ -721,8 +721,8 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
             apresentacao: i.apresentacao || "",
             qtdPrescrita: i.qtd_prescrita ?? i.qtdPrescrita ?? i.qtdCalculada ?? 0,
             estoqueSatelite: i.estoque_satelite_momento ?? i.estoqueSatelite ?? 0,
-            qtdSolicitada: i.qtd_solicitada !== undefined 
-              ? i.qtd_solicitada 
+            qtdSolicitada: i.qtd_solicitada !== undefined
+              ? i.qtd_solicitada
               : (i.qtdSolicitada !== undefined ? i.qtdSolicitada : (i.finalQtd ?? 0)),
             isPsicotropico: isPsico,
             portariaList,
@@ -735,13 +735,13 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
 
       const isAllAlasCalc = selectedAlaIds.includes("all") || selectedAlaIds.length === 0;
       const alasEncontradas = alas.filter(a => selectedAlaIds.includes(String(a.id)));
-      const alaNomeStr = isAllAlasCalc 
-        ? "Todas as Alas" 
+      const alaNomeStr = isAllAlasCalc
+        ? "Todas as Alas"
         : (alasEncontradas.length > 0 ? alasEncontradas.map(a => a.nome).join(" + ") : "Alas Selecionadas");
 
       const itens = calculoNecessidadeFiltrado.map(item => {
-        const finalQtd = customQuantities[item.medicamentoId] !== undefined 
-          ? parseInt(customQuantities[item.medicamentoId], 10) || 0 
+        const finalQtd = customQuantities[item.medicamentoId] !== undefined
+          ? parseInt(customQuantities[item.medicamentoId], 10) || 0
           : item.qtdSugerida;
 
         const medObj = medicamentos.find(m => String(m.id) === String(item.medicamentoId)) ||
@@ -749,13 +749,13 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
 
         const actualMedId = medObj ? medObj.id : item.medicamentoId;
 
-        const isPsico = item.isPsicotropico !== undefined 
+        const isPsico = item.isPsicotropico !== undefined
           ? Boolean(item.isPsicotropico)
           : Boolean(
-              (medObj && isPsicotropico(medObj)) ||
-              isPsicotropico(item.nome) ||
-              isPsicotropico(item.grupo_terapeutico || item.categoria)
-            );
+            (medObj && isPsicotropico(medObj)) ||
+            isPsicotropico(item.nome) ||
+            isPsicotropico(item.grupo_terapeutico || item.categoria)
+          );
 
         const portariaList = item.portariaList || (isPsico ? getPortaria344List(medObj || item.nome) : null);
 
@@ -934,15 +934,15 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
       if (newStatus === "Cancelado") {
         payload.motivo_cancelamento = motivoCancelamento || "Cancelado pelo operador";
         payload.data_cancelamento = new Date().toISOString();
-        payload.observacao = pedido.observacao 
+        payload.observacao = pedido.observacao
           ? `[CANCELADO: ${motivoCancelamento || "Sem motivo"}] ${pedido.observacao}`
           : `[CANCELADO: ${motivoCancelamento || "Sem motivo"}]`;
-        
+
         // Se o pedido já estava Concluído, estorna a entrada na Satélite e devolve à Central
         if (pedido.status === "Concluido") {
           try {
             const itensArr = Array.isArray(updatedItens) && updatedItens.length > 0
-              ? updatedItens 
+              ? updatedItens
               : (typeof pedido.itens_json === "string" ? JSON.parse(pedido.itens_json || "[]") : (pedido.itens || []));
 
             for (const it of itensArr) {
@@ -1122,7 +1122,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
             `Saída por transferência de estoque gerada para o Pedido ${pedido.codigo} (${pedido.ala_nome})`
           );
         }
-      } catch (e) {}
+      } catch { }
     },
     onSuccess: (_, variables) => {
       const { newStatus, pedido } = variables;
@@ -1134,7 +1134,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
       else if (newStatus === "Separado") toast.success("Separação finalizada! Saída gerada e registrada em Transferência de Estoque.");
       else if (newStatus === "Entregue") toast.success("Pedido enviado para a Farmácia Satélite!");
       else if (newStatus === "Concluido") toast.success("Recebimento confirmado! Estoque da Satélite atualizado com sucesso!");
-      
+
       queryClient.invalidateQueries({ queryKey: ['pedidos_satelite'] });
       queryClient.invalidateQueries({ queryKey: ['medicamentos'] });
       queryClient.invalidateQueries({ queryKey: ['lotes'] });
@@ -1182,7 +1182,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
           pedido.id,
           `Pedido ${pedido.codigo} (${pedido.ala_nome || ""}) excluído do histórico pelo Administrador.`
         );
-      } catch (e) {}
+      } catch { }
     },
     onSuccess: (_, pedido) => {
       toast.success(`Pedido ${pedido.codigo} excluído com sucesso! Notificações pendentes zeradas.`);
@@ -1219,7 +1219,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
             await db.entities.TransferenciaPendente.delete(t.id);
           }
         }
-      } catch (e) {}
+      } catch { }
 
       try {
         await db.logAction(
@@ -1228,7 +1228,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
           "ALL",
           "Histórico completo de pedidos da central/satélite apagado pelo Administrador."
         );
-      } catch (e) {}
+      } catch { }
     },
     onSuccess: () => {
       toast.success("Histórico de pedidos limpo com sucesso! Todas as notificações foram zeradas.");
@@ -1314,13 +1314,12 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
                   <select
                     value={prioridadePedido}
                     onChange={e => setPrioridadePedido(e.target.value)}
-                    className={`text-xs font-bold rounded-lg border px-2 py-1.5 outline-none ${
-                      prioridadePedido === "Emergência" 
-                        ? "bg-red-600 text-white border-red-700" 
-                        : prioridadePedido === "Urgente" 
-                          ? "bg-amber-500 text-white border-amber-600" 
+                    className={`text-xs font-bold rounded-lg border px-2 py-1.5 outline-none ${prioridadePedido === "Emergência"
+                        ? "bg-red-600 text-white border-red-700"
+                        : prioridadePedido === "Urgente"
+                          ? "bg-amber-500 text-white border-amber-600"
                           : "bg-white text-slate-700 border-slate-300"
-                    }`}
+                      }`}
                   >
                     <option value="Normal">Normal</option>
                     <option value="Urgente">⚠️ Urgente</option>
@@ -1360,8 +1359,8 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
                   )}
                 >
                   <Send className="w-4 h-4" />
-                  {criarPedidoMutation.isPending 
-                    ? "Enviando..." 
+                  {criarPedidoMutation.isPending
+                    ? "Enviando..."
                     : depositoFiltro === "clinico"
                       ? "Fazer Pedido (Só Clínicos)"
                       : depositoFiltro === "psicotropico"
@@ -1472,8 +1471,8 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
                         {isAllAlas
                           ? "Todas as Alas"
                           : selectedAlasObjects.length === 1
-                          ? selectedAlasObjects[0].nome
-                          : `${selectedAlasObjects.length} Alas (${selectedAlasObjects.map(a => a.nome).join(" + ")})`}
+                            ? selectedAlasObjects[0].nome
+                            : `${selectedAlasObjects.length} Alas (${selectedAlasObjects.map(a => a.nome).join(" + ")})`}
                       </span>
                     </div>
                     <div className="flex items-center gap-1 shrink-0 ml-1">
@@ -1675,8 +1674,8 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
                     onClick={() => { setMargemPercentual(m); setCustomQuantities({}); }}
                     className={cn(
                       "h-9 text-xs px-2.5",
-                      margemPercentual === m 
-                        ? "bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm" 
+                      margemPercentual === m
+                        ? "bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm"
                         : "border-slate-200 hover:border-emerald-300"
                     )}
                   >
@@ -1689,8 +1688,8 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
                   onClick={() => { setMargemPercentual("custom"); setCustomQuantities({}); }}
                   className={cn(
                     "h-9 text-xs px-2.5",
-                    margemPercentual === "custom" 
-                      ? "bg-emerald-600 hover:bg-emerald-700 text-white font-bold" 
+                    margemPercentual === "custom"
+                      ? "bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
                       : "border-slate-200"
                   )}
                 >
@@ -1747,7 +1746,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
           {/* Cards de Resumo do Cálculo */}
           {calculoNecessidade.length > 0 && (
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
-              <div 
+              <div
                 onClick={() => setDepositoFiltro("todos")}
                 className={cn(
                   "p-2.5 rounded-lg border cursor-pointer transition-all hover:scale-[1.01]",
@@ -1768,7 +1767,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
                 <p className="text-xl font-bold text-slate-800 dark:text-slate-100">{resumoPedido.totalItens} <span className="text-xs font-normal text-slate-500">itens</span></p>
               </div>
 
-              <div 
+              <div
                 onClick={() => setDepositoFiltro("clinico")}
                 className={cn(
                   "p-2.5 rounded-lg border cursor-pointer transition-all hover:scale-[1.01]",
@@ -1787,7 +1786,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
                 <p className="text-xl font-bold text-sky-700 dark:text-sky-400">{resumoPedido.totalClinicos} <span className="text-xs font-normal text-sky-600">itens</span></p>
               </div>
 
-              <div 
+              <div
                 onClick={() => setDepositoFiltro("psicotropico")}
                 className={cn(
                   "p-2.5 rounded-lg border cursor-pointer transition-all hover:scale-[1.01]",
@@ -1855,8 +1854,8 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
                   ) : (
                     calculoNecessidadeFiltrado.map(item => {
                       const isCustom = customQuantities[item.medicamentoId] !== undefined;
-                      const currentVal = isCustom 
-                        ? customQuantities[item.medicamentoId] 
+                      const currentVal = isCustom
+                        ? customQuantities[item.medicamentoId]
                         : item.qtdSugerida;
 
                       return (
@@ -2041,8 +2040,8 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
               {mode === "central" ? "Central de Separação de Pedidos da Satélite" : "Histórico & Status dos Pedidos"}
             </h3>
             <p className="text-xs text-slate-500">
-              {mode === "central" 
-                ? "Separe os itens solicitados pela Satélite, ajuste quantidades se necessário e confirme entrega." 
+              {mode === "central"
+                ? "Separe os itens solicitados pela Satélite, ajuste quantidades se necessário e confirme entrega."
                 : "Acompanhe a separação e confirme o recebimento para atualizar o estoque da satélite."}
             </p>
           </div>
@@ -2106,7 +2105,6 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
                 <TableHead>Código</TableHead>
                 <TableHead>Ala / Setor</TableHead>
                 <TableHead>Data Solicitação</TableHead>
-                <TableHead className="text-center">Período (Dias)</TableHead>
                 <TableHead className="text-center">Itens</TableHead>
                 <TableHead className="text-center">Status</TableHead>
                 <TableHead className="text-right">Ação</TableHead>
@@ -2115,13 +2113,13 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
             <TableBody>
               {loadingPedidos ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center py-8 text-slate-500">
+                  <TableCell colSpan={6} className="text-center py-8 text-slate-500">
                     Carregando pedidos...
                   </TableCell>
                 </TableRow>
               ) : filteredPedidos.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center py-8 text-slate-500">
+                  <TableCell colSpan={6} className="text-center py-8 text-slate-500">
                     Nenhum pedido encontrado.
                   </TableCell>
                 </TableRow>
@@ -2131,7 +2129,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
                   try {
                     if (Array.isArray(p.itens)) itensArr = p.itens;
                     else itensArr = JSON.parse(p.itens_json || "[]");
-                  } catch {}
+                  } catch { }
 
                   const isCliOnly = p.codigo?.startsWith("PED-CLI") || p.observacao?.includes("DEPÓSITO CLÍNICO");
                   const isPsiOnly = p.codigo?.startsWith("PED-PSI") || p.observacao?.includes("DEPÓSITO PSICOTRÓPICO");
@@ -2142,9 +2140,8 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span>{p.codigo}</span>
                           {p.prioridade && p.prioridade !== "Normal" && (
-                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-black uppercase ${
-                              p.prioridade === "Emergência" ? "bg-red-600 text-white animate-pulse" : "bg-amber-500 text-white"
-                            }`}>
+                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-black uppercase ${p.prioridade === "Emergência" ? "bg-red-600 text-white animate-pulse" : "bg-amber-500 text-white"
+                              }`}>
                               {p.prioridade}
                             </span>
                           )}
@@ -2168,19 +2165,6 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
                       <TableCell className="font-semibold text-slate-800">{p.ala_nome}</TableCell>
                       <TableCell className="text-xs text-slate-600">
                         {p.data_solicitacao ? format(new Date(p.data_solicitacao), "dd/MM/yyyy HH:mm", { locale: ptBR }) : "-"}
-                      </TableCell>
-                      <TableCell className="text-center font-mono">
-                        <div className="font-bold">{p.dias_calculados}D</div>
-                        {p.margem_seguranca > 0 && (
-                          <span className="inline-block mt-0.5 px-1 py-0.2 rounded text-[10px] bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
-                            +{p.margem_seguranca}%
-                          </span>
-                        )}
-                        {p.descontar_estoque === 1 && (
-                          <span className="block text-[9px] text-blue-600 font-semibold">
-                            Est. Abatido
-                          </span>
-                        )}
                       </TableCell>
                       <TableCell className="text-center font-mono">{itensArr.length} item(s)</TableCell>
                       <TableCell className="text-center">{getStatusBadge(p.status)}</TableCell>
@@ -2208,7 +2192,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
                         >
                           {mode === "central" ? (
                             p.status === "Em Separação" ? "⏳ Continuar Separação" :
-                            p.status === "Pendente" ? "Separar Pedido" : "Ver Detalhes"
+                              p.status === "Pendente" ? "Separar Pedido" : "Ver Detalhes"
                           ) : (
                             p.status === "Separado" || p.status === "Entregue" ? "Conferir & Receber" : "Ver Detalhes"
                           )}
@@ -2237,8 +2221,12 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
       {/* ─── MODAL DETALHADO DE PROCESSAMENTO DO PEDIDO ──────────────────────── */}
       {selectedPedido && (
         <OrderDetailsModal
+          key={selectedPedido.id}
           open={modalOpen}
-          onOpenChange={setModalOpen}
+          onOpenChange={(isOpen) => {
+            setModalOpen(isOpen);
+            if (!isOpen) setSelectedPedido(null);
+          }}
           pedido={selectedPedido}
           mode={mode}
           isAdm={isAdm}
@@ -2399,10 +2387,10 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
               </Button>
               <Button size="sm" onClick={() => window.print()} className="bg-blue-600 hover:bg-blue-700 text-white font-bold gap-1.5 shadow-sm">
                 <Printer className="w-4 h-4" />
-                {printDepotView === "todos" 
-                  ? "Imprimir Ambos (Separar Folhas)" 
-                  : printDepotView === "clinico" 
-                    ? "Imprimir Depósito Clínico" 
+                {printDepotView === "todos"
+                  ? "Imprimir Ambos (Separar Folhas)"
+                  : printDepotView === "clinico"
+                    ? "Imprimir Depósito Clínico"
                     : "Imprimir Depósito Psicotrópicos"}
               </Button>
             </div>
@@ -2539,7 +2527,7 @@ export function imprimirGuiaPedido(pedido, lotes = []) {
 
   let rawItens = pedido.itens || pedido.itens_json || [];
   if (typeof rawItens === "string") {
-    try { rawItens = JSON.parse(rawItens); } catch {}
+    try { rawItens = JSON.parse(rawItens); } catch { }
   }
   const itensArr = Array.isArray(rawItens) ? rawItens : [];
   if (itensArr.length === 0) {
@@ -2557,7 +2545,7 @@ export function imprimirGuiaPedido(pedido, lotes = []) {
     if (pedido.data_solicitacao || pedido.dataSolicitacao) {
       formattedDate = format(new Date(pedido.data_solicitacao || pedido.dataSolicitacao), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });
     }
-  } catch {}
+  } catch { }
 
   const safeValidade = (raw) => {
     if (!raw) return "-";
@@ -2577,8 +2565,8 @@ export function imprimirGuiaPedido(pedido, lotes = []) {
   itensArr.forEach((item, idx) => {
     const isPsico = Boolean(
       item.is_psicotropico !== undefined ? Number(item.is_psicotropico) === 1 :
-      item.isPsicotropico !== undefined ? Boolean(item.isPsicotropico) :
-      isPsicotropico(item.medicamento_nome || item.nome)
+        item.isPsicotropico !== undefined ? Boolean(item.isPsicotropico) :
+          isPsicotropico(item.medicamento_nome || item.nome)
     );
 
     // Extrair Lotes e Validades
@@ -2830,7 +2818,7 @@ export function imprimirGuiaPedido(pedido, lotes = []) {
       console.error("Erro ao imprimir pedido:", err);
     }
     setTimeout(() => {
-      try { document.body.removeChild(iframe); } catch {}
+      try { document.body.removeChild(iframe); } catch { }
     }, 1500);
   }, 300);
 }
@@ -2895,13 +2883,12 @@ function SingleDepotSheet({ data, tipo, itens, formattedDate }) {
           <p>Emissão: <strong className="text-slate-950">{formattedDate}</strong></p>
           <p>
             Prioridade:{" "}
-            <span className={`font-black uppercase px-1.5 py-0.5 rounded text-[10px] ${
-              data.prioridade === "Emergência" 
-                ? "bg-red-100 text-red-900 border border-red-300" 
-                : data.prioridade === "Urgente" 
-                  ? "bg-amber-100 text-amber-900 border border-amber-300" 
+            <span className={`font-black uppercase px-1.5 py-0.5 rounded text-[10px] ${data.prioridade === "Emergência"
+                ? "bg-red-100 text-red-900 border border-red-300"
+                : data.prioridade === "Urgente"
+                  ? "bg-amber-100 text-amber-900 border border-amber-300"
                   : "bg-slate-100 text-slate-900 border"
-            }`}>
+              }`}>
               {data.prioridade}
             </span>
           </p>
@@ -3041,7 +3028,7 @@ function PrintOrderSheetContent({ data, selectedDepot = "todos", isPrintPortal =
         formattedDate = format(d, "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });
       }
     }
-  } catch {}
+  } catch { }
 
   const itens = data.itens || [];
   const clinicos = itens.filter(i => !i.isPsicotropico);
@@ -3074,7 +3061,7 @@ function PrintOrderSheetContent({ data, selectedDepot = "todos", isPrintPortal =
       {/* Folha 1: Depósito Clínico */}
       {showClinicos && (
         <div className="sheet-wrapper mb-6">
-          <SingleDepotSheet 
+          <SingleDepotSheet
             data={data}
             tipo="clinico"
             itens={clinicos}
@@ -3100,7 +3087,7 @@ function PrintOrderSheetContent({ data, selectedDepot = "todos", isPrintPortal =
       {/* Folha 2: Depósito Psicotrópicos */}
       {showPsicotropicos && (
         <div className="sheet-wrapper mb-6">
-          <SingleDepotSheet 
+          <SingleDepotSheet
             data={data}
             tipo="psicotropico"
             itens={psicotropicos}
@@ -3113,11 +3100,11 @@ function PrintOrderSheetContent({ data, selectedDepot = "todos", isPrintPortal =
 }
 
 // ─── SUBCOMPONENTE MODAL DE DETALHES & CONFERÊNCIA ───────────────────────────
-export function OrderDetailsModal({ open, onOpenChange, pedido, mode, onUpdateStatus, isPending, onPrint, onDelete, isAdm, lotes = [] }) {
+export function OrderDetailsModal({ open, onOpenChange, pedido, mode, onUpdateStatus, isPending, onDelete, isAdm, lotes = [] }) {
   const [itensState, setItensState] = useState(() => {
     let rawItens = pedido.itens || pedido.itens_json || [];
     if (typeof rawItens === "string") {
-      try { rawItens = JSON.parse(rawItens); } catch {}
+      try { rawItens = JSON.parse(rawItens); } catch { }
     }
     const arr = Array.isArray(rawItens) ? rawItens : [];
     return arr.map(i => {
@@ -3217,8 +3204,8 @@ export function OrderDetailsModal({ open, onOpenChange, pedido, mode, onUpdateSt
       const isPsico = item.is_psicotropico !== undefined
         ? Boolean(item.is_psicotropico)
         : (item.isPsicotropico !== undefined
-            ? Boolean(item.isPsicotropico)
-            : isPsicotropico(item.medicamento_nome || item.nome || item));
+          ? Boolean(item.isPsicotropico)
+          : isPsicotropico(item.medicamento_nome || item.nome || item));
 
       return {
         ...item,
@@ -3252,7 +3239,7 @@ export function OrderDetailsModal({ open, onOpenChange, pedido, mode, onUpdateSt
     const next = [...itensState];
     const item = next[itemIndex];
     if (!item.alocacoes_lote) item.alocacoes_lote = [];
-    
+
     const medId = item.medicamento_id || item.id;
     const medLotes = (lotes || []).filter(l => (l.medicamento_id === medId || l.medicamentoId === medId));
 
@@ -3430,12 +3417,6 @@ export function OrderDetailsModal({ open, onOpenChange, pedido, mode, onUpdateSt
 
     setItensState(next);
     toast.success("Lotes distribuídos por FEFO automaticamente!");
-  };
-
-  const handleMotivoTrocaLoteChange = (index, val) => {
-    const next = [...itensState];
-    next[index].motivo_troca_lote = val;
-    setItensState(next);
   };
 
   const handleQtdAtendidaChange = (index, val) => {
@@ -3675,7 +3656,7 @@ export function OrderDetailsModal({ open, onOpenChange, pedido, mode, onUpdateSt
                           const medLotes = (lotes || [])
                             .filter(l => (l.medicamento_id === medId || l.medicamentoId === medId) && (Number(l.quantidade_atual) || 0) > 0 && l.status !== "Inativo")
                             .sort((a, b) => new Date(a.data_validade) - new Date(b.data_validade));
-                          
+
                           const alocacoes = item.alocacoes_lote || [];
                           const somaAlocada = alocacoes.reduce((s, a) => s + (Number(a.quantidade) || 0), 0);
 
@@ -3852,65 +3833,65 @@ export function OrderDetailsModal({ open, onOpenChange, pedido, mode, onUpdateSt
                       )}
                     </TableCell>
 
-                  <TableCell className="text-center font-mono font-bold text-slate-700">
-                    {item.qtd_solicitada} un
-                  </TableCell>
+                    <TableCell className="text-center font-mono font-bold text-slate-700">
+                      {item.qtd_solicitada} un
+                    </TableCell>
 
-                  <TableCell className="text-center">
-                    {mode === "central" && (pedido.status === "Pendente" || pedido.status === "Em Separação") ? (
-                      <Input
-                        type="number"
-                        min="0"
-                        value={item.qtd_atendida}
-                        onChange={(e) => handleQtdAtendidaChange(idx, e.target.value)}
-                        className="w-20 text-center font-mono font-bold mx-auto h-8 text-sm bg-white"
-                      />
-                    ) : (
-                      <span className={cn(
-                        "font-mono font-bold text-base",
-                        item.qtd_atendida < item.qtd_solicitada ? "text-amber-600 font-black" : "text-indigo-700"
-                      )}>
-                        {item.qtd_atendida} un {item.qtd_atendida < item.qtd_solicitada && `(solicitado ${item.qtd_solicitada})`}
-                      </span>
-                    )}
-                  </TableCell>
-
-                  {(pedido.status === "Separado" || pedido.status === "Entregue" || pedido.status === "Concluido") && (
-                    <TableCell className="text-center bg-emerald-50/30">
-                      {pedido.status === "Concluido" ? (
+                    <TableCell className="text-center">
+                      {mode === "central" && (pedido.status === "Pendente" || pedido.status === "Em Separação") ? (
+                        <Input
+                          type="number"
+                          min="0"
+                          value={item.qtd_atendida}
+                          onChange={(e) => handleQtdAtendidaChange(idx, e.target.value)}
+                          className="w-20 text-center font-mono font-bold mx-auto h-8 text-sm bg-white"
+                        />
+                      ) : (
                         <span className={cn(
                           "font-mono font-bold text-base",
-                          (item.qtd_recebida ?? item.qtd_atendida) < item.qtd_atendida ? "text-red-600 font-black" : "text-emerald-700"
+                          item.qtd_atendida < item.qtd_solicitada ? "text-amber-600 font-black" : "text-indigo-700"
                         )}>
-                          {item.qtd_recebida ?? item.qtd_atendida} un
-                          {(item.qtd_recebida ?? item.qtd_atendida) < item.qtd_atendida && (
-                            <span className="text-xs block text-red-600 font-bold">
-                              (faltaram {item.qtd_atendida - (item.qtd_recebida ?? item.qtd_atendida)})
-                            </span>
-                          )}
+                          {item.qtd_atendida} un {item.qtd_atendida < item.qtd_solicitada && `(solicitado ${item.qtd_solicitada})`}
                         </span>
-                      ) : (
-                        <div className="flex flex-col items-center mx-auto w-24">
-                          <Input
-                            type="number"
-                            min="0"
-                            max={item.qtd_atendida}
-                            value={item.qtd_recebida !== undefined ? item.qtd_recebida : item.qtd_atendida}
-                            onChange={(e) => handleQtdRecebidaChange(idx, e.target.value)}
-                            className="w-20 text-center font-mono font-bold h-8 text-sm bg-white border-2 border-emerald-500 focus:ring-emerald-500 text-emerald-900 shadow-sm"
-                          />
-                          {(item.qtd_recebida !== undefined && item.qtd_recebida < item.qtd_atendida) && (
-                            <span className="text-[10px] text-red-600 font-bold mt-0.5 whitespace-nowrap">
-                              Divergência: -{item.qtd_atendida - item.qtd_recebida} un
-                            </span>
-                          )}
-                        </div>
                       )}
                     </TableCell>
-                  )}
-                </TableRow>
-              );
-            })}
+
+                    {(pedido.status === "Separado" || pedido.status === "Entregue" || pedido.status === "Concluido") && (
+                      <TableCell className="text-center bg-emerald-50/30">
+                        {pedido.status === "Concluido" ? (
+                          <span className={cn(
+                            "font-mono font-bold text-base",
+                            (item.qtd_recebida ?? item.qtd_atendida) < item.qtd_atendida ? "text-red-600 font-black" : "text-emerald-700"
+                          )}>
+                            {item.qtd_recebida ?? item.qtd_atendida} un
+                            {(item.qtd_recebida ?? item.qtd_atendida) < item.qtd_atendida && (
+                              <span className="text-xs block text-red-600 font-bold">
+                                (faltaram {item.qtd_atendida - (item.qtd_recebida ?? item.qtd_atendida)})
+                              </span>
+                            )}
+                          </span>
+                        ) : (
+                          <div className="flex flex-col items-center mx-auto w-24">
+                            <Input
+                              type="number"
+                              min="0"
+                              max={item.qtd_atendida}
+                              value={item.qtd_recebida !== undefined ? item.qtd_recebida : item.qtd_atendida}
+                              onChange={(e) => handleQtdRecebidaChange(idx, e.target.value)}
+                              className="w-20 text-center font-mono font-bold h-8 text-sm bg-white border-2 border-emerald-500 focus:ring-emerald-500 text-emerald-900 shadow-sm"
+                            />
+                            {(item.qtd_recebida !== undefined && item.qtd_recebida < item.qtd_atendida) && (
+                              <span className="text-[10px] text-red-600 font-bold mt-0.5 whitespace-nowrap">
+                                Divergência: -{item.qtd_atendida - item.qtd_recebida} un
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </TableCell>
+                    )}
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </div>
@@ -4050,7 +4031,7 @@ export function OrderDetailsModal({ open, onOpenChange, pedido, mode, onUpdateSt
                 {pedido.status === "Concluido" ? `Reverter & Cancelar Pedido ${pedido.codigo}` : `Cancelar Pedido ${pedido.codigo}`}
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-500">
-                {pedido.status === "Concluido" 
+                {pedido.status === "Concluido"
                   ? "Este pedido já foi recebido. Ao reverter, os medicamentos serão subtraídos do estoque da Satélite e restituídos à Farmácia Central."
                   : "Informe o motivo do cancelamento deste pedido. As reservas serão liberadas."
                 }
@@ -4115,8 +4096,8 @@ export function OrderDetailsModal({ open, onOpenChange, pedido, mode, onUpdateSt
                 size="sm"
                 disabled={isPending || (motivoPreset === "Outro" && !motivoCustom.trim())}
                 onClick={() => {
-                  const motivoFinal = motivoPreset === "Outro" 
-                    ? motivoCustom.trim() 
+                  const motivoFinal = motivoPreset === "Outro"
+                    ? motivoCustom.trim()
                     : (motivoCustom.trim() ? `${motivoPreset} - ${motivoCustom.trim()}` : motivoPreset);
                   
                   onUpdateStatus("Cancelado", itensState, motivoFinal);

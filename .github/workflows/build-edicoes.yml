@@ -34,6 +34,11 @@ jobs:
   build:
     name: Build ${{ matrix.label }}
     runs-on: windows-latest
+    env:
+      ZORION_SIGN_PFX_BASE64: ${{ secrets.ZORION_SIGN_PFX_BASE64 }}
+      ZORION_SIGN_PFX_PASSWORD: ${{ secrets.ZORION_SIGN_PFX_PASSWORD }}
+      ZORION_SIGN_THUMBPRINT: ${{ secrets.ZORION_SIGN_THUMBPRINT }}
+      ZORION_SIGN_TIMESTAMP_URL: ${{ secrets.ZORION_SIGN_TIMESTAMP_URL }}
     strategy:
       fail-fast: false
       matrix:
@@ -48,6 +53,14 @@ jobs:
             label: Diretoria
           - edition: rh
             label: RH
+          - edition: medico
+            label: Medico
+          - edition: recepcao
+            label: Recepcao
+          - edition: enfermagem
+            label: Enfermagem
+          - edition: terapia_ocupacional
+            label: Terapia Ocupacional
 
     steps:
       - name: Checkout
@@ -74,6 +87,20 @@ jobs:
 
       - name: Instalar dependências
         run: npm ci
+
+      - name: Preparar certificado de assinatura
+        if: env.ZORION_SIGN_PFX_BASE64 != ''
+        shell: pwsh
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP "zorion-sign.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:ZORION_SIGN_PFX_BASE64))
+          "ZORION_SIGN_PFX=$pfx" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Testes unitários
+        run: |
+          npm run test:medico
+          npm run test:rh
+          npm run test:enfermagem
 
       - name: Sincronizar versão
         id: version
@@ -129,6 +156,11 @@ jobs:
           fi
           ls -lh
 
+      - name: Assinar instaladores e portáteis
+        if: env.ZORION_SIGN_PFX_BASE64 != '' || env.ZORION_SIGN_THUMBPRINT != ''
+        shell: pwsh
+        run: ./scripts/sign/sign-artifacts.ps1 -Path "release-artifacts/${{ matrix.edition }}"
+
       - name: Upload artefatos
         uses: actions/upload-artifact@v4
         with:
@@ -170,6 +202,10 @@ jobs:
             - **RT** — instalador, portátil e MSI
             - **Diretoria** — instalador, portátil e MSI (somente leitura)
             - **RH** — instalador, portátil e MSI
+            - **Médico** — instalador, portátil e MSI (prescrição e prontuário)
+            - **Recepção** — instalador, portátil e MSI (admissão, alta, leitos e visitas)
+            - **Enfermagem** — instalador, portátil e MSI (checagem, sinais, cuidados e plantão)
+            - **Terapia Ocupacional** — instalador, portátil e MSI (avaliação, metas, atendimentos e alta)
 
             O Carrinho de Parada permanece desativado até o módulo estar funcional.
           files: release-artifacts/*

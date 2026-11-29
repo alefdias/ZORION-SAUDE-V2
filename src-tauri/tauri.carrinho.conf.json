@@ -5,7 +5,7 @@
   "build": {
     "beforeDevCommand": "npm run dev:carrinho",
     "beforeBuildCommand": "npm run build:carrinho",
-    "devUrl": "http://localhost:5178"
+    "devUrl": "http://localhost:5179"
   },
   "app": {
     "windows": [

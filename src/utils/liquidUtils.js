@@ -7,7 +7,36 @@
 export const GOTAS_POR_ML = 20;
 
 /**
- * Identifica se o medicamento é uma formulação líquida multidose (frascos, gotas, xaropes)
+ * Identifica se o medicamento é tópico / bisnaga / tubo / spray / colírio
+ * (liberado sempre como 1 embalagem inteira por ciclo — nunca fracionado).
+ */
+export function isEmbalagemTopicaOuBisnaga(med) {
+  if (!med) return false;
+  const texto = `${med.apresentacao || ""} ${med.nome || ""}`.toUpperCase().trim();
+  const termosTopicos = [
+    "POMADA",
+    "BISNAGA",
+    "CREME",
+    "GEL ",
+    " GEL",
+    "LOÇÃO",
+    "LOCAO",
+    "UNGUENTO",
+    "PASTA",
+    "TUBO",
+    "SPRAY",
+    "COLÍRIO",
+    "COLIRIO",
+    "AEROSSOL",
+    "AEROSOL",
+    "INALADOR",
+  ];
+  return termosTopicos.some((t) => texto.includes(t)) || texto === "GEL";
+}
+
+/**
+ * Identifica se o medicamento é uma formulação multidose de frasco/bisnaga inteiro
+ * (Xaropes, suspensões como Domperidona/Dexclorfeniramina, Óleo Mineral, Gotas, Pomadas, Bisnagas, Cremes, etc.)
  * Exclui formulações estéreis de dose única como FRASCO AMPOLA e AMPOLA.
  */
 export function isLiquido(med) {
@@ -21,7 +50,9 @@ export function isLiquido(med) {
   if (apresentacao.includes("FRASCO AMPOLA") || apresentacao.includes("FRASCO-AMPOLA")) return false;
   if (apresentacao.startsWith("AMPOLA")) return false;
 
-  // Identificadores de formulação líquida multidose
+  if (isEmbalagemTopicaOuBisnaga(med)) return true;
+
+  // Identificadores de formulação líquida multidose (frasco inteiro)
   const termosLiquidos = [
     "GOTAS",
     "XAROPE",
@@ -34,17 +65,16 @@ export function isLiquido(med) {
     "EMULSÃO",
     "EMULSAO",
     "ELIXIR",
-    "SPRAY",
-    "COLÍRIO",
-    "COLIRIO"
+    "ÓLEO",
+    "OLEO",
   ];
 
   for (const termo of termosLiquidos) {
     if (apresentacao.includes(termo) || nome.includes(termo)) return true;
   }
 
-  // Frascos com indicação de volume em ML (ex: FRASCO 100 ML, FRASCO 20 ML)
-  if (apresentacao.startsWith("FRASCO") && (apresentacao.includes("ML") || apresentacao.includes("DOSES"))) {
+  // Qualquer FRASCO (que não seja Frasco-Ampola) é liberado inteiro
+  if (apresentacao.startsWith("FRASCO") || apresentacao === "FR") {
     return true;
   }
 

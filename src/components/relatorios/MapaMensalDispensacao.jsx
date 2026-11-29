@@ -21,6 +21,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
   Printer,
   FileSpreadsheet,
   Calendar,
@@ -29,6 +34,8 @@ import {
   X,
   Hospital,
   ExternalLink,
+  Check,
+  ChevronDown,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { isMav, isPsicotropico, getPortaria344List } from "@/utils/mavUtils";
@@ -150,7 +157,7 @@ export function MapaMensalDispensacao() {
   const [ano, setAno] = useState(hoje.getFullYear());
   const [mes, setMes] = useState(hoje.getMonth()); // 0 a 11
   const [categoriaFiltro, setCategoriaFiltro] = useState("todos"); // "todos" | "psicotropicos" | "clinica" | "mav" | "clinica_psico"
-  const [alaFiltro, setAlaFiltro] = useState("todas"); // "todas" ou ID / Nome da Ala selecionada
+  const [alasSelecionadas, setAlasSelecionadas] = useState([]); // [] = Todas as Alas; [id1, id2...] = múltiplas alas juntas
   const [apenasComSaida, setApenasComSaida] = useState(false); // Ocultar medicamentos zerados no período
   const [modoVisualizacao, setModoVisualizacao] = useState("ambas"); // "ambas" | "q1" | "q2"
   const [termoBusca, setTermoBusca] = useState("");
@@ -179,12 +186,12 @@ export function MapaMensalDispensacao() {
   }, [hoje, ano]);
 
   // 1. Carregar Medicamentos, Saídas, Prescrições, Pacientes e Alas do Sistema
-  const { data: medicamentos = [], isLoading: loadingMeds } = useQuery({
+  const { data: medicamentos = [] } = useQuery({
     queryKey: ["medicamentos"],
     queryFn: () => db.entities.Medicamento.list(),
   });
 
-  const { data: saidas = [], isLoading: loadingSaidas } = useQuery({
+  const { data: saidas = [] } = useQuery({
     queryKey: ["saidas"],
     queryFn: () => db.entities.Saida.list(),
   });
@@ -232,15 +239,30 @@ export function MapaMensalDispensacao() {
     return Array.from(map.values()).sort((a, b) => a.nome.localeCompare(b.nome));
   }, [alas, pacientes, saidas]);
 
-  // Nome legível da Ala atualmente selecionada
-  const nomeAlaSelecionada = useMemo(() => {
-    if (alaFiltro === "todas") return "Todas as Alas (Geral)";
-    const alaObj = listaAlasOpcoes.find(
-      (a) => String(a.id) === String(alaFiltro) || a.nome.trim().toLowerCase() === alaFiltro.trim().toLowerCase()
+  const toggleAlaSelecionada = (alaId) => {
+    const idStr = String(alaId);
+    setAlasSelecionadas((prev) =>
+      prev.includes(idStr) ? prev.filter((id) => id !== idStr) : [...prev, idStr]
     );
-    if (alaObj?.nome) return alaObj.nome;
-    return alaFiltro;
-  }, [alaFiltro, listaAlasOpcoes]);
+  };
+
+  // Lista legível de objetos das Alas selecionadas
+  const alasSelecionadasObjetos = useMemo(() => {
+    return alasSelecionadas.map((idSel) => {
+      const found = listaAlasOpcoes.find(
+        (a) =>
+          String(a.id) === String(idSel) ||
+          a.nome.trim().toLowerCase() === String(idSel).trim().toLowerCase()
+      );
+      return found || { id: String(idSel), nome: String(idSel) };
+    });
+  }, [alasSelecionadas, listaAlasOpcoes]);
+
+  // Nome legível das Alas atualmente selecionadas (usado na tela, impressão A4 e CSV)
+  const nomeAlaSelecionada = useMemo(() => {
+    if (alasSelecionadasObjetos.length === 0) return "Todas as Alas (Geral)";
+    return alasSelecionadasObjetos.map((a) => a.nome).join(" + ");
+  }, [alasSelecionadasObjetos]);
 
   // Rótulo da Categoria Farmacológica selecionada
   const rotuloCategoria = useMemo(() => {
@@ -418,8 +440,18 @@ export function MapaMensalDispensacao() {
 
     const mesStr = String(mes + 1).padStart(2, "0");
     const anoStr = String(ano);
-    const filtroAlaAtivo = alaFiltro && alaFiltro !== "todas";
-    const filtroAlaNorm = filtroAlaAtivo ? alaFiltro.trim().toLowerCase() : "";
+    const filtroAlaAtivo = alasSelecionadas.length > 0;
+    const alvosAlaSet = new Set();
+    if (filtroAlaAtivo) {
+      alasSelecionadas.forEach((sel) => {
+        const selNorm = String(sel).trim().toLowerCase();
+        alvosAlaSet.add(selNorm);
+        const alaObj = mapAla.get(String(sel));
+        if (alaObj?.nome) {
+          alvosAlaSet.add(alaObj.nome.trim().toLowerCase());
+        }
+      });
+    }
 
     // Processa cada saída registrada no sistema
     saidas.forEach((saida) => {
@@ -515,22 +547,15 @@ export function MapaMensalDispensacao() {
         }
       }
 
-      // Se o filtro de Ala estiver ativo, valida se a saída pertence à Ala selecionada
+      // Se o filtro de Alas estiver ativo, valida se a saída pertence a qualquer uma das Alas selecionadas
       if (filtroAlaAtivo) {
-        const idNorm = String(alaIdSaida).toLowerCase();
-        const nomeNorm = alaNomeSaida.toLowerCase();
+        const idNorm = String(alaIdSaida).trim().toLowerCase();
+        const nomeNorm = alaNomeSaida.trim().toLowerCase();
 
-        // Obtém o nome da Ala selecionada no filtro (se for ID)
-        const alaSelecionadaObj = mapAla.get(String(alaFiltro));
-        const nomeAlvoFiltro = alaSelecionadaObj?.nome ? alaSelecionadaObj.nome.trim().toLowerCase() : filtroAlaNorm;
-
-        const match =
-          idNorm === filtroAlaNorm ||
-          nomeNorm === filtroAlaNorm ||
-          nomeNorm === nomeAlvoFiltro;
+        const match = alvosAlaSet.has(idNorm) || alvosAlaSet.has(nomeNorm);
 
         if (!match) {
-          return; // Não pertence à Ala filtrada
+          return; // Não pertence às Alas filtradas
         }
       }
 
@@ -694,7 +719,7 @@ export function MapaMensalDispensacao() {
       totalQ2: Math.round(totalQ2Geral),
       diaPico,
     };
-  }, [medicamentos, saidas, prescricoes, mapasBusca, ano, mes, totalDiasMes, alaFiltro]);
+  }, [medicamentos, saidas, prescricoes, mapasBusca, ano, mes, totalDiasMes, alasSelecionadas]);
 
   // 4. Filtragem por Categoria, Busca e Ocultação de Zerados
   const linhasFiltradas = useMemo(() => {
@@ -794,7 +819,7 @@ export function MapaMensalDispensacao() {
       const link = document.createElement("a");
       link.setAttribute("href", url);
 
-      const nomeAlaArquivo = (alaFiltro === "todas" ? "todas_alas" : nomeAlaSelecionada)
+      const nomeAlaArquivo = (alasSelecionadas.length === 0 ? "todas_alas" : nomeAlaSelecionada)
         .toLowerCase()
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
@@ -871,35 +896,108 @@ export function MapaMensalDispensacao() {
                   </SelectContent>
                 </Select>
 
-                {/* Seletor de Ala */}
-                <Select value={alaFiltro} onValueChange={setAlaFiltro}>
-                  <SelectTrigger className="w-[195px] h-8 text-xs font-bold bg-white dark:bg-slate-900 text-blue-900 dark:text-blue-200 border-blue-200 dark:border-blue-900">
-                    <div className="flex items-center gap-1.5 truncate">
-                      <Hospital className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                      <span className="truncate">{nomeAlaSelecionada}</span>
+                {/* Seletor Múltiplo de Alas (permite combinar 2 ou mais alas na mesma impressão) */}
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      className="w-[230px] h-8 px-2.5 rounded-md border border-blue-200 bg-white text-xs font-bold text-blue-900 hover:bg-blue-50/60 flex items-center justify-between gap-1.5 transition-colors cursor-pointer"
+                      title={nomeAlaSelecionada}
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <Hospital className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                        <span className="truncate">
+                          {alasSelecionadas.length === 0
+                            ? "Todas as Alas (Geral)"
+                            : alasSelecionadas.length === 1
+                            ? nomeAlaSelecionada
+                            : `${alasSelecionadas.length} Alas selecionadas`}
+                        </span>
+                      </div>
+                      <ChevronDown className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent align="start" className="w-72 p-2 bg-white border border-slate-200 rounded-xl shadow-xl z-50">
+                    <div className="flex items-center justify-between px-2 py-1.5 border-b border-slate-100 mb-1.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Selecione 1 ou mais Alas
+                      </span>
+                      {alasSelecionadas.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setAlasSelecionadas([])}
+                          className="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer"
+                        >
+                          Limpar ({alasSelecionadas.length})
+                        </button>
+                      )}
                     </div>
-                  </SelectTrigger>
-                  <SelectContent className="max-h-72 overflow-y-auto">
-                    <SelectItem value="todas" className="text-xs font-bold text-slate-800">
-                      🏥 Todas as Alas (Geral)
-                    </SelectItem>
-                    {listaAlasOpcoes.map((a) => {
-                      const totalAla = totaisPorAla[a.nome] || 0;
-                      return (
-                        <SelectItem key={a.id} value={a.id} className="text-xs font-semibold">
-                          <div className="flex items-center justify-between gap-2 w-full">
-                            <span>{a.nome}</span>
+
+                    <div className="max-h-72 overflow-y-auto zorion-scrollbar space-y-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setAlasSelecionadas([])}
+                        className={cn(
+                          "w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer",
+                          alasSelecionadas.length === 0
+                            ? "bg-blue-50 text-blue-800"
+                            : "text-slate-700 hover:bg-slate-50"
+                        )}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={cn(
+                              "w-4 h-4 rounded border flex items-center justify-center shrink-0",
+                              alasSelecionadas.length === 0
+                                ? "bg-blue-600 border-blue-600 text-white"
+                                : "border-slate-300 bg-white"
+                            )}
+                          >
+                            {alasSelecionadas.length === 0 && <Check className="w-3 h-3" />}
+                          </span>
+                          <span>Todas as Alas (Geral)</span>
+                        </div>
+                      </button>
+
+                      {listaAlasOpcoes.map((a) => {
+                        const checked = alasSelecionadas.includes(String(a.id));
+                        const totalAla = totaisPorAla[a.nome] || 0;
+                        return (
+                          <button
+                            key={a.id}
+                            type="button"
+                            onClick={() => toggleAlaSelecionada(a.id)}
+                            className={cn(
+                              "w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer text-left",
+                              checked
+                                ? "bg-blue-50/90 text-blue-900 font-bold"
+                                : "text-slate-700 hover:bg-slate-50"
+                            )}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className={cn(
+                                  "w-4 h-4 rounded border flex items-center justify-center shrink-0",
+                                  checked
+                                    ? "bg-blue-600 border-blue-600 text-white"
+                                    : "border-slate-300 bg-white"
+                                )}
+                              >
+                                {checked && <Check className="w-3 h-3" />}
+                              </span>
+                              <span className="truncate">{a.nome}</span>
+                            </div>
                             {totalAla > 0 && (
-                              <span className="text-[10px] font-mono text-blue-700 bg-blue-50 dark:bg-blue-950 px-1 rounded ml-1 font-bold">
+                              <span className="text-[10px] font-mono text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded font-bold shrink-0">
                                 {totalAla} un
                               </span>
                             )}
-                          </div>
-                        </SelectItem>
-                      );
-                    })}
-                  </SelectContent>
-                </Select>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </PopoverContent>
+                </Popover>
               </div>
 
               <Button
@@ -1069,21 +1167,42 @@ export function MapaMensalDispensacao() {
             </div>
           </div>
 
-          {/* Banner informativo de Ala ativa */}
-          {alaFiltro !== "todas" && (
-            <div className="flex items-center justify-between gap-2 px-3 py-2 bg-blue-50/90 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 rounded-xl text-xs text-blue-900 dark:text-blue-200 font-semibold">
-              <div className="flex items-center gap-2">
+          {/* Banner informativo de Alas ativas (suporta múltiplas alas juntas) */}
+          {alasSelecionadas.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-blue-50/90 border border-blue-200 rounded-xl text-xs text-blue-900 font-semibold">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <Hospital className="w-4 h-4 text-blue-600 shrink-0" />
                 <span>
-                  Filtrando exclusivamente dispensações da Ala: <strong className="uppercase underline">{nomeAlaSelecionada}</strong>
-                  {categoriaFiltro !== "todos" && (
-                    <> • Categoria: <strong className="underline">{rotuloCategoria}</strong></>
-                  )}
+                  {alasSelecionadas.length === 1
+                    ? "Ala selecionada:"
+                    : `Combinando ${alasSelecionadas.length} alas juntas:`}
                 </span>
+                {alasSelecionadasObjetos.map((alaObj) => (
+                  <span
+                    key={alaObj.id}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-blue-200 text-blue-800 font-bold text-[11px]"
+                  >
+                    {alaObj.nome}
+                    <button
+                      type="button"
+                      onClick={() => toggleAlaSelecionada(alaObj.id)}
+                      className="text-blue-500 hover:text-rose-600 cursor-pointer"
+                      title={`Remover ${alaObj.nome}`}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+                {categoriaFiltro !== "todos" && (
+                  <span className="text-blue-800">
+                    • Categoria: <strong className="underline">{rotuloCategoria}</strong>
+                  </span>
+                )}
               </div>
               <button
-                onClick={() => setAlaFiltro("todas")}
-                className="px-2 py-0.5 hover:bg-blue-200/80 dark:hover:bg-blue-900 rounded text-blue-800 dark:text-blue-300 flex items-center gap-1 font-bold text-[11px] transition-colors"
+                type="button"
+                onClick={() => setAlasSelecionadas([])}
+                className="px-2 py-0.5 hover:bg-blue-200/80 rounded text-blue-800 flex items-center gap-1 font-bold text-[11px] transition-colors cursor-pointer"
                 title="Limpar filtro e voltar para todas as alas"
               >
                 <X className="w-3.5 h-3.5" />

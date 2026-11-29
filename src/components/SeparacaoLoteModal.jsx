@@ -126,13 +126,16 @@ export function SeparacaoLoteModal({
   alas = [],
   filterAlas = [],
   onSuccess,
+  initialDias = 8,
+  initialDataInicio = null,
 }) {
   const queryClient = useQueryClient();
-  const [dias, setDias] = useState(8); // Padrão: 8 dias de ciclo
-  const [dataInicioPersonalizada, setDataInicioPersonalizada] = useState(() => format(new Date(), "yyyy-MM-dd"));
+  const [dias, setDias] = useState(initialDias); // Padrão: 8 dias de ciclo
+  const [dataInicioPersonalizada, setDataInicioPersonalizada] = useState(
+    () => initialDataInicio || format(new Date(), "yyyy-MM-dd")
+  );
   const [categoriaFiltro, setCategoriaFiltro] = useState("todos"); // "todos" | "clinico" | "psicotropico"
   const [searchTerm, setSearchTerm] = useState("");
-  const [isPrinting, setIsPrinting] = useState(false);
   const [itensConsolidados, setItensConsolidados] = useState([]);
   const [expandedMeds, setExpandedMeds] = useState({});
   const [descontarJaEntregue, setDescontarJaEntregue] = useState(false);
@@ -157,11 +160,14 @@ export function SeparacaoLoteModal({
     if (open) {
       setCategoriaFiltro("todos");
       setSearchTerm("");
-      setDataInicioPersonalizada(format(new Date(), "yyyy-MM-dd"));
+      setDias(Number(initialDias) || 8);
+      setDataInicioPersonalizada(
+        initialDataInicio || format(new Date(), "yyyy-MM-dd")
+      );
       queryClient.invalidateQueries({ queryKey: ['medicamentos'] });
       queryClient.invalidateQueries({ queryKey: ['lotes'] });
     }
-  }, [open, queryClient]);
+  }, [open, queryClient, initialDias, initialDataInicio]);
 
   // Buscar todos os lotes do banco caso a prop venha vazia
   const { data: dbLotes = [] } = useQuery({
@@ -634,7 +640,7 @@ export function SeparacaoLoteModal({
       setValidandoSenha(false);
       toast.success("Autenticação autorizada! Processando baixa de medicamentos...");
       executarBaixaMutation.mutate();
-    } catch (e) {
+    } catch {
       setValidandoSenha(false);
       setSenhaError("Erro ao validar senha.");
     }
@@ -660,7 +666,7 @@ export function SeparacaoLoteModal({
           responsavel = u.full_name || u.nome || u.login || "Farmacêutico";
           responsavelCrf = u.crf || "";
         }
-      } catch (e) {}
+      } catch {}
 
       // 1. Validar estoques da farmácia satélite para os itens a baixar
       for (const item of itensFiltrados) {
@@ -880,7 +886,15 @@ export function SeparacaoLoteModal({
             : undefined,
         }
       );
-      if (onSuccess) onSuccess();
+      if (onSuccess) {
+        onSuccess({
+          ...(data || {}),
+          dias,
+          dataInicio: format(dataInicioDate, "yyyy-MM-dd"),
+          dataFim: format(dataFimDate, "yyyy-MM-dd"),
+          pacientes: selectedPacs,
+        });
+      }
       onOpenChange(false);
     },
     onError: (err) => {
@@ -893,30 +907,9 @@ export function SeparacaoLoteModal({
     return itensFiltrados.reduce((total, item) => total + (Number(item.qtdTotal) || 0), 0);
   }, [itensFiltrados]);
 
-  const totalPacientesAtendidos = useMemo(() => {
-    const ids = new Set();
-    itensFiltrados.forEach((item) => {
-      item.pacientesAtendidos.forEach((p) => {
-        if (p.pac?.id) ids.add(String(p.pac.id));
-      });
-    });
-    return ids.size;
-  }, [itensFiltrados]);
-
   const totalConferidos = useMemo(() => {
     return itensFiltrados.filter((i) => i.conferido).length;
   }, [itensFiltrados]);
-
-  // Título da Guia Impressa de acordo com a categoria
-  const tituloGuiaImpressa = useMemo(() => {
-    if (categoriaFiltro === "psicotropico") {
-      return "GUIA DE SEPARAÇÃO — PSICOTRÓPICOS & CONTROLADOS (PORTARIA 344/98)";
-    }
-    if (categoriaFiltro === "clinico") {
-      return "GUIA DE SEPARAÇÃO — CLÍNICA GERAL";
-    }
-    return "GUIA DE SEPARAÇÃO CONSOLIDADA POR MEDICAMENTO (SOMA GERAL)";
-  }, [categoriaFiltro]);
 
   // Lista de nomes de Alas atendidas na impressão
   const alasNomesTexto = useMemo(() => {
@@ -1188,8 +1181,23 @@ export function SeparacaoLoteModal({
                       <SelectItem value="8">8 dias (Ciclo Padrão)</SelectItem>
                       <SelectItem value="15">15 dias (Quinzenal)</SelectItem>
                       <SelectItem value="30">30 dias (Mensal)</SelectItem>
+                      {!["1", "7", "8", "15", "30"].includes(String(dias)) && (
+                        <SelectItem value={String(dias)}>
+                          {dias} dias (Personalizado)
+                        </SelectItem>
+                      )}
                     </SelectContent>
                   </Select>
+                  <input
+                    type="number"
+                    min="1"
+                    max="90"
+                    value={dias}
+                    onChange={(e) => setDias(Math.max(1, Math.min(90, Number(e.target.value) || 1)))}
+                    className="w-14 h-7 text-xs font-bold text-center bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md focus:outline-none focus:ring-1 focus:ring-teal-500"
+                    title="Ciclo personalizado (1 a 90 dias)"
+                  />
+                  <span className="text-[10px] font-semibold text-slate-500">dias</span>
                 </div>
 
                 <div className="text-xs text-slate-600 dark:text-slate-400 font-medium">

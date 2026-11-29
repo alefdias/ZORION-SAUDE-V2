@@ -60,7 +60,7 @@ export default function PedidosSateliteUrgencia() {
         };
       }
     }
-  } catch (e) {}
+  } catch {}
 
   // Queries
   const { data: medicamentos = [] } = useQuery({
@@ -390,7 +390,7 @@ export default function PedidosSateliteUrgencia() {
         itensArr = typeof pedido.itens === "string" 
           ? JSON.parse(pedido.itens) 
           : (pedido.itens || JSON.parse(pedido.itens_json || "[]"));
-      } catch (e) {
+      } catch {
         itensArr = [];
       }
 
@@ -1099,8 +1099,12 @@ export default function PedidosSateliteUrgencia() {
       {/* ─── MODAL DETALHADO DE RECEBIMENTO & CONFERÊNCIA ──────────────────── */}
       {selectedPedido && (
         <OrderDetailsModal
+          key={selectedPedido.id}
           open={modalOpen}
-          onOpenChange={setModalOpen}
+          onOpenChange={(isOpen) => {
+            setModalOpen(isOpen);
+            if (!isOpen) setSelectedPedido(null);
+          }}
           pedido={selectedPedido}
           mode="satelite"
           lotes={lotes}

@@ -12,7 +12,6 @@ import { toast } from "sonner";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import {
-  CalendarX2,
   Search,
   AlertTriangle,
   Clock,
@@ -430,7 +429,7 @@ export default function Vencimentos() {
           const u = JSON.parse(rawU);
           responsavel = u.full_name || u.nome || u.login || "Farmacêutico";
         }
-      } catch (e) {}
+      } catch { }
 
       const baixaGrupoId = crypto.randomUUID();
       const nowStr = new Date().toISOString();
@@ -539,45 +538,39 @@ export default function Vencimentos() {
   });
 
   return (
-    <div className="p-6 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <div className="space-y-5">
+      {/* Header v2 */}
+      <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3 mb-1">
-            <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center text-red-600 shadow-xs">
-              <CalendarX2 className="w-5 h-5" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                Controle de Vencimentos & Perdas
-                <Badge variant="outline" className="text-xs bg-slate-50 text-slate-600 border-slate-200">
-                  Central & Satélite
-                </Badge>
-              </h1>
-              <p className="text-slate-500 text-sm">
-                Monitoramento preventivo, baixa de estoques vencidos como perda e histórico oficial de descarte
-              </p>
-            </div>
+          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 border border-rose-200/80 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[11px] font-bold mb-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+            Central & Satélite · Validades
           </div>
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+            Controle de Vencimentos & Perdas
+          </h1>
+          <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-0.5">
+            Monitoramento preventivo, baixa de estoques vencidos como perda e histórico oficial de descarte
+          </p>
         </div>
-        <div className="flex items-center gap-2 no-print self-end sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 no-print">
           <Button
             onClick={() => {
               setSelectedLoteParaTroca(null);
               setTrocaLoteModalOpen(true);
             }}
             variant="outline"
-            className="gap-2 bg-amber-50/80 border-amber-300 text-amber-800 hover:bg-amber-100 font-semibold text-xs h-9 cursor-pointer shadow-xs"
+            className="gap-2 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 hover:bg-amber-100 font-bold text-xs h-9 cursor-pointer"
             title="Substituir lote vencendo ou vencido que já foi dispensado a paciente, com descarte oficial na Portaria 344"
           >
-            <RefreshCw className="w-4 h-4 text-amber-600" />
+            <RefreshCw className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             Substituir Lote em Paciente
           </Button>
-          <Button onClick={handlePrint} variant="outline" className="gap-2 bg-white">
+          <Button onClick={handlePrint} variant="outline" className="gap-2 rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 h-9 text-xs font-bold">
             <Printer className="w-4 h-4" />
             Imprimir
           </Button>
-          <Button onClick={handleExportPDF} className="gap-2 bg-red-600 hover:bg-red-700 text-white border-0">
+          <Button onClick={handleExportPDF} className="gap-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white border-0 h-9 text-xs font-bold shadow-xs">
             <Download className="w-4 h-4" />
             Exportar PDF
           </Button>
@@ -602,19 +595,17 @@ export default function Vencimentos() {
                 onClick={() => setAbaAtiva(tab.key)}
                 className={`
                   rounded-xl border-2 p-3.5 text-left transition-all duration-200 cursor-pointer
-                  ${
-                    isActive
-                      ? `${tab.activeBg} ${tab.activeText} border-transparent shadow-lg scale-[1.02]`
-                      : `bg-white ${tab.border} hover:shadow-md`
+                  ${isActive
+                    ? `${tab.activeBg} ${tab.activeText} border-transparent shadow-lg scale-[1.02]`
+                    : `bg-white ${tab.border} hover:shadow-md`
                   }
                 `}
               >
                 <div className="flex items-center gap-2 mb-2">
                   <Icon className={`w-4 h-4 ${isActive ? "text-white" : tab.iconColor}`} />
                   <span
-                    className={`text-[11px] font-bold uppercase tracking-wider truncate ${
-                      isActive ? "text-white/90" : "text-slate-600"
-                    }`}
+                    className={`text-[11px] font-bold uppercase tracking-wider truncate ${isActive ? "text-white/90" : "text-slate-600"
+                      }`}
                   >
                     {tab.label}
                   </span>
@@ -649,10 +640,9 @@ export default function Vencimentos() {
                   onClick={() => setFilterGrupo(isSelected ? "all" : cat)}
                   className={`
                     flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium transition-all cursor-pointer
-                    ${
-                      isSelected
-                        ? `${c.bg} ${c.text} ${c.border} shadow-sm scale-105 ring-2 ring-indigo-400`
-                        : `bg-white ${c.border} ${c.text} hover:${c.bg}`
+                    ${isSelected
+                      ? `${c.bg} ${c.text} ${c.border} shadow-sm scale-105 ring-2 ring-indigo-400`
+                      : `bg-white ${c.border} ${c.text} hover:${c.bg}`
                     }
                   `}
                 >
@@ -753,9 +743,8 @@ export default function Vencimentos() {
                       return (
                         <tr
                           key={saida.id || idx}
-                          className={`hover:bg-slate-50/70 transition-colors ${
-                            idx % 2 === 0 ? "bg-white" : "bg-slate-50/30"
-                          }`}
+                          className={`hover:bg-slate-50/70 transition-colors ${idx % 2 === 0 ? "bg-white" : "bg-slate-50/30"
+                            }`}
                         >
                           <td className="py-3 px-4 text-xs font-mono text-slate-600 whitespace-nowrap">
                             {dataFormatada}
@@ -932,9 +921,8 @@ export default function Vencimentos() {
                         return (
                           <tr
                             key={lote.id}
-                            className={`hover:bg-slate-50/40 transition-colors ${
-                              idx % 2 === 0 ? "bg-white" : "bg-slate-50/20"
-                            }`}
+                            className={`hover:bg-slate-50/40 transition-colors ${idx % 2 === 0 ? "bg-white" : "bg-slate-50/20"
+                              }`}
                           >
                             <td className="py-3 px-4 text-xs font-mono text-slate-500">{lote.codigo}</td>
                             <td className="py-3 px-4">
@@ -982,9 +970,8 @@ export default function Vencimentos() {
                                     </p>
                                     <div className="mt-1.5 h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
                                       <div
-                                        className={`h-full rounded-full transition-all ${
-                                          vaiUsarTudo ? "bg-emerald-500" : "bg-amber-400"
-                                        }`}
+                                        className={`h-full rounded-full transition-all ${vaiUsarTudo ? "bg-emerald-500" : "bg-amber-400"
+                                          }`}
                                         style={{ width: `${coberturaVsVencer}%` }}
                                       />
                                     </div>
@@ -1083,9 +1070,8 @@ export default function Vencimentos() {
                         return (
                           <tr
                             key={lote.id}
-                            className={`hover:brightness-[0.98] transition-colors ${
-                              isVencido ? "bg-red-50/60" : idx % 2 === 0 ? "bg-white" : "bg-slate-50/40"
-                            }`}
+                            className={`hover:brightness-[0.98] transition-colors ${isVencido ? "bg-red-50/60" : idx % 2 === 0 ? "bg-white" : "bg-slate-50/40"
+                              }`}
                           >
                             <td className="py-3 px-4 text-xs font-mono text-slate-500">{lote.codigo}</td>
                             <td className="py-3 px-4">
@@ -1164,10 +1150,10 @@ export default function Vencimentos() {
                                 {isVencido
                                   ? "VENCIDO"
                                   : lote.dias <= 30
-                                  ? "CRÍTICO"
-                                  : lote.dias <= 60
-                                  ? "ATENÇÃO"
-                                  : "VIGILÂNCIA"}
+                                    ? "CRÍTICO"
+                                    : lote.dias <= 60
+                                      ? "ATENÇÃO"
+                                      : "VIGILÂNCIA"}
                               </p>
                             </td>
 

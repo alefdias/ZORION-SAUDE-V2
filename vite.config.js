@@ -9,7 +9,11 @@ const PORTAS_POR_EDICAO = {
   rt: 5175,
   diretoria: 5176,
   rh: 5177,
-  carrinho: 5178,
+  medico: 5178,
+  carrinho: 5179,
+  recepcao: 5180,
+  enfermagem: 5181,
+  terapia_ocupacional: 5182,
 }
 
 // https://vite.dev/config/

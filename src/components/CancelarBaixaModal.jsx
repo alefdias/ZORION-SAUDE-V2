@@ -129,7 +129,7 @@ export default function CancelarBaixaModal({ open, onOpenChange, onSuccess }) {
           const u = JSON.parse(rawU);
           responsavel = u.full_name || u.nome || u.login || "Farmacêutico";
         }
-      } catch (e) {}
+      } catch {}
 
       return await cancelarEstornarBaixaGrupo({
         baixaGrupoId: grupo.baixa_grupo_id,
@@ -173,7 +173,7 @@ export default function CancelarBaixaModal({ open, onOpenChange, onSuccess }) {
       }
       setValidandoSenha(false);
       estornarMutation.mutate(grupoSelecionadoParaEstorno);
-    } catch (e) {
+    } catch {
       setValidandoSenha(false);
       setSenhaError("Erro ao validar senha.");
     }

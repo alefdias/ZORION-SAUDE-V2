@@ -363,7 +363,7 @@ export function AjusteDiasEntregaModal({
         const diff = differenceInCalendarDays(dFimParsed, hoje);
         diasRestantes = Math.max(1, diff + 1);
       }
-    } catch (e) {}
+    } catch {}
 
     let dataInicioYFormatada = dataInicioY;
     let dataFimPFormatada = dataFimP;
@@ -372,7 +372,7 @@ export function AjusteDiasEntregaModal({
       if (isValid(dIni)) dataInicioYFormatada = format(dIni, "dd/MM/yyyy");
       const dFim = parseISO(dataFimP);
       if (isValid(dFim)) dataFimPFormatada = format(dFim, "dd/MM/yyyy");
-    } catch (e) {}
+    } catch {}
 
     return {
       alaNome: alaNome || "Geral",
@@ -457,7 +457,7 @@ export function AjusteDiasEntregaModal({
         const obs = (pr.observacoes || "") + " " + (pr.historico_alteracoes || "") + " " + (pr.motivo_alteracao || "");
         if (obs.includes(diaMesAno) || obs.includes(diaMes)) return true;
       }
-    } catch (e) {}
+    } catch {}
 
     return false;
   };
@@ -667,14 +667,14 @@ export function AjusteDiasEntregaModal({
             if (isValid(cobP)) {
               cobertoAteStr = format(cobP, "yyyy-MM-dd");
             }
-          } catch (e) {}
+          } catch {}
         } else if (patient?.ciclo_coberto_ate && !isNova) {
           try {
             const cobP = parseISO(patient.ciclo_coberto_ate.split("T")[0]);
             if (isValid(cobP)) {
               cobertoAteStr = format(cobP, "yyyy-MM-dd");
             }
-          } catch (e) {}
+          } catch {}
         }
 
         const dataUltimaDispStr = pr.data_ultima_dispensacao
@@ -719,10 +719,6 @@ export function AjusteDiasEntregaModal({
             jaDispensado = true;
           }
         }
-
-        // Teto de dias permitidos no input:
-        // Antibióticos e medicamentos de tempo fixo não ficam mais travados, permitindo entrega flexível
-        const maxDiasPermitidos = 60;
 
         const diasFinais = (jaDispensado || isReducaoDose)
           ? 0
@@ -1372,7 +1368,7 @@ export function AjusteDiasEntregaModal({
                 dose_diaria_dispensada: red.doseAtual,
                 coberto_ate: red.cobertoAteStr || dataFimCiclo,
               });
-            } catch (e) {}
+            } catch {}
           }
           toast.success("Ciclo sincronizado! As reduções de dose foram registradas e o paciente já possui saldo suficiente.");
           if (onSuccess) onSuccess();
@@ -1395,7 +1391,7 @@ export function AjusteDiasEntregaModal({
           responsavel = u.full_name || u.nome || u.login || "Farmacêutico";
           responsavelCrf = u.crf || "";
         }
-      } catch (e) {}
+      } catch {}
 
       // Executar as saídas e atualizações EXCLUSIVAMENTE na Farmácia Satélite
       const pacNome = patient?.nome || "Paciente";
@@ -1414,7 +1410,6 @@ export function AjusteDiasEntregaModal({
       for (const { item, qtd, diasEfetivos, dataFimCoberturaMed, loteObj } of itensParaBaixar) {
         const { pr, med, doseAtual } = item;
         const medId = med?.id || pr.medicamentoId;
-        const loteId = loteObj?.id || selectedLotes[pr.id] || pr.lote_id || "SEM_LOTE";
         const numeroLote = loteObj?.numero_lote || pr.numero_lote || "S/ Lote";
         const doseAtualNum = Number.isFinite(doseAtual) ? doseAtual : 0;
         const doseDiariaNum =
@@ -1425,7 +1420,7 @@ export function AjusteDiasEntregaModal({
         let dataFimFmt = dataFimCoberturaMed;
         try {
           dataFimFmt = format(parseISO(dataFimCoberturaMed), "dd/MM/yyyy");
-        } catch (e) {}
+        } catch {}
 
         // 1. Acumula o débito do cadastro (aplicado uma vez por medicamento)
         if (med && medId) {
@@ -1833,9 +1828,7 @@ export function AjusteDiasEntregaModal({
                     {prescAnalise.map((item) => {
                       const {
                         pr,
-                        med,
                         doseAtual,
-                        doseAnterior,
                         isNova,
                         diferencaDose,
                         diasTratamento,

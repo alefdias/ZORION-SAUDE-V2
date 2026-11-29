@@ -87,25 +87,6 @@ const APRESENTACOES = [
 
 // Removed CATEGORIA_MAP
 
-const APRESENTACAO_MAP = {
-    "Comprimido": "comprimido",
-    "Cápsula": "capsula",
-    "Gotas": "gotas",
-    "Xarope": "xarope",
-    "Injetável": "injetavel",
-    "Pomada": "pomada",
-    "Creme": "creme",
-    "Spray": "spray",
-    "Supositório": "supositorio",
-    "Envelope": "envelope",
-    "Shampoo": "shampoo",
-    "Ampola": "ampola",
-    "Tubo": "tubo",
-    "Frasco": "frasco",
-    "Seringa": "seringa",
-    "Sachê": "sache"
-};
-
 // Inversa para preencher o select
 // Removed CATEGORIA_MAP_INV
 import { isLiquido, extrairVolumeMl } from "@/utils/liquidUtils";
@@ -184,7 +165,6 @@ export default function MedicamentoForm({ open, onClose, onSave, medicamento, is
     }, [dbMedicamentos]);
 
     const handleChange = (field) => (e) => setForm({ ...form, [field]: e.target.value });
-    const handleSelectChange = (field) => (value) => setForm({ ...form, [field]: value });
 
     const [addGrupoOpen, setAddGrupoOpen] = useState(false);
     const [novoGrupo, setNovoGrupo] = useState("");

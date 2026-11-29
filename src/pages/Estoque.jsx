@@ -7,17 +7,17 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { 
-  Search, 
-  User, 
-  Bell, 
-  PackageCheck, 
-  Download, 
-  Printer, 
-  Trash2, 
-  Pencil, 
-  CalendarDays, 
-  ShieldCheck, 
+import {
+  Search,
+  User,
+  Bell,
+  PackageCheck,
+  Download,
+  Printer,
+  Trash2,
+  Pencil,
+  CalendarDays,
+  ShieldCheck,
   ShieldAlert,
   Building2,
 } from "lucide-react";
@@ -358,38 +358,47 @@ export default function Estoque() {
   };
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div className="space-y-5">
+      {/* Header v2 */}
+      <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Estoque Central</h1>
-          <p className="text-slate-500">Visão geral do almoxarifado, satélite e transferências.</p>
+          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/60 border border-sky-200/80 dark:border-sky-800 text-sky-700 dark:text-sky-300 text-[11px] font-bold mb-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
+            Farmácia Central · Estoque & Lotes
+          </div>
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100">
+            Estoque Central
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            Visão geral do almoxarifado, lotes ativos, validades e transferências.
+          </p>
         </div>
-        <div className="flex gap-2 flex-wrap">
-          <Button onClick={handleExportCSV} variant="outline" className="bg-white">
-            <Download className="w-4 h-4 mr-2" />
-            Exportar
+        <div className="flex gap-2 flex-wrap no-print">
+          <Button onClick={handleExportCSV} variant="outline" className="rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 h-9 text-xs font-bold">
+            <Download className="w-4 h-4 mr-1.5" />
+            Exportar CSV
           </Button>
-          <Button onClick={handlePrint} variant="outline" className="bg-white">
-            <Printer className="w-4 h-4 mr-2" />
+          <Button onClick={handlePrint} variant="outline" className="rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 h-9 text-xs font-bold">
+            <Printer className="w-4 h-4 mr-1.5" />
             Imprimir
           </Button>
         </div>
       </div>
 
-      <Card className="p-4 shadow-sm border-slate-200">
+      <Card className="p-3 shadow-2xs border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-5 w-5" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4" />
             <Input
-              placeholder="Buscar medicamento..."
+              placeholder="Buscar medicamento ou lote..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 h-10 text-base"
+              className="pl-10 h-10 text-sm rounded-xl bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700"
             />
           </div>
           <div className="w-full sm:w-56">
             <Select value={filterStatus} onValueChange={setFilterStatus}>
-              <SelectTrigger className="h-10 bg-white">
+              <SelectTrigger className="h-10 rounded-xl bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-xs font-semibold">
                 <SelectValue placeholder="Status do estoque" />
               </SelectTrigger>
               <SelectContent>
@@ -458,7 +467,7 @@ export default function Estoque() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
- 
+
       {/* Modal de Confirmação para Excluir Lote */}
       <ConfirmDialog
         open={!!deleteLoteId}
@@ -514,130 +523,130 @@ export default function Estoque() {
               <h3 className="font-bold text-slate-800">Estoque de Medicamentos Padronizados</h3>
               <p className="text-xs text-slate-500">Clique sobre o medicamento para ver lotes e validades</p>
             </div>
-            
+
             <Accordion type="multiple" className="w-full bg-white rounded-b-xl shadow-sm border border-slate-100">
               {filteredEstoque.filter(m => m.padronizado).length === 0 ? (
                 <div className="text-center py-8 text-slate-500 bg-white">Nenhum medicamento padronizado encontrado.</div>
               ) : (
                 filteredEstoque.filter(m => m.padronizado).slice(0, displayCount).map(med => {
                   return (
-                  <AccordionItem key={med.id} value={med.id} className="border-b border-slate-100 px-4 py-2 hover:bg-slate-50 transition-colors">
-                    <AccordionTrigger className="hover:no-underline py-2">
-                      <div className="flex items-center justify-between w-full pr-4">
-                        <div className="flex items-center gap-4">
-                          <Badge variant="outline" className="font-mono text-[10px] w-16 justify-center">
-                            {med.codigo || "S/C"}
-                          </Badge>
-                          <div className="text-left">
-                            <p className={cn("font-semibold text-slate-800", isMav(med) && "text-red-600 font-bold flex items-center gap-1.5")}>
-                              {med.nome}
-                              {isMav(med) && <Badge variant="destructive" className="text-[10px] py-0 px-1">MAV</Badge>}
-                              {isPsicotropico(med.grupo_terapeutico) && <User className="inline-block w-4 h-4 ml-1 text-indigo-600" title="Requer nome do paciente" />}
-                            </p>
-                            <div className="flex gap-2 items-center text-xs mt-1">
-                              <span className="text-slate-500 font-medium">
-                                {med.concentracao ? `Concentração: ${med.concentracao}` : "Concentração não definida"}
-                              </span>
-                              {med.apresentacao && (
-                                <span className="text-slate-500 font-medium px-2 border-l border-slate-200">
-                                  {med.apresentacao}
+                    <AccordionItem key={med.id} value={med.id} className="border-b border-slate-100 px-4 py-2 hover:bg-slate-50 transition-colors">
+                      <AccordionTrigger className="hover:no-underline py-2">
+                        <div className="flex items-center justify-between w-full pr-4">
+                          <div className="flex items-center gap-4">
+                            <Badge variant="outline" className="font-mono text-[10px] w-16 justify-center">
+                              {med.codigo || "S/C"}
+                            </Badge>
+                            <div className="text-left">
+                              <p className={cn("font-semibold text-slate-800", isMav(med) && "text-red-600 font-bold flex items-center gap-1.5")}>
+                                {med.nome}
+                                {isMav(med) && <Badge variant="destructive" className="text-[10px] py-0 px-1">MAV</Badge>}
+                                {isPsicotropico(med.grupo_terapeutico) && <User className="inline-block w-4 h-4 ml-1 text-indigo-600" title="Requer nome do paciente" />}
+                              </p>
+                              <div className="flex gap-2 items-center text-xs mt-1">
+                                <span className="text-slate-500 font-medium">
+                                  {med.concentracao ? `Concentração: ${med.concentracao}` : "Concentração não definida"}
                                 </span>
-                              )}
-                              {med.temAlerta && <Badge variant="secondary" className="bg-amber-100 text-amber-700 hover:bg-amber-100 border-0 text-[10px] px-1 py-0 h-4">Baixo</Badge>}
+                                {med.apresentacao && (
+                                  <span className="text-slate-500 font-medium px-2 border-l border-slate-200">
+                                    {med.apresentacao}
+                                  </span>
+                                )}
+                                {med.temAlerta && <Badge variant="secondary" className="bg-amber-100 text-amber-700 hover:bg-amber-100 border-0 text-[10px] px-1 py-0 h-4">Baixo</Badge>}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-6">
+                            <div className="text-right">
+                              <p className="text-xs text-slate-500">Estoque Atual</p>
+                              <p className={cn("text-lg font-bold", med.temAlerta ? "text-amber-600" : "text-indigo-600")}>
+                                {(med.estoque_atual || 0).toLocaleString('pt-BR')}
+                              </p>
                             </div>
                           </div>
                         </div>
-                        <div className="flex items-center gap-6">
-                          <div className="text-right">
-                            <p className="text-xs text-slate-500">Estoque Atual</p>
-                            <p className={cn("text-lg font-bold", med.temAlerta ? "text-amber-600" : "text-indigo-600")}>
-                              {(med.estoque_atual || 0).toLocaleString('pt-BR')}
-                            </p>
+                      </AccordionTrigger>
+                      <AccordionContent className="pt-4 pb-2">
+                        <div className="flex justify-between items-center mb-4 px-1">
+                          <h4 className="font-semibold text-slate-700">Lotes Registrados</h4>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={(e) => { e.stopPropagation(); handleTogglePadronizacao(med); }}
+                            className="text-amber-700 hover:text-amber-800 hover:bg-amber-50 border-amber-200"
+                          >
+                            <ShieldAlert className="w-4 h-4 mr-2" />
+                            Remover Padronização
+                          </Button>
+                        </div>
+                        {(!med.lotes || med.lotes.length === 0) ? (
+                          <div className="text-center py-6 bg-slate-50 rounded-lg border border-dashed border-slate-200">
+                            <p className="text-sm text-slate-500">Nenhum lote registrado no momento.</p>
                           </div>
-                        </div>
-                      </div>
-                    </AccordionTrigger>
-                    <AccordionContent className="pt-4 pb-2">
-                      <div className="flex justify-between items-center mb-4 px-1">
-                        <h4 className="font-semibold text-slate-700">Lotes Registrados</h4>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          onClick={(e) => { e.stopPropagation(); handleTogglePadronizacao(med); }}
-                          className="text-amber-700 hover:text-amber-800 hover:bg-amber-50 border-amber-200"
-                        >
-                          <ShieldAlert className="w-4 h-4 mr-2" />
-                          Remover Padronização
-                        </Button>
-                      </div>
-                      {(!med.lotes || med.lotes.length === 0) ? (
-                        <div className="text-center py-6 bg-slate-50 rounded-lg border border-dashed border-slate-200">
-                          <p className="text-sm text-slate-500">Nenhum lote registrado no momento.</p>
-                        </div>
-                      ) : (
-                        <Table>
-                          <TableHeader className="bg-slate-50">
-                            <TableRow>
-                              <TableHead>Lote</TableHead>
-                              <TableHead>Validade</TableHead>
-                              <TableHead>Qtd Atual</TableHead>
-                              <TableHead>Status</TableHead>
-                              <TableHead className="text-center">Ações</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {med.lotes.map(lote => (
-                              <TableRow key={lote.id}>
-                                <TableCell className="font-medium">{lote.numero_lote}</TableCell>
-                                <TableCell className={cn(lote.vencido ? "text-red-600 font-bold" : lote.diasParaVencer <= 30 ? "text-amber-600 font-bold" : "text-emerald-600 font-bold")}>
-                                  {safeFormatDate(lote.data_validade)}
-                                </TableCell>
-                                <TableCell className="font-bold text-slate-700">
-                                  {(lote.quantidade_atual || 0).toLocaleString('pt-BR')}
-                                </TableCell>
-                                <TableCell>
-                                  <Badge className={STATUS_COLORS[lote.statusCalculado]}>
-                                    {lote.statusCalculado === "disponivel" ? "Disponível" :
-                                      lote.statusCalculado === "vencido" ? "Vencido" : "Esgotado"}
-                                  </Badge>
-                                </TableCell>
-                                <TableCell>
-                                  <div className="flex items-center gap-1 justify-center">
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-6 w-6 text-blue-500 hover:text-blue-700 hover:bg-blue-50"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleAbrirTrocaValidade(lote);
-                                      }}
-                                      title="Trocar validade deste lote"
-                                    >
-                                      <Pencil className="h-3 w-3" />
-                                    </Button>
-                                    {(lote.quantidade_atual <= 0 || lote.vencido) && (
+                        ) : (
+                          <Table>
+                            <TableHeader className="bg-slate-50">
+                              <TableRow>
+                                <TableHead>Lote</TableHead>
+                                <TableHead>Validade</TableHead>
+                                <TableHead>Qtd Atual</TableHead>
+                                <TableHead>Status</TableHead>
+                                <TableHead className="text-center">Ações</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {med.lotes.map(lote => (
+                                <TableRow key={lote.id}>
+                                  <TableCell className="font-medium">{lote.numero_lote}</TableCell>
+                                  <TableCell className={cn(lote.vencido ? "text-red-600 font-bold" : lote.diasParaVencer <= 30 ? "text-amber-600 font-bold" : "text-emerald-600 font-bold")}>
+                                    {safeFormatDate(lote.data_validade)}
+                                  </TableCell>
+                                  <TableCell className="font-bold text-slate-700">
+                                    {(lote.quantidade_atual || 0).toLocaleString('pt-BR')}
+                                  </TableCell>
+                                  <TableCell>
+                                    <Badge className={STATUS_COLORS[lote.statusCalculado]}>
+                                      {lote.statusCalculado === "disponivel" ? "Disponível" :
+                                        lote.statusCalculado === "vencido" ? "Vencido" : "Esgotado"}
+                                    </Badge>
+                                  </TableCell>
+                                  <TableCell>
+                                    <div className="flex items-center gap-1 justify-center">
                                       <Button
                                         variant="ghost"
                                         size="icon"
-                                        className="h-6 w-6 text-red-400 hover:text-red-600 hover:bg-red-50"
+                                        className="h-6 w-6 text-blue-500 hover:text-blue-700 hover:bg-blue-50"
                                         onClick={(e) => {
                                           e.stopPropagation();
-                                          setDeleteLoteId(lote.id);
+                                          handleAbrirTrocaValidade(lote);
                                         }}
-                                        title="Apagar lote zerado ou vencido"
+                                        title="Trocar validade deste lote"
                                       >
-                                        <Trash2 className="h-4 w-4" />
+                                        <Pencil className="h-3 w-3" />
                                       </Button>
-                                    )}
-                                  </div>
-                                </TableCell>
-                              </TableRow>
-                            ))}
-                          </TableBody>
-                        </Table>
-                      )}
-                    </AccordionContent>
-                  </AccordionItem>
+                                      {(lote.quantidade_atual <= 0 || lote.vencido) && (
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          className="h-6 w-6 text-red-400 hover:text-red-600 hover:bg-red-50"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setDeleteLoteId(lote.id);
+                                          }}
+                                          title="Apagar lote zerado ou vencido"
+                                        >
+                                          <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                      )}
+                                    </div>
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        )}
+                      </AccordionContent>
+                    </AccordionItem>
                   );
                 })
               )}
@@ -658,129 +667,129 @@ export default function Estoque() {
               <h3 className="font-bold text-slate-800">Estoque de Medicamentos Não Padronizados</h3>
               <p className="text-xs text-slate-500">Clique sobre o medicamento para ver lotes e validades</p>
             </div>
-            
+
             <Accordion type="multiple" className="w-full bg-white rounded-b-xl shadow-sm border border-slate-100">
               {filteredEstoque.filter(m => !m.padronizado).length === 0 ? (
                 <div className="text-center py-8 text-slate-500 bg-white">Nenhum medicamento não padronizado encontrado.</div>
               ) : (
                 filteredEstoque.filter(m => !m.padronizado).slice(0, displayCount).map(med => {
                   return (
-                  <AccordionItem key={med.id} value={med.id} className="border-b border-slate-100 px-4 py-2 hover:bg-slate-50 transition-colors">
-                    <AccordionTrigger className="hover:no-underline py-2">
-                      <div className="flex items-center justify-between w-full pr-4">
-                        <div className="flex items-center gap-4">
-                          <Badge variant="outline" className="font-mono text-[10px] w-16 justify-center">
-                            {med.codigo || "S/C"}
-                          </Badge>
-                          <div className="text-left">
-                            <p className={cn("font-semibold text-slate-800", isMav(med) && "text-red-900 font-bold")}>
-                              {med.nome} {isMav(med) && <Badge variant="destructive" className="text-[10px] py-0 px-1">MAV</Badge>}
-                              {isPsicotropico(med.grupo_terapeutico) && <User className="inline-block w-4 h-4 ml-2 text-indigo-600" title="Requer nome do paciente" />}
-                            </p>
-                            <div className="flex gap-2 items-center text-xs mt-1">
-                              <span className="text-slate-500 font-medium">
-                                {med.concentracao ? `Concentração: ${med.concentracao}` : "Concentração não definida"}
-                              </span>
-                              {med.apresentacao && (
-                                <span className="text-slate-500 font-medium px-2 border-l border-slate-200">
-                                  {med.apresentacao}
+                    <AccordionItem key={med.id} value={med.id} className="border-b border-slate-100 px-4 py-2 hover:bg-slate-50 transition-colors">
+                      <AccordionTrigger className="hover:no-underline py-2">
+                        <div className="flex items-center justify-between w-full pr-4">
+                          <div className="flex items-center gap-4">
+                            <Badge variant="outline" className="font-mono text-[10px] w-16 justify-center">
+                              {med.codigo || "S/C"}
+                            </Badge>
+                            <div className="text-left">
+                              <p className={cn("font-semibold text-slate-800", isMav(med) && "text-red-900 font-bold")}>
+                                {med.nome} {isMav(med) && <Badge variant="destructive" className="text-[10px] py-0 px-1">MAV</Badge>}
+                                {isPsicotropico(med.grupo_terapeutico) && <User className="inline-block w-4 h-4 ml-2 text-indigo-600" title="Requer nome do paciente" />}
+                              </p>
+                              <div className="flex gap-2 items-center text-xs mt-1">
+                                <span className="text-slate-500 font-medium">
+                                  {med.concentracao ? `Concentração: ${med.concentracao}` : "Concentração não definida"}
                                 </span>
-                              )}
-                              {med.temAlerta && <Badge variant="secondary" className="bg-amber-100 text-amber-700 hover:bg-amber-100 border-0 text-[10px] px-1 py-0 h-4">Baixo</Badge>}
+                                {med.apresentacao && (
+                                  <span className="text-slate-500 font-medium px-2 border-l border-slate-200">
+                                    {med.apresentacao}
+                                  </span>
+                                )}
+                                {med.temAlerta && <Badge variant="secondary" className="bg-amber-100 text-amber-700 hover:bg-amber-100 border-0 text-[10px] px-1 py-0 h-4">Baixo</Badge>}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-6">
+                            <div className="text-right">
+                              <p className="text-xs text-slate-500">Estoque Atual</p>
+                              <p className={cn("text-lg font-bold", med.temAlerta ? "text-amber-600" : "text-indigo-600")}>
+                                {(med.estoque_atual || 0).toLocaleString('pt-BR')}
+                              </p>
                             </div>
                           </div>
                         </div>
-                        <div className="flex items-center gap-6">
-                          <div className="text-right">
-                            <p className="text-xs text-slate-500">Estoque Atual</p>
-                            <p className={cn("text-lg font-bold", med.temAlerta ? "text-amber-600" : "text-indigo-600")}>
-                              {(med.estoque_atual || 0).toLocaleString('pt-BR')}
-                            </p>
+                      </AccordionTrigger>
+                      <AccordionContent className="pt-4 pb-2">
+                        <div className="flex justify-between items-center mb-4 px-1">
+                          <h4 className="font-semibold text-slate-700">Lotes Registrados</h4>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={(e) => { e.stopPropagation(); handleTogglePadronizacao(med); }}
+                            className="text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 border-emerald-200"
+                          >
+                            <ShieldCheck className="w-4 h-4 mr-2" />
+                            Tornar Padronizado
+                          </Button>
+                        </div>
+                        {(!med.lotes || med.lotes.length === 0) ? (
+                          <div className="text-center py-6 bg-slate-50 rounded-lg border border-dashed border-slate-200">
+                            <p className="text-sm text-slate-500">Nenhum lote registrado no momento.</p>
                           </div>
-                        </div>
-                      </div>
-                    </AccordionTrigger>
-                    <AccordionContent className="pt-4 pb-2">
-                      <div className="flex justify-between items-center mb-4 px-1">
-                        <h4 className="font-semibold text-slate-700">Lotes Registrados</h4>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          onClick={(e) => { e.stopPropagation(); handleTogglePadronizacao(med); }}
-                          className="text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 border-emerald-200"
-                        >
-                          <ShieldCheck className="w-4 h-4 mr-2" />
-                          Tornar Padronizado
-                        </Button>
-                      </div>
-                      {(!med.lotes || med.lotes.length === 0) ? (
-                        <div className="text-center py-6 bg-slate-50 rounded-lg border border-dashed border-slate-200">
-                          <p className="text-sm text-slate-500">Nenhum lote registrado no momento.</p>
-                        </div>
-                      ) : (
-                        <Table>
-                          <TableHeader className="bg-slate-50">
-                            <TableRow>
-                              <TableHead>Lote</TableHead>
-                              <TableHead>Validade</TableHead>
-                              <TableHead>Qtd Atual</TableHead>
-                              <TableHead>Status</TableHead>
-                              <TableHead className="text-center">Ações</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {med.lotes.map(lote => (
-                              <TableRow key={lote.id}>
-                                <TableCell className="font-medium">{lote.numero_lote}</TableCell>
-                                <TableCell className={cn(lote.vencido ? "text-red-600 font-bold" : lote.diasParaVencer <= 30 ? "text-amber-600 font-bold" : "text-emerald-600 font-bold")}>
-                                  {safeFormatDate(lote.data_validade)}
-                                </TableCell>
-                                <TableCell className="font-bold text-slate-700">
-                                  {(lote.quantidade_atual || 0).toLocaleString('pt-BR')}
-                                </TableCell>
-                                <TableCell>
-                                  <Badge className={STATUS_COLORS[lote.statusCalculado]}>
-                                    {lote.statusCalculado === "disponivel" ? "Disponível" :
-                                      lote.statusCalculado === "vencido" ? "Vencido" : "Esgotado"}
-                                  </Badge>
-                                </TableCell>
-                                <TableCell>
-                                  <div className="flex items-center gap-1 justify-center">
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-6 w-6 text-blue-500 hover:text-blue-700 hover:bg-blue-50"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleAbrirTrocaValidade(lote);
-                                      }}
-                                      title="Trocar validade deste lote"
-                                    >
-                                      <Pencil className="h-3 w-3" />
-                                    </Button>
-                                    {(lote.quantidade_atual <= 0 || lote.vencido) && (
+                        ) : (
+                          <Table>
+                            <TableHeader className="bg-slate-50">
+                              <TableRow>
+                                <TableHead>Lote</TableHead>
+                                <TableHead>Validade</TableHead>
+                                <TableHead>Qtd Atual</TableHead>
+                                <TableHead>Status</TableHead>
+                                <TableHead className="text-center">Ações</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {med.lotes.map(lote => (
+                                <TableRow key={lote.id}>
+                                  <TableCell className="font-medium">{lote.numero_lote}</TableCell>
+                                  <TableCell className={cn(lote.vencido ? "text-red-600 font-bold" : lote.diasParaVencer <= 30 ? "text-amber-600 font-bold" : "text-emerald-600 font-bold")}>
+                                    {safeFormatDate(lote.data_validade)}
+                                  </TableCell>
+                                  <TableCell className="font-bold text-slate-700">
+                                    {(lote.quantidade_atual || 0).toLocaleString('pt-BR')}
+                                  </TableCell>
+                                  <TableCell>
+                                    <Badge className={STATUS_COLORS[lote.statusCalculado]}>
+                                      {lote.statusCalculado === "disponivel" ? "Disponível" :
+                                        lote.statusCalculado === "vencido" ? "Vencido" : "Esgotado"}
+                                    </Badge>
+                                  </TableCell>
+                                  <TableCell>
+                                    <div className="flex items-center gap-1 justify-center">
                                       <Button
                                         variant="ghost"
                                         size="icon"
-                                        className="h-6 w-6 text-red-400 hover:text-red-600 hover:bg-red-50"
+                                        className="h-6 w-6 text-blue-500 hover:text-blue-700 hover:bg-blue-50"
                                         onClick={(e) => {
                                           e.stopPropagation();
-                                          setDeleteLoteId(lote.id);
+                                          handleAbrirTrocaValidade(lote);
                                         }}
-                                        title="Apagar lote zerado ou vencido"
+                                        title="Trocar validade deste lote"
                                       >
-                                        <Trash2 className="h-4 w-4" />
+                                        <Pencil className="h-3 w-3" />
                                       </Button>
-                                    )}
-                                  </div>
-                                </TableCell>
-                              </TableRow>
-                            ))}
-                          </TableBody>
-                        </Table>
-                      )}
-                    </AccordionContent>
-                  </AccordionItem>
+                                      {(lote.quantidade_atual <= 0 || lote.vencido) && (
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          className="h-6 w-6 text-red-400 hover:text-red-600 hover:bg-red-50"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setDeleteLoteId(lote.id);
+                                          }}
+                                          title="Apagar lote zerado ou vencido"
+                                        >
+                                          <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                      )}
+                                    </div>
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        )}
+                      </AccordionContent>
+                    </AccordionItem>
                   );
                 })
               )}
@@ -795,72 +804,72 @@ export default function Estoque() {
           </Card>
         </TabsContent>
 
-      <TabsContent value="satelite" className="space-y-6">
-        <Card className="border-0 shadow-sm overflow-hidden">
-          <div className="p-4 bg-white border-b border-slate-100 flex justify-between items-center">
-            <div>
-              <h3 className="font-bold text-slate-800">Itens na Farmácia Satélite</h3>
-              <p className="text-xs text-slate-500">Medicamentos e quantidades atualmente disponíveis no setor satélite</p>
+        <TabsContent value="satelite" className="space-y-6">
+          <Card className="border-0 shadow-sm overflow-hidden">
+            <div className="p-4 bg-white border-b border-slate-100 flex justify-between items-center">
+              <div>
+                <h3 className="font-bold text-slate-800">Itens na Farmácia Satélite</h3>
+                <p className="text-xs text-slate-500">Medicamentos e quantidades atualmente disponíveis no setor satélite</p>
+              </div>
             </div>
-          </div>
-          <div className="max-h-[600px] overflow-y-auto">
-            <Table>
-              <TableHeader className="sticky top-0 bg-slate-50 z-10 shadow-sm">
-                <TableRow>
-                  <TableHead className="w-24">Cód.</TableHead>
-                  <TableHead>Medicamento</TableHead>
-                  <TableHead className="text-right">Quantidade (Satélite)</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredEstoque.filter(m => (m.estoque_satelite || 0) > 0).length === 0 ? (
+            <div className="max-h-[600px] overflow-y-auto">
+              <Table>
+                <TableHeader className="sticky top-0 bg-slate-50 z-10 shadow-sm">
                   <TableRow>
-                    <TableCell colSpan={3} className="text-center py-8 text-slate-500">
-                      Nenhum medicamento encontrado na farmácia satélite.
-                    </TableCell>
+                    <TableHead className="w-24">Cód.</TableHead>
+                    <TableHead>Medicamento</TableHead>
+                    <TableHead className="text-right">Quantidade (Satélite)</TableHead>
                   </TableRow>
-                ) : (
-                  filteredEstoque.filter(m => (m.estoque_satelite || 0) > 0).map(med => (
-                    <TableRow key={med.id}>
-                      <TableCell>
-                        <Badge variant="outline" className="font-mono text-[10px] uppercase">
-                          {med.codigo || "S/C"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className={cn("font-medium text-slate-800", isMav(med) && "text-red-600 font-bold flex items-center gap-1.5")}>
-                        {med.nome}
-                        {isMav(med) && <Badge variant="destructive" className="text-[10px] py-0 px-1">MAV</Badge>}
-                        {isPsicotropico(med.grupo_terapeutico) && <User className="inline-block w-4 h-4 ml-2 text-indigo-600" title="Requer nome do paciente" />}
-                        <div className="flex gap-2 items-center text-xs mt-1">
-                          <span className="text-slate-500 font-medium">
-                            {med.concentracao ? `Concentração: ${med.concentracao}` : "Concentração não definida"}
-                          </span>
-                          {med.apresentacao && (
-                            <span className="text-slate-500 font-medium px-2 border-l border-slate-200">
-                              {med.apresentacao}
-                            </span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right font-bold text-indigo-700">
-                        {med.estoque_satelite}
+                </TableHeader>
+                <TableBody>
+                  {filteredEstoque.filter(m => (m.estoque_satelite || 0) > 0).length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={3} className="text-center py-8 text-slate-500">
+                        Nenhum medicamento encontrado na farmácia satélite.
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </Card>
+                  ) : (
+                    filteredEstoque.filter(m => (m.estoque_satelite || 0) > 0).map(med => (
+                      <TableRow key={med.id}>
+                        <TableCell>
+                          <Badge variant="outline" className="font-mono text-[10px] uppercase">
+                            {med.codigo || "S/C"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className={cn("font-medium text-slate-800", isMav(med) && "text-red-600 font-bold flex items-center gap-1.5")}>
+                          {med.nome}
+                          {isMav(med) && <Badge variant="destructive" className="text-[10px] py-0 px-1">MAV</Badge>}
+                          {isPsicotropico(med.grupo_terapeutico) && <User className="inline-block w-4 h-4 ml-2 text-indigo-600" title="Requer nome do paciente" />}
+                          <div className="flex gap-2 items-center text-xs mt-1">
+                            <span className="text-slate-500 font-medium">
+                              {med.concentracao ? `Concentração: ${med.concentracao}` : "Concentração não definida"}
+                            </span>
+                            {med.apresentacao && (
+                              <span className="text-slate-500 font-medium px-2 border-l border-slate-200">
+                                {med.apresentacao}
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right font-bold text-indigo-700">
+                          {med.estoque_satelite}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </Card>
         </TabsContent>
 
-      <TabsContent value="carrinho_parada" className="space-y-6">
-        <EstoqueCarrinhoParadaTab />
-      </TabsContent>
+        <TabsContent value="carrinho_parada" className="space-y-6">
+          <EstoqueCarrinhoParadaTab />
+        </TabsContent>
 
-      <TabsContent value="consolidado" className="space-y-6">
-        <RelatorioConsolidadoEstoque medicamentos={medicamentos} lotes={lotes} />
-      </TabsContent>
+        <TabsContent value="consolidado" className="space-y-6">
+          <RelatorioConsolidadoEstoque medicamentos={medicamentos} lotes={lotes} />
+        </TabsContent>
 
       </Tabs>
 

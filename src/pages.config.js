@@ -55,11 +55,10 @@ import Emprestimos from './pages/Emprestimos';
 import Entradas from './pages/Entradas';
 import Estoque from './pages/Estoque';
 import Medicamentos from './pages/Medicamentos';
-import Inventario from './pages/Inventario';
 import Movimentacoes from './pages/Movimentacoes';
-import Relatorios from './pages/Relatorios';
 import Saidas from './pages/Saidas';
 import Vencimentos from './pages/Vencimentos';
+import CentralVencimentos from './pages/CentralVencimentos';
 import Satelite from './pages/Satelite';
 import ResponsavelTecnico from './pages/ResponsavelTecnico';
 import SateliteMovimentacoes from "./pages/SateliteMovimentacoes";
@@ -76,6 +75,12 @@ import SateliteInventario from './pages/SateliteInventario';
 import MapaDispensacao from './pages/MapaDispensacao';
 import RH from './pages/RH';
 import Diretoria from './pages/Diretoria';
+import Medico from './pages/Medico';
+import Recepcao from './pages/Recepcao';
+import Enfermagem from './pages/Enfermagem';
+import TerapiaOcupacional from './pages/TerapiaOcupacional';
+import SateliteCarrinho from './pages/SateliteCarrinho';
+import EnfermagemCarrinho from './pages/EnfermagemCarrinho';
 import __Layout from './Layout.jsx';
 
 
@@ -86,13 +91,12 @@ export const PAGES = {
   "Emprestimos": Emprestimos,
   "Entradas": Entradas,
   "Estoque": Estoque,
-  "Inventario": Inventario,
   "Medicamentos": Medicamentos,
   "Movimentacoes": Movimentacoes,
-  "Relatorios": Relatorios,
   "Compras": Compras,
   "Saidas": Saidas,
   "Vencimentos": Vencimentos,
+  "CentralVencimentos": CentralVencimentos,
   "Satelite": Satelite,
   "SateliteMovimentacoes": SateliteMovimentacoes,
   "ResponsavelTecnico": ResponsavelTecnico,
@@ -108,6 +112,12 @@ export const PAGES = {
   "MapaDispensacao": MapaDispensacao,
   "RH": RH,
   "Diretoria": Diretoria,
+  "Medico": Medico,
+  "Recepcao": Recepcao,
+  "Enfermagem": Enfermagem,
+  "TerapiaOcupacional": TerapiaOcupacional,
+  "SateliteCarrinho": SateliteCarrinho,
+  "EnfermagemCarrinho": EnfermagemCarrinho,
 }
 
 export const pagesConfig = {

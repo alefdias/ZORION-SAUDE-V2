@@ -4,13 +4,8 @@ import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { 
-  Moon, 
   Settings, 
-  Leaf, 
-  Waves, 
   Sparkles, 
-  Box, 
-  Flower2, 
   User, 
   Mail, 
   Phone, 
@@ -26,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { db } from "@/api/db";
+import { ALL_THEME_CLASSES, THEMES_LIST } from "@/components/layout/navigationConfig";
 
 export default function Configuracoes() {
   const queryClient = useQueryClient();
@@ -69,43 +65,30 @@ export default function Configuracoes() {
     }
   }, [currentUser]);
 
-  // Temas
+  // Temas (sincronizado com Layout.jsx / TopbarV2 — somente modo claro)
   const [currentTheme, setCurrentTheme] = useState(() => {
-    const saved = localStorage.getItem("pharma_theme");
-    if (saved) return saved;
-    const savedDark = localStorage.getItem("pharma_dark_mode");
-    if (savedDark === "true") return "dark";
-    return "azul";
+    const saved = localStorage.getItem("zorion_theme") || "theme-ocean";
+    return THEMES_LIST.some((t) => t.id === saved) ? saved : "theme-ocean";
   });
 
   useEffect(() => {
-    const isDark = currentTheme === "dark";
-    if (isDark) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
+    const onThemeEvent = (e) => {
+      if (e?.detail && THEMES_LIST.some((t) => t.id === e.detail)) {
+        setCurrentTheme(e.detail);
+      }
+    };
+    window.addEventListener("zorion-theme-change", onThemeEvent);
+    return () => window.removeEventListener("zorion-theme-change", onThemeEvent);
+  }, []);
 
-    const themes = ["theme-verde", "theme-azul", "theme-roxo", "theme-ardosia", "theme-rosa"];
-    themes.forEach(t => document.documentElement.classList.remove(t));
-
-    if (!isDark && currentTheme !== "azul") {
-      document.documentElement.classList.add(`theme-${currentTheme}`);
-    }
-
-    localStorage.setItem("pharma_theme", currentTheme);
-    localStorage.setItem("pharma_dark_mode", JSON.stringify(isDark));
-    window.dispatchEvent(new Event("storage"));
-  }, [currentTheme]);
-
-  const themeOptions = [
-    { id: "verde", name: "Verde Suave", icon: Leaf, iconColor: "text-green-500", bgPreview: "bg-green-600", lightPreview: "bg-green-50" },
-    { id: "azul", name: "Azul Oceano", icon: Waves, iconColor: "text-[#3b82f6]", bgPreview: "bg-[#2563eb]", lightPreview: "bg-[#eff6ff]" },
-    { id: "roxo", name: "Roxo Elegante", icon: Sparkles, iconColor: "text-purple-500", bgPreview: "bg-purple-600", lightPreview: "bg-purple-50" },
-    { id: "ardosia", name: "Ardósia", icon: Box, iconColor: "text-slate-500", bgPreview: "bg-slate-600", lightPreview: "bg-slate-50" },
-    { id: "rosa", name: "Rosa", icon: Flower2, iconColor: "text-pink-500", bgPreview: "bg-pink-600", lightPreview: "bg-pink-50" },
-    { id: "dark", name: "Dark Mode", icon: Moon, iconColor: "text-indigo-400", bgPreview: "bg-slate-900", lightPreview: "bg-slate-800" },
-  ];
+  const handleSelectTheme = (themeId) => {
+    const safeTheme = THEMES_LIST.some((t) => t.id === themeId) ? themeId : "theme-ocean";
+    document.documentElement.classList.remove(...ALL_THEME_CLASSES);
+    document.documentElement.classList.add(safeTheme);
+    localStorage.setItem("zorion_theme", safeTheme);
+    setCurrentTheme(safeTheme);
+    window.dispatchEvent(new CustomEvent("zorion-theme-change", { detail: safeTheme }));
+  };
 
   // Salvar alterações no perfil do usuário
   const handleSaveProfile = async (e) => {
@@ -373,29 +356,29 @@ export default function Configuracoes() {
                 Aparência & Tema
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-4 space-y-2.5">
-              {themeOptions.map((th) => {
-                const Icon = th.icon;
+            <CardContent className="p-4 space-y-2">
+              {THEMES_LIST.map((th) => {
                 const isSelected = currentTheme === th.id;
                 return (
                   <button
                     key={th.id}
                     type="button"
-                    onClick={() => setCurrentTheme(th.id)}
+                    onClick={() => handleSelectTheme(th.id)}
                     className={`w-full flex items-center justify-between p-2.5 rounded-xl border transition-all text-xs font-bold cursor-pointer ${
                       isSelected
-                        ? "border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 text-blue-900 dark:text-blue-200 shadow-xs"
-                        : "border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900 text-slate-700 dark:text-slate-300"
+                        ? "border-blue-500 bg-blue-50/70 text-blue-900 shadow-xs"
+                        : "border-slate-200 hover:bg-slate-50 text-slate-700"
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
-                      <Icon className={`w-4 h-4 ${th.iconColor}`} />
+                      <img
+                        src={th.icon}
+                        alt={th.name}
+                        className="w-5 h-5 rounded-md shrink-0 object-contain"
+                      />
                       <span>{th.name}</span>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <div className={`w-3.5 h-3.5 rounded-full ${th.bgPreview}`}></div>
-                      {isSelected && <CheckCircle2 className="w-4 h-4 text-blue-600 ml-1" />}
-                    </div>
+                    {isSelected && <CheckCircle2 className="w-4 h-4 text-blue-600 ml-1" />}
                   </button>
                 );
               })}

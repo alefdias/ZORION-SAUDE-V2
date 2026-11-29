@@ -1,0 +1,22 @@
+{
+  "productName": "ZORION Enfermagem",
+  "identifier": "com.zorion.enfermagem",
+  "mainBinaryName": "zorion-enfermagem",
+  "build": {
+    "beforeDevCommand": "npm run dev:enfermagem",
+    "beforeBuildCommand": "npm run build:enfermagem",
+    "devUrl": "http://localhost:5181"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ZORION Enfermagem",
+        "width": 1360,
+        "height": 850,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  }
+}

@@ -101,7 +101,7 @@ export default function SateliteInventario() {
         };
       }
     }
-  } catch (e) {
+  } catch {
     // ignore
   }
 
@@ -762,7 +762,7 @@ export default function SateliteInventario() {
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-5">
       {/* Estilos específicos de impressão */}
       <style>{`
         @media print {

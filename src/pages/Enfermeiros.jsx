@@ -10,8 +10,6 @@ export default function Enfermeiros({ _isTab }) {
   const [coren, setCoren] = useState('');
   const [usuario, setUsuario] = useState('');
   const [senha, setSenha] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [fetching, setFetching] = useState(true);
   
   useEffect(() => {
     carregarEnfermeiros();

@@ -29,27 +29,43 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'zorion_rh') THEN
     CREATE ROLE zorion_rh LOGIN PASSWORD 'TROQUE_SENHA_RH';
   END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'zorion_medico') THEN
+    CREATE ROLE zorion_medico LOGIN PASSWORD 'TROQUE_SENHA_MEDICO';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'zorion_recepcao') THEN
+    CREATE ROLE zorion_recepcao LOGIN PASSWORD 'TROQUE_SENHA_RECEPCAO';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'zorion_enfermagem') THEN
+    CREATE ROLE zorion_enfermagem LOGIN PASSWORD 'TROQUE_SENHA_ENFERMAGEM';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'zorion_to') THEN
+    CREATE ROLE zorion_to LOGIN PASSWORD 'TROQUE_SENHA_TO';
+  END IF;
 END $$;
 
 -- Conexão com o banco atual
 DO $$
 BEGIN
   EXECUTE format(
-    'GRANT CONNECT ON DATABASE %I TO zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh',
+    'GRANT CONNECT ON DATABASE %I TO zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to',
     current_database()
   );
 END $$;
 
 -- Acesso ao schema
 GRANT USAGE ON SCHEMA public TO
-  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh;
+  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to;
 
 -- Leitura para todos
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO
-  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh;
+  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to;
 
 GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO
-  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh;
+  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to;
 
 -- Farmácia Central e Satélite: operação do dia a dia
 GRANT INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO
@@ -61,7 +77,7 @@ REVOKE INSERT, UPDATE, DELETE ON "Usuario" FROM
 
 -- Todos podem alterar apenas a própria senha no primeiro acesso
 GRANT UPDATE ("senha", "primeiro_acesso") ON "Usuario" TO
-  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh;
+  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to;
 
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO
   zorion_central, zorion_satelite;
@@ -76,13 +92,83 @@ GRANT INSERT ON "Auditoria" TO zorion_rt;
 GRANT INSERT, UPDATE, DELETE ON "Ala", "Fornecedor", "Categoria", "Emprestimo" TO zorion_rt;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO zorion_rt;
 
+-- Médico: prescreve e escreve prontuário; nunca escreve em estoque
+GRANT INSERT, UPDATE ON "PrescricaoPaciente" TO zorion_medico;
+GRANT INSERT, UPDATE ON "NotificacaoFarmacia" TO zorion_medico;
+GRANT INSERT, UPDATE, DELETE ON
+  "ProntuarioEvolucao", "ProntuarioExame", "ProntuarioAlergia", "ProntuarioDocumento"
+  TO zorion_medico;
+GRANT UPDATE ("diagnostico", "alergias", "observacoes") ON "Paciente" TO zorion_medico;
+GRANT INSERT ON "Auditoria" TO zorion_medico;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO zorion_medico;
+
+-- Médico não movimenta estoque, lotes, entradas, saídas ou usuários
+REVOKE INSERT, UPDATE, DELETE ON
+  "Medicamento", "Lote", "Entrada", "Saida", "Inventario", "InventarioItem",
+  "PedidoSatelite", "TransferenciaPendente", "Usuario"
+  FROM zorion_medico;
+
+-- Recepção: pacientes e visitas; nunca clínica ou estoque
+GRANT INSERT (
+  "id", "nome", "prontuario", "idade", "data_nascimento",
+  "alaId", "ala_id", "alaNome", "leito", "status",
+  "observacoes", "dataAlta", "foto", "created_at"
+) ON "Paciente" TO zorion_recepcao;
+
+GRANT UPDATE (
+  "nome", "prontuario", "idade", "data_nascimento",
+  "alaId", "ala_id", "alaNome", "leito", "status",
+  "observacoes", "dataAlta", "foto"
+) ON "Paciente" TO zorion_recepcao;
+GRANT INSERT, UPDATE, DELETE ON "Visita" TO zorion_recepcao;
+GRANT INSERT ON "Auditoria" TO zorion_recepcao;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO zorion_recepcao;
+
+REVOKE INSERT, UPDATE, DELETE ON
+  "Medicamento", "Lote", "Entrada", "Saida", "Inventario", "InventarioItem",
+  "PrescricaoPaciente", "NotificacaoFarmacia", "Usuario"
+  FROM zorion_recepcao;
+
+-- Enfermagem: tabelas assistenciais; nunca estoque, prescrição ou usuários
+GRANT INSERT, UPDATE, DELETE ON
+  "EnfermagemChecagem",
+  "EnfermagemSinalVital",
+  "EnfermagemBalancoHidrico",
+  "EnfermagemPrescricaoCuidado",
+  "EnfermagemChecagemCuidado",
+  "EnfermagemAnotacao",
+  "EnfermagemPassagemPlantao"
+  TO zorion_enfermagem;
+GRANT INSERT ON "Auditoria" TO zorion_enfermagem;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO zorion_enfermagem;
+
+REVOKE INSERT, UPDATE, DELETE ON
+  "Medicamento", "Lote", "Entrada", "Saida", "Inventario", "InventarioItem",
+  "PrescricaoPaciente", "NotificacaoFarmacia", "Usuario", "Paciente"
+  FROM zorion_enfermagem;
+
+-- Terapia Ocupacional: tabelas próprias; nunca estoque, prescrição ou usuários
+GRANT INSERT, UPDATE, DELETE ON
+  "TOEncaminhamento", "TOAvaliacao", "TOEscala", "TOEscalaResultado",
+  "TOPlanoTerapeutico", "TOMeta", "TOAgendamento", "TOSessao", "TOEvolucao",
+  "TOGrupo", "TOGrupoSessao", "TOPresencaGrupo", "TOVisitaDomiciliar",
+  "TOAdaptacao", "TOPlanoAlta", "TOAnexo"
+  TO zorion_to;
+GRANT INSERT ON "Auditoria" TO zorion_to;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO zorion_to;
+
+REVOKE INSERT, UPDATE, DELETE ON
+  "Medicamento", "Lote", "Entrada", "Saida", "Inventario", "InventarioItem",
+  "PrescricaoPaciente", "NotificacaoFarmacia", "Usuario", "Paciente"
+  FROM zorion_to;
+
 -- Diretoria: SOMENTE leitura
 -- Nenhum GRANT de INSERT/UPDATE/DELETE é dado a zorion_diretoria.
 
 -- Novas tabelas/sequências criadas no futuro
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
   GRANT SELECT ON TABLES TO
-  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh;
+  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to;
 
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
   GRANT INSERT, UPDATE, DELETE ON TABLES TO
@@ -90,7 +176,7 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public
 
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
   GRANT USAGE, SELECT ON SEQUENCES TO
-  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh;
+  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to;
 
 -- Conferência
 SELECT rolname, rolcanlogin

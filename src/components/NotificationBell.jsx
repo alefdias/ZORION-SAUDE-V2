@@ -13,6 +13,12 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 import { useLocation } from "react-router-dom";
+import {
+  classeDoTipo,
+  normalizarNotificacao,
+  notificacaoPendente,
+  STATUS_RESOLVIDA,
+} from "@/utils/notificacaoUtils";
 
 // Web Audio API Sound Generator for clean chime alert
 export function playNotificationChime() {
@@ -148,7 +154,7 @@ export function NotificationBell({ activeSection }) {
     refetchInterval: 1500
   });
 
-  // Notificações em tempo real vindas do Módulo Médico (ZORION-MEDICO)
+  // Notificações em tempo real vindas do módulo médico
   const { data: notificacoesFarmacia = [] } = useQuery({
     queryKey: ['notificacoes_farmacia_bell'],
     queryFn: async () => {
@@ -162,12 +168,19 @@ export function NotificationBell({ activeSection }) {
     refetchInterval: 2000
   });
 
-  const pendingNotificacoesMedico = (notificacoesFarmacia || []).filter(n => n.status === "Pendente");
+  const notificacoesNormalizadas = (notificacoesFarmacia || []).map(
+    normalizarNotificacao
+  );
+  const pendingNotificacoesMedico = notificacoesNormalizadas.filter(
+    notificacaoPendente
+  );
 
   const handleDismissNotificacaoMedico = async (notifId, e) => {
     if (e) e.stopPropagation();
     try {
-      await db.entities.NotificacaoFarmacia.update(notifId, { status: "Atendido" });
+      await db.entities.NotificacaoFarmacia.update(notifId, {
+        status: STATUS_RESOLVIDA,
+      });
     } catch (err) {
       console.error("Erro ao atender notificacao de prescricao:", err);
     }
@@ -197,9 +210,14 @@ export function NotificationBell({ activeSection }) {
   }
 
   const count = pendingPedidos.length + readyPedidos.length + cancelledPedidos.length + pendingNotificacoesMedico.length;
-  const hasUrgent = pendingPedidos.some(p => p.prioridade === "Emergência" || p.prioridade === "Urgente") 
-    || cancelledPedidos.length > 0
-    || pendingNotificacoesMedico.some(n => n.tipo === "ALTERAÇÃO" || n.tipo === "SUSPENSÃO");
+  const hasUrgent =
+    pendingPedidos.some(
+      (p) => p.prioridade === "Emergência" || p.prioridade === "Urgente"
+    ) ||
+    cancelledPedidos.length > 0 ||
+    pendingNotificacoesMedico.some((n) =>
+      ["suspensao", "alteracao"].includes(classeDoTipo(n.tipo))
+    );
 
   const notifSignature = [
     ...pendingPedidos.map(p => `${p.id}:${p.status}:${p.prioridade}`),
@@ -233,10 +251,13 @@ export function NotificationBell({ activeSection }) {
     window.location.hash = "#/SateliteMovimentacoes?tab=pedidos";
   };
 
-  const headerTitle = isCentral 
-    ? "Notificações do Estoque Central" 
-    : isSatelite 
-      ? "Notificações da Farmácia Satélite" 
+  const headerTitle =
+    moduleKey === "medico"
+      ? "Notificações do Médico"
+      : isCentral
+      ? "Notificações do Estoque Central"
+      : isSatelite
+      ? "Notificações da Farmácia Satélite"
       : "Notificações";
 
   return (
@@ -291,13 +312,15 @@ export function NotificationBell({ activeSection }) {
                 </div>
               )}
               {pendingNotificacoesMedico.map(notif => {
-                const isSusp = notif.tipo === "SUSPENSÃO";
-                const isAlt = notif.tipo === "ALTERAÇÃO";
+                const classe = classeDoTipo(notif.tipo);
+                const isSusp = classe === "suspensao";
+                const isAlt = classe === "alteracao";
                 return (
                   <div 
                     key={notif.id}
                     onClick={() => {
-                      window.location.hash = "#/PacientesMedicao";
+                      window.location.hash =
+                        moduleKey === "medico" ? "#/Medico" : "#/PacientesMedicao";
                     }}
                     className={`p-3 transition-colors cursor-pointer group relative ${
                       isSusp 
@@ -309,7 +332,7 @@ export function NotificationBell({ activeSection }) {
                   >
                     <div className="flex justify-between items-start mb-1">
                       <span className="font-mono text-xs font-black text-slate-800 dark:text-slate-200 group-hover:underline flex items-center gap-1">
-                        🩺 {notif.paciente_nome}
+                        🩺 {notif.pacienteNome || "Paciente"}
                       </span>
                       <div className="flex items-center gap-1">
                         <Badge className={`text-[10px] font-bold text-white ${
@@ -327,10 +350,10 @@ export function NotificationBell({ activeSection }) {
                       </div>
                     </div>
                     <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                      {notif.medicamento_nome}
+                      {notif.medicamentoNome || "Prescrição"}
                     </p>
                     <p className="text-[11px] text-slate-500">
-                      Ala: {notif.ala_nome || "-"} {notif.leito ? `• Leito ${notif.leito}` : ""}
+                      Ala: {notif.alaNome || "-"} {notif.leito ? `• Leito ${notif.leito}` : ""}
                     </p>
                     {notif.motivo && (
                       <p className="text-[10px] text-amber-800 dark:text-amber-300 italic mt-0.5">
@@ -339,10 +362,14 @@ export function NotificationBell({ activeSection }) {
                     )}
                     <div className="flex justify-between items-center text-[10px] text-slate-400 mt-1 pt-1 border-t border-slate-100 dark:border-slate-800">
                       <span className="font-medium text-sky-700 dark:text-sky-400">
-                        {notif.medico_nome || "Médico"} ({notif.crm || "CRM"})
+                        {notif.medicoNome || "Médico"} ({notif.crm || "CRM"})
                       </span>
                       <span>
-                        {notif.created_at ? format(new Date(notif.created_at), "HH:mm 'hs'", { locale: ptBR }) : ""}
+                        {notif.createdAt
+                          ? format(new Date(notif.createdAt), "HH:mm 'hs'", {
+                              locale: ptBR,
+                            })
+                          : ""}
                       </span>
                     </div>
                   </div>

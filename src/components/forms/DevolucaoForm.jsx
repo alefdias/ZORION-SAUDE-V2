@@ -146,7 +146,7 @@ export default function DevolucaoForm({ open, onClose, onSave, medicamentos = []
                                     let formattedDate = l.data_validade;
                                     try {
                                         formattedDate = format(parseISO(l.data_validade), 'dd/MM/yyyy', { locale: ptBR });
-                                    } catch (e) {
+                                    } catch {
                                         if (l.data_validade && l.data_validade.includes('-')) {
                                             const parts = l.data_validade.split('-');
                                             if (parts.length === 3) formattedDate = `${parts[2]}/${parts[1]}/${parts[0]}`;

@@ -33,26 +33,6 @@ const GRUPO_LABELS = {
   hormonio: "Hormônio",
 };
 
-const APRESENTACAO_LABELS = {
-  comprimido: "Comprimido",
-  capsula: "Cápsula",
-  gotas: "Gotas",
-  xarope: "Xarope",
-  injetavel: "Injetável",
-  pomada: "Pomada",
-  creme: "Creme",
-  gel: "Gel",
-  spray: "Spray",
-  solucao: "Solução",
-  suspensao: "Suspensão",
-  adesivo: "Adesivo",
-  supositorio: "Supositório",
-  envelope: "Envelope",
-  frasco: "Frasco",
-  ampola: "Ampola",
-  sache: "Sachê",
-};
-
 export function getApresentacaoEConcentracao(med) {
   if (!med) return { apresentacao: "COMPRIMIDO", concentracao: "-" };
 
@@ -220,21 +200,29 @@ export default function Medicamentos() {
   }).sort((a, b) => (a.nome || "").localeCompare(b.nome || ""));
 
   return (
-    <div className="space-y-4 p-4 max-w-[1600px] mx-auto">
-      {/* Header & Main Actions */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-200 pb-4">
+    <div className="space-y-5">
+      {/* Header v2 */}
+      <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Catálogo de Medicamentos</h1>
-          <p className="text-slate-500 text-sm font-medium mt-1">Gerencie medicamentos, concentrações e padronização</p>
+          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/60 border border-sky-200/80 dark:border-sky-800 text-sky-700 dark:text-sky-300 text-[11px] font-bold mb-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
+            Farmácia Central · Catálogo
+          </div>
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100">
+            Catálogo de Medicamentos
+          </h1>
+          <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-0.5">
+            Gerencie medicamentos, concentrações, apresentações e padronização
+          </p>
         </div>
-        <div className="flex items-center gap-2.5 no-print flex-wrap">
-          <Button variant="outline" onClick={() => window.print()} className="gap-2 border-slate-300 hover:bg-slate-100 text-slate-700 shadow-sm transition-all">
+        <div className="flex items-center gap-2 no-print flex-wrap">
+          <Button variant="outline" onClick={() => window.print()} className="gap-2 rounded-xl border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-all h-9 text-xs font-bold">
             <Printer className="w-4 h-4" />
             <span className="hidden sm:inline">Imprimir</span>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="border-slate-300 hover:bg-slate-100 text-slate-700 shadow-sm transition-all gap-2">
+              <Button variant="outline" className="rounded-xl border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-all gap-2 h-9 text-xs font-bold">
                 <Settings2 className="w-4 h-4" />
                 <span className="hidden sm:inline">Colunas</span>
               </Button>
@@ -261,9 +249,9 @@ export default function Medicamentos() {
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button onClick={() => { setEditingMed(null); setFormOpen(true); }} className="bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-500/20 gap-2 transition-all">
+          <Button onClick={() => { setEditingMed(null); setFormOpen(true); }} className="rounded-xl bg-sky-600 hover:bg-sky-700 text-white shadow-xs gap-2 transition-all h-9 text-xs font-bold">
             <Plus className="w-4 h-4" />
-            <span className="hidden sm:inline font-semibold">Novo Medicamento</span>
+            <span className="hidden sm:inline">Novo Medicamento</span>
           </Button>
         </div>
       </div>
@@ -308,17 +296,17 @@ export default function Medicamentos() {
       )}
 
       {/* Integrated Toolbar: Search & Tabs */}
-      <Card className="p-1.5 border-slate-200 shadow-sm bg-white rounded-xl flex flex-col md:flex-row items-center justify-between gap-3">
+      <Card className="p-2 border-slate-200/80 dark:border-slate-800 shadow-2xs bg-white dark:bg-slate-900 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-3">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full md:w-auto">
-          <TabsList className="grid w-full grid-cols-3 md:w-[460px] h-10 bg-slate-100/70 p-1 rounded-lg">
-            <TabsTrigger value="padronizados" className="rounded-md font-semibold text-xs data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-700 transition-all">
+          <TabsList className="grid w-full grid-cols-3 md:w-[460px] h-10 bg-slate-100/80 dark:bg-slate-800 p-1 rounded-xl">
+            <TabsTrigger value="padronizados" className="rounded-lg font-bold text-xs data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:shadow-2xs data-[state=active]:text-sky-700 dark:data-[state=active]:text-sky-400 transition-all">
               Padronizados ({padronizadosCount})
             </TabsTrigger>
-            <TabsTrigger value="nao_padronizados" className="rounded-md font-semibold text-xs data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-700 transition-all">
+            <TabsTrigger value="nao_padronizados" className="rounded-lg font-bold text-xs data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:shadow-2xs data-[state=active]:text-sky-700 dark:data-[state=active]:text-sky-400 transition-all">
               Não Padronizados ({naoPadronizadosCount})
             </TabsTrigger>
-            <TabsTrigger value="adiantamento" className="rounded-md font-semibold text-xs data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-amber-700 transition-all">
-              💳 Adiantamento ({adiantamentoCount})
+            <TabsTrigger value="adiantamento" className="rounded-lg font-bold text-xs data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:shadow-2xs data-[state=active]:text-amber-700 dark:data-[state=active]:text-amber-400 transition-all">
+              Adiantamento ({adiantamentoCount})
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -329,15 +317,15 @@ export default function Medicamentos() {
             placeholder="Buscar medicamento, NF ou princípio..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 bg-slate-50 border-slate-200 hover:border-slate-300 focus:bg-white transition-colors h-10 rounded-lg text-sm"
+            className="pl-9 bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 focus:bg-white dark:focus:bg-slate-900 transition-colors h-10 rounded-xl text-sm"
           />
         </div>
       </Card>
 
       {/* Table */}
-      <Card className="border border-slate-200 shadow-sm relative h-[calc(100vh-230px)] rounded-xl overflow-hidden bg-white">
+      <Card className="border border-slate-200/80 dark:border-slate-800 shadow-2xs relative h-[calc(100vh-260px)] rounded-2xl overflow-hidden bg-white dark:bg-slate-900">
         <Table className="min-w-[1000px] w-full" containerClassName="absolute inset-0 border-0">
-          <TableHeader className="sticky top-0 z-20 bg-slate-100/80 backdrop-blur-md border-b border-slate-200">
+          <TableHeader className="sticky top-0 z-20 bg-slate-50/95 dark:bg-slate-800/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-700">
             <TableRow className="hover:bg-transparent">
               {visibleColumns.codigo && <TableHead className="w-24 text-xs font-bold text-slate-600 uppercase tracking-wider">Código</TableHead>}
               {visibleColumns.medicamento && <TableHead className="text-xs font-bold text-slate-600 uppercase tracking-wider">Medicamento</TableHead>}

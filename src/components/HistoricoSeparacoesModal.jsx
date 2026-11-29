@@ -38,7 +38,7 @@ function safeFormatDate(val, fmt = "dd/MM/yyyy") {
       return format(new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10)), fmt);
     }
     return format(new Date(val), fmt);
-  } catch (e) {
+  } catch {
     return String(val);
   }
 }
@@ -47,7 +47,7 @@ function safeFormatDateTime(val) {
   if (!val) return "-";
   try {
     return format(new Date(val), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });
-  } catch (e) {
+  } catch {
     return safeFormatDate(val);
   }
 }

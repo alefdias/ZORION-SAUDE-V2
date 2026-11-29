@@ -164,57 +164,6 @@ export async function initializeApp() {
                 console.warn("[syncManager] Reconciliação de lotes:", e);
             }
 
-            // Migrate R2 patients once
-            if (!localStorage.getItem("migrated_patients_r2")) {
-                try {
-                    const pacientesR2 = [
-                        { prontuario: "13841", idade: 13, nome: "PAULO HENRIQUE MATHEUS" },
-                        { prontuario: "13088", idade: 14, nome: "OTÁVIO AUGUSTO DE ARAUJO DE CAMARGO" },
-                        { prontuario: "13799", idade: 15, nome: "LUIZ FELIPE CAMPOS DE LIMA" },
-                        { prontuario: "13839", idade: 15, nome: "TALES HENRIQUE GOMES FIGUEIRA" },
-                        { prontuario: "13617", idade: 16, nome: "JOÃO YURI PEREIRA FILHO" },
-                        { prontuario: "12762", idade: 16, nome: "BRUNO EZEQUIEL RIBEIRO" },
-                        { prontuario: "12721", idade: 16, nome: "CARLOS EDUARDO STABILE FERNANDES" },
-                        { prontuario: "13701", idade: 17, nome: "EZEQUIEL DOS SANTOS OLIVEIRA" },
-                        { prontuario: "13106", idade: 17, nome: "MIGUEL HENRIQUE DA SILVA FIGUEREDO" },
-                        { prontuario: "13806", idade: 17, nome: "GUILHERME SOUZA E SILVA" },
-                        { prontuario: "13826", idade: 17, nome: "NICOLAS FELISBERTO FERNANDES" },
-                        { prontuario: "13832", idade: 17, nome: "GUILHERME HENRIQUE PALOMO" },
-                        { prontuario: "13393", idade: 17, nome: "VITOR EDUARDO PAULO DA SILVA" },
-                        { prontuario: "13107", idade: 18, nome: "VITOR GABRIEL CARDOZO DE SALES" }
-                    ];
-
-                    const alasQuery = `SELECT * FROM "Ala" WHERE "nome" LIKE '%R2%'`;
-                    const alas = await invoke("query_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query: alasQuery });
-                    let alaId = null;
-                    let alaNome = "R2";
-                    
-                    if (alas && alas.length > 0) {
-                        alaId = alas[0].id;
-                        alaNome = alas[0].nome;
-                    }
-
-                    for (const p of pacientesR2) {
-                        const checkQuery = `SELECT * FROM "Paciente" WHERE "prontuario" = '${p.prontuario}'`;
-                        const existing = await invoke("query_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query: checkQuery });
-                        if (!existing || existing.length === 0) {
-                            const id = crypto.randomUUID();
-                            const insertQuery = `
-                                INSERT INTO "Paciente" 
-                                ("id", "nome", "prontuario", "idade", "alaId", "alaNome", "status", "created_at") 
-                                VALUES 
-                                ('${id}', '${p.nome}', '${p.prontuario}', '${p.idade}', ${alaId ? `'${alaId}'` : 'NULL'}, '${alaNome}', 'Ativo', CURRENT_TIMESTAMP)
-                            `;
-                            await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query: insertQuery });
-                        }
-                    }
-                    localStorage.setItem("migrated_patients_r2", "true");
-                    console.log("Pacientes da Ala R2 migrados com sucesso.");
-                } catch (err) {
-                    console.error("Erro ao migrar pacientes R2", err);
-                }
-            }
-            
             // Start PostgreSQL listen/notify loop
             try {
                 await invoke("start_db_listener", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password });

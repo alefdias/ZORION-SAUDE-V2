@@ -147,7 +147,7 @@ export default function Saidas({ isTab = false }) {
           responsavel = u.full_name || u.nome || u.login || "Farmacêutico";
           responsavelCrf = u.crf || "";
         }
-      } catch (e) {}
+      } catch {}
 
       const pacNomeLimpo = (commonData.paciente_nome || "").trim();
       const alaNomeLimpa = (commonData.ala_nome || "").trim();
@@ -257,7 +257,7 @@ export default function Saidas({ isTab = false }) {
           const u = JSON.parse(rawU);
           responsavel = u.full_name || u.nome || u.login || "Farmacêutico";
         }
-      } catch (e) {}
+      } catch {}
 
       await cancelarEstornarSaidaIndividual({ saida, usuarioNome: responsavel });
     },
@@ -412,7 +412,7 @@ export default function Saidas({ isTab = false }) {
       pdf.save(`relatorio-saidas-${format(new Date(), "dd-MM-yyyy")}.pdf`);
       toast.dismiss();
       toast.success("PDF exportado com sucesso!");
-    } catch (error) {
+    } catch {
       toast.dismiss();
       toast.error("Erro ao gerar PDF");
     }

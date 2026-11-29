@@ -14,6 +14,11 @@ let tablesEnsured = false;
 
 export async function ensureProntuarioTables() {
   if (tablesEnsured) return;
+  // As tabelas já fazem parte do schema. Apenas o superusuário executa DDL.
+  if ((localStorage.getItem("pg_user") || "postgres") !== "postgres") {
+    tablesEnsured = true;
+    return;
+  }
   try {
     const { ip, dbName, user, password } = getPgConfig();
     const query = `

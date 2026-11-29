@@ -242,6 +242,35 @@ CREATE TABLE IF NOT EXISTS "CarrinhoMovimentacao" (
     "deleted_at" TEXT
 );
 
+ALTER TABLE "CarrinhoPadronizacao" ADD COLUMN IF NOT EXISTS "medicamento_nome" TEXT;
+ALTER TABLE "CarrinhoPadronizacao" ADD COLUMN IF NOT EXISTS "qtd_padrao" INTEGER DEFAULT 1;
+ALTER TABLE "CarrinhoPadronizacao" ADD COLUMN IF NOT EXISTS "is_mav" BOOLEAN DEFAULT false;
+ALTER TABLE "CarrinhoPadronizacao" ADD COLUMN IF NOT EXISTS "grupo_terapeutico" TEXT;
+
+ALTER TABLE "CarrinhoEstoqueCentral" ADD COLUMN IF NOT EXISTS "carrinho_id" TEXT;
+ALTER TABLE "CarrinhoEstoqueCentral" ADD COLUMN IF NOT EXISTS "medicamento_nome" TEXT;
+ALTER TABLE "CarrinhoEstoqueCentral" ADD COLUMN IF NOT EXISTS "numero_lote" TEXT;
+ALTER TABLE "CarrinhoEstoqueCentral" ADD COLUMN IF NOT EXISTS "data_validade" TEXT;
+ALTER TABLE "CarrinhoEstoqueCentral" ADD COLUMN IF NOT EXISTS "lote" TEXT;
+ALTER TABLE "CarrinhoEstoqueCentral" ADD COLUMN IF NOT EXISTS "validade" TEXT;
+ALTER TABLE "CarrinhoEstoqueCentral" ADD COLUMN IF NOT EXISTS "is_mav" BOOLEAN DEFAULT false;
+
+ALTER TABLE "CarrinhoEstoqueFisico" ADD COLUMN IF NOT EXISTS "carrinho_id" TEXT;
+ALTER TABLE "CarrinhoEstoqueFisico" ADD COLUMN IF NOT EXISTS "medicamento_nome" TEXT;
+ALTER TABLE "CarrinhoEstoqueFisico" ADD COLUMN IF NOT EXISTS "numero_lote" TEXT;
+ALTER TABLE "CarrinhoEstoqueFisico" ADD COLUMN IF NOT EXISTS "data_validade" TEXT;
+ALTER TABLE "CarrinhoEstoqueFisico" ADD COLUMN IF NOT EXISTS "lote" TEXT;
+ALTER TABLE "CarrinhoEstoqueFisico" ADD COLUMN IF NOT EXISTS "validade" TEXT;
+ALTER TABLE "CarrinhoEstoqueFisico" ADD COLUMN IF NOT EXISTS "is_mav" BOOLEAN DEFAULT false;
+
+ALTER TABLE "CarrinhoMovimentacao" ADD COLUMN IF NOT EXISTS "tipo" TEXT;
+ALTER TABLE "CarrinhoMovimentacao" ADD COLUMN IF NOT EXISTS "medicamento_nome" TEXT;
+ALTER TABLE "CarrinhoMovimentacao" ADD COLUMN IF NOT EXISTS "numero_lote" TEXT;
+ALTER TABLE "CarrinhoMovimentacao" ADD COLUMN IF NOT EXISTS "carrinho_id" TEXT;
+ALTER TABLE "CarrinhoMovimentacao" ADD COLUMN IF NOT EXISTS "responsavel" TEXT;
+ALTER TABLE "CarrinhoMovimentacao" ADD COLUMN IF NOT EXISTS "observacao" TEXT;
+ALTER TABLE "CarrinhoMovimentacao" ADD COLUMN IF NOT EXISTS "lote" TEXT;
+
 -- 12. GAVETA DO PACIENTE (FRACIONAMENTO)
 CREATE TABLE IF NOT EXISTS "GavetaPaciente" (
     "id" TEXT PRIMARY KEY,
@@ -252,6 +281,16 @@ CREATE TABLE IF NOT EXISTS "GavetaPaciente" (
     "created_at" TEXT,
     "deleted_at" TEXT
 );
+
+ALTER TABLE "GavetaPaciente" ADD COLUMN IF NOT EXISTS "paciente_nome" TEXT;
+ALTER TABLE "GavetaPaciente" ADD COLUMN IF NOT EXISTS "medicamento_nome" TEXT;
+ALTER TABLE "GavetaPaciente" ADD COLUMN IF NOT EXISTS "ala_id" TEXT;
+ALTER TABLE "GavetaPaciente" ADD COLUMN IF NOT EXISTS "ala_nome" TEXT;
+ALTER TABLE "GavetaPaciente" ADD COLUMN IF NOT EXISTS "leito" TEXT;
+ALTER TABLE "GavetaPaciente" ADD COLUMN IF NOT EXISTS "numero_lote" TEXT;
+ALTER TABLE "GavetaPaciente" ADD COLUMN IF NOT EXISTS "lote" TEXT;
+ALTER TABLE "GavetaPaciente" ADD COLUMN IF NOT EXISTS "data_validade" TEXT;
+ALTER TABLE "GavetaPaciente" ADD COLUMN IF NOT EXISTS "is_mav" BOOLEAN DEFAULT false;
 
 -- 13. PACIENTE
 CREATE TABLE IF NOT EXISTS "Paciente" (
@@ -520,11 +559,24 @@ CREATE TABLE IF NOT EXISTS "Usuario" (
 
 ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "coren" TEXT;
 ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "crf" TEXT;
+ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "crefito" TEXT;
 ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "crm" TEXT;
 ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "cargo" TEXT;
 ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "modulos" TEXT;
 ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "especialidade" TEXT;
 ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "primeiro_acesso" BOOLEAN DEFAULT true;
+ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "conselho_valido" BOOLEAN DEFAULT false;
+ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "matricula" TEXT;
+ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "matricula_empresa" TEXT;
+ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "equipe" TEXT;
+ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "tipo_vinculo" TEXT DEFAULT 'CLT';
+ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "data_admissao" TEXT;
+ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "data_desligamento" TEXT;
+ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "status_funcionario" TEXT DEFAULT 'Ativo';
+ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "carga_horaria" TEXT;
+ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "gestor_id" TEXT;
+ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "coordenador_id" TEXT;
+ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "observacoes_rh" TEXT;
 ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "status_online" TEXT DEFAULT 'offline';
 ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "ultimo_acesso" TEXT;
 ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "modulo_ativo" TEXT;

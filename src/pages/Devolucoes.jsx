@@ -85,11 +85,6 @@ export default function Devolucoes({ isTab = false }) {
     queryFn: () => db.entities.Ala.list(),
   });
 
-  const { data: pacientes = [] } = useQuery({
-    queryKey: ['pacientes'],
-    queryFn: () => db.entities.Paciente.list(),
-  });
-
   const medicamentosMap = useMemo(() => {
     const map = {};
     medicamentos.forEach(m => { map[m.id] = m; });
@@ -413,7 +408,7 @@ export default function Devolucoes({ isTab = false }) {
       pdf.save(`relatorio-devolucoes-${format(new Date(), "dd-MM-yyyy")}.pdf`);
       toast.dismiss();
       toast.success("PDF exportado com sucesso!");
-    } catch (error) {
+    } catch {
       toast.dismiss();
       toast.error("Erro ao gerar PDF");
     }

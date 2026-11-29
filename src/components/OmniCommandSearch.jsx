@@ -25,7 +25,6 @@ import { db } from "@/api/db";
 export function OmniCommandSearch({ open, onOpenChange }) {
   const navigate = useNavigate();
   const [medicamentos, setMedicamentos] = useState([]);
-  const [loadingMeds, setLoadingMeds] = useState(false);
 
   // Escuta atalho Ctrl+K / Cmd+K globalmente
   useEffect(() => {
@@ -43,7 +42,6 @@ export function OmniCommandSearch({ open, onOpenChange }) {
   // Carrega medicamentos quando o modal é aberto
   useEffect(() => {
     if (open && medicamentos.length === 0) {
-      setLoadingMeds(true);
       db.entities.Medicamento.list()
         .then((data) => {
           if (Array.isArray(data)) {
@@ -51,7 +49,6 @@ export function OmniCommandSearch({ open, onOpenChange }) {
           }
         })
         .catch((err) => console.warn("Erro ao buscar medicamentos no OmniSearch:", err))
-        .finally(() => setLoadingMeds(false));
     }
   }, [open, medicamentos.length]);
 

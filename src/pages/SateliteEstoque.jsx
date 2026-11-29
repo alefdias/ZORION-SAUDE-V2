@@ -117,25 +117,6 @@ export default function SateliteEstoque() {
     setTimeout(() => setCopiedCode(null), 2000);
   };
 
-  // Normalização fonética e de caracteres para matching infalível de nomes de medicamentos
-  const normalize = (str) =>
-    (str || "")
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]/g, " ")
-      .trim();
-
-  const namesMatch = (nameA, nameB) => {
-    const a = normalize(nameA);
-    const b = normalize(nameB);
-    if (!a || !b) return false;
-    if (a === b) return true;
-    const cleanA = a.replace(/\b(comprimido|cp|frasco|ampola|gotas)\b/g, "").replace(/\s+/g, " ").trim();
-    const cleanB = b.replace(/\b(comprimido|cp|frasco|ampola|gotas)\b/g, "").replace(/\s+/g, " ").trim();
-    return cleanA === cleanB;
-  };
-
   // Filtrar e agrupar medicamentos calculando EXCLUSIVAMENTE os lotes com saldo na Satélite
   const estoqueSatelite = useMemo(() => {
     return medicamentos
@@ -725,10 +706,10 @@ export default function SateliteEstoque() {
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto pb-16">
+    <div className="space-y-5 pb-10">
       
-      {/* Top Banner & Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+      {/* Top Banner & Header v2 */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/60">

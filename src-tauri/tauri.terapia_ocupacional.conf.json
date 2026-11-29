@@ -1,0 +1,22 @@
+{
+  "productName": "ZORION Terapia Ocupacional",
+  "identifier": "com.zorion.to",
+  "mainBinaryName": "zorion-to",
+  "build": {
+    "beforeDevCommand": "npm run dev:to",
+    "beforeBuildCommand": "npm run build:to",
+    "devUrl": "http://localhost:5182"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ZORION Terapia Ocupacional",
+        "width": 1360,
+        "height": 850,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  }
+}

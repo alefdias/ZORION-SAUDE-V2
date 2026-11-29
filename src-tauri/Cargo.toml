@@ -1,11 +1,12 @@
 [package]
 name = "zorion-saude"
-version = "3.2.61"
-description = "A Tauri App"
-authors = ["you"]
-license = ""
+version = "3.4.0"
+description = "ZORION Saúde — sistema de gestão hospitalar"
+authors = ["Alef de Araujo Dias"]
+license = "LicenseRef-Proprietary"
 repository = ""
 edition = "2021"
+publish = false
 rust-version = "1.77.2"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html

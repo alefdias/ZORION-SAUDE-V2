@@ -127,7 +127,7 @@ export default function RetirarEstoquePerdaModal({
           responsavel = u.full_name || u.nome || u.login || "Farmacêutico";
           responsavelCrf = u.crf || "";
         }
-      } catch (e) {}
+      } catch {}
 
       const nowStr = new Date().toISOString();
       const todayDateStr = format(new Date(), "yyyy-MM-dd");

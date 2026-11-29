@@ -479,10 +479,6 @@ const handleSendMessage = async (e) => {
     );
   }, [staffList, searchStaff, staffModuleFilter]);
 
-  const onlineCount = useMemo(() => {
-    return staffList.filter(s => s.status_online === "online" || s.status_online === "ocupado").length;
-  }, [staffList]);
-
   // Formatação de hora
   const formatHora = (isoStr) => {
     try {

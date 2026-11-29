@@ -311,7 +311,7 @@ export function TrocaLoteValidadeModal({
       const responsavelNome = activeUser.nome || activeUser.full_name || activeUser.login || "Farmacêutico";
       const responsavelCrf = activeUser.crf || activeUser.coren || "";
 
-      const { ip, dbName, user, password } = getPgConfig();
+      const { ip, dbName, password } = getPgConfig();
       const nowStr = new Date().toISOString();
       const todayDateStr = nowStr.slice(0, 10);
 

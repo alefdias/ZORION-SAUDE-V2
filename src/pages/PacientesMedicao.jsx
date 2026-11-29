@@ -12,7 +12,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ComboboxMedicamento } from "@/components/ui/combobox-medicamento";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { format, addDays } from "date-fns";
@@ -41,22 +40,21 @@ import {
   ArrowRight, 
   CalendarCheck, 
   Calendar,
-  Clock,
+  CalendarDays,
   X, 
   RotateCcw,
   Sparkles, 
-  History,
-  Droplet,
   Check,
   ChevronDown,
   Filter,
   Lock
 } from "lucide-react";
 import { PhotoCaptureField } from "@/components/ui/PhotoCaptureField";
-import { isLiquido, extrairVolumeMl, converterGotasParaMl, calcularDuracaoFrascoDias } from "@/utils/liquidUtils";
 import { ProntuarioPacienteModal } from "@/components/ProntuarioPacienteModal";
 import { AjusteDiasEntregaModal } from "@/components/AjusteDiasEntregaModal";
 import { SeparacaoLoteModal } from "@/components/SeparacaoLoteModal";
+import { CicloEntregaModal } from "@/components/CicloEntregaModal";
+import { registrarCiclosDispensados } from "@/api/medicoService";
 import CancelarBaixaModal from "@/components/CancelarBaixaModal";
 import { TrocaLoteValidadeModal } from "@/components/vencimentos/TrocaLoteValidadeModal";
 import { cancelarEstornarBaixaGrupo } from "@/utils/baixaEstoqueService";
@@ -113,27 +111,17 @@ export default function PacientesMedicao() {
     refetchInterval: 2000,
   });
 
-  const { data: prescricoes = [], isLoading: loadingPrescricoes } = useQuery({
+  const { data: prescricoes = [] } = useQuery({
     queryKey: ['prescricoes_paciente'],
     queryFn: () => db.entities.PrescricaoPaciente.list(),
     refetchInterval: 5000,
   });
 
-  const { data: todasVisitas = [] } = useQuery({
-    queryKey: ['todas_visitas'],
-    queryFn: () => db.entities.Visita.list(),
-    refetchInterval: 2000,
-  });
-
-  const { data: medicamentos = [], isLoading: loadingMeds } = useQuery({
+  const { data: medicamentos = [] } = useQuery({
     queryKey: ['medicamentos'],
     queryFn: () => db.entities.Medicamento.list(),
     refetchInterval: 3000,
   });
-
-  const medicamentosComEstoque = useMemo(() => {
-    return medicamentos || [];
-  }, [medicamentos]);
 
   const { data: lotes = [] } = useQuery({
     queryKey: ['lotes'],
@@ -157,11 +145,10 @@ export default function PacientesMedicao() {
   });
 
   const [activeCategory, setActiveCategory] = useState("todos"); // "todos", "com_prescricao", "sem_prescricao", "altas"
-  const [periodoDias, setPeriodoDias] = useState(1);
+  const [periodoDias] = useState(1);
   const [searchPatient, setSearchPatient] = useState("");
   const [filterAlas, setFilterAlas] = useState(["all"]);
   const filterAla = filterAlas.length === 1 ? filterAlas[0] : (filterAlas.includes("all") ? "all" : filterAlas[0]);
-  const setFilterAla = (val) => setFilterAlas(val === "all" ? ["all"] : [val]);
 
   const toggleAlaFilter = (alaId) => {
     const aIdStr = String(alaId);
@@ -183,11 +170,9 @@ export default function PacientesMedicao() {
       }
     }
   };
-  const [searchPrescription, setSearchPrescription] = useState("");
 
   // Modais State
   const [viewPatientDetails, setViewPatientDetails] = useState(null);
-  const [patientTab, setPatientTab] = useState("medicacoes");
   const [patientModalOpen, setPatientModalOpen] = useState(false);
   const [editingPatient, setEditingPatient] = useState(null);
   const [patientFormData, setPatientFormData] = useState({
@@ -202,32 +187,6 @@ export default function PacientesMedicao() {
     observacoes: ""
   });
 
-  const [prescModalOpen, setPrescModalOpen] = useState(false);
-  const [editingPresc, setEditingPresc] = useState(null);
-  const [prescFormData, setPrescFormData] = useState({
-    pacienteId: "",
-    medicamentoId: "",
-    dose08: "0",
-    dose14: "0",
-    dose22: "0",
-    dose06: "0",
-    isMetade08: false,
-    isMetade14: false,
-    isMetade22: false,
-    isMetade06: false,
-    esquemaPosologico: "0-0-0-0",
-    diasSemana: [0, 1, 2, 3, 4, 5, 6],
-    tipoFrequencia: "diaria",
-    intervaloDias: "10",
-    horarios: "[]",
-    observacoes: "",
-    dataInicio: getLocalDateString(),
-    dataFim: "",
-    diasTratamento: "",
-    status: "Ativa",
-    alaNome: "",
-    leito: ""
-  });
 
   const [baixaModalOpen, setBaixaModalOpen] = useState(false);
   const [cancelarBaixaModalOpen, setCancelarBaixaModalOpen] = useState(false);
@@ -239,6 +198,26 @@ export default function PacientesMedicao() {
   const [customQtdsBaixa, setCustomQtdsBaixa] = useState({});
   const [ajusteCicloModalOpen, setAjusteCicloModalOpen] = useState(false);
   const [ajusteCicloPatient, setAjusteCicloPatient] = useState(null);
+  const [cicloModalOpen, setCicloModalOpen] = useState(false);
+  const [cicloPatient, setCicloPatient] = useState(null);
+  const [pendingCiclo, setPendingCiclo] = useState(null);
+  const [separacaoInitialDias, setSeparacaoInitialDias] = useState(8);
+  const [separacaoInitialDataInicio, setSeparacaoInitialDataInicio] = useState(null);
+
+  const abrirProgramarCiclo = (paciente) => {
+    setCicloPatient(paciente);
+    setCicloModalOpen(true);
+  };
+
+  const confirmarCiclo = (config) => {
+    const paciente = config.paciente || cicloPatient;
+    setPendingCiclo(config);
+    setSelectedPatientIds(paciente?.id ? [paciente.id] : []);
+    setSeparacaoInitialDias(config.dias);
+    setSeparacaoInitialDataInicio(config.dataInicio);
+    setCicloModalOpen(false);
+    setSeparacaoModalOpen(true);
+  };
 
   // ── SEGURANÇA / CONTROLE DE ACESSO (SENHA DO USUÁRIO LOGADO) ──────────────
   const [senhaBaixaModalOpen, setSenhaBaixaModalOpen] = useState(false);
@@ -284,7 +263,7 @@ export default function PacientesMedicao() {
         baixaPendingAction();
         setBaixaPendingAction(null);
       }
-    } catch (e) {
+    } catch {
       setValidandoSenhaBaixa(false);
       setSenhaBaixaError("Erro ao validar credenciais.");
     }
@@ -375,7 +354,6 @@ export default function PacientesMedicao() {
   const [deleteLogModalOpen, setDeleteLogModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null); // { type: 'paciente' | 'prescricao', id: string, name: string }
   const [deleteReason, setDeleteReason] = useState("");
-  const [searchAltaPatient, setSearchAltaPatient] = useState("");
 
   // Estados de Devolução
   const [devolucaoModalOpen, setDevolucaoModalOpen] = useState(false);
@@ -491,23 +469,6 @@ export default function PacientesMedicao() {
     };
   }, [prescricoes, queryClient]);
 
-  const getSaidasDoPaciente = (pacienteNome, pacienteId) => {
-    if (!pacienteNome && !pacienteId) return [];
-    const normNome = pacienteNome ? pacienteNome.trim().toLowerCase() : "";
-    return saidas.filter(s => {
-      const sNome = (s.paciente_nome || "").trim().toLowerCase();
-      const matchNome = Boolean(normNome && sNome && (sNome === normNome || sNome.includes(normNome) || normNome.includes(sNome)));
-      const matchId = Boolean(pacienteId && (s.paciente_id === pacienteId || s.pacienteId === pacienteId));
-      return matchNome || matchId;
-    }).sort((a, b) => new Date(b.created_at || b.data_saida || 0) - new Date(a.created_at || a.data_saida || 0));
-  };
-
-  const getSaidasAvulsasDoPaciente = (pacienteNome, pacienteId) => {
-    return getSaidasDoPaciente(pacienteNome, pacienteId).filter(s => 
-      (!s.motivo || !s.motivo.startsWith("Baixa de medicação fixa"))
-    );
-  };
-
   // Patient Mutations
   const savePatientMutation = useMutation({
     mutationFn: async (data) => {
@@ -558,203 +519,6 @@ export default function PacientesMedicao() {
     onError: (err) => toast.error("Erro ao salvar paciente: " + (err?.message || (typeof err === "string" ? err : "Erro desconhecido")))
   });
 
-  const deletePatientMutation = useMutation({
-    mutationFn: (id) => db.entities.Paciente.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['pacientes'] });
-      toast.success("Paciente excluído com sucesso!");
-    }
-  });
-
-  // Prescription Mutations
-  const savePrescMutation = useMutation({
-    mutationFn: async (data) => {
-      const rawTarget = data.pacienteId || (editingPresc ? (editingPresc.pacienteId || editingPresc.paciente_id || editingPresc.pacienteid) : "") || (viewPatientDetails ? viewPatientDetails.id : "");
-      const pacienteId = (typeof rawTarget === "object" && rawTarget !== null)
-        ? String(rawTarget.id || "")
-        : String(rawTarget || "");
-
-      const patient = pacientes.find(p => String(p.id) === String(pacienteId)) || 
-                      (viewPatientDetails && String(viewPatientDetails.id) === String(pacienteId) ? viewPatientDetails : null);
-      const med = medicamentos.find(m => String(m.id) === String(data.medicamentoId));
-
-      if (!med) {
-        throw new Error("Apenas medicamentos já cadastrados no sistema podem ser selecionados para a prescrição.");
-      }
-
-      const d08 = parseFloat(data.dose08) || 0;
-      const d14 = parseFloat(data.dose14) || 0;
-      const d22 = parseFloat(data.dose22) || 0;
-      const d06 = parseFloat(data.dose06) || 0;
-
-      // O sistema não trabalha com dose fracionada: bloqueia 0,5 / 1,5 etc.
-      if ([d08, d14, d22, d06].some((v) => !Number.isInteger(v))) {
-        throw new Error(
-          "Dose fracionada não é permitida. Informe números inteiros (ex.: 1, 2, 3)."
-        );
-      }
-
-      const totalDiario = d08 + d14 + d22 + d06;
-      const esquema = `${d08}-${d14}-${d22}-${d06}`;
-
-      const isLiq = isLiquido(med);
-      const unDose = isLiq ? (data.unidadeDose || "ml") : "comp";
-      const volMl = isLiq ? (Number(data.volumeFrascoMl) || extrairVolumeMl(med) || 100) : null;
-      let consumoDiarioMl = totalDiario;
-      if (isLiq && unDose === "gotas") {
-        consumoDiarioMl = converterGotasParaMl(totalDiario);
-      }
-      const duracaoDias = isLiq ? (calcularDuracaoFrascoDias(volMl, consumoDiarioMl) || 10) : null;
-
-      const resolvedPacienteId = pacienteId || (patient ? String(patient.id) : "");
-
-      const payload = {
-        pacienteId: resolvedPacienteId,
-        pacienteNome: patient ? patient.nome : (data.pacienteNome || "Paciente não informado"),
-        prontuario: patient ? (patient.prontuario || "") : (data.prontuario || ""),
-        alaNome: patient ? (patient.alaNome || "") : (data.alaNome || ""),
-        leito: patient ? (patient.leito || "") : (data.leito || ""),
-        medicamentoId: data.medicamentoId,
-        medicamentoNome: med ? med.nome : (data.medicamentoNome || "Medicamento não informado"),
-        medicamentoCodigo: med ? (med.codigo || "") : (data.medicamentoCodigo || ""),
-        apresentacao: med ? (med.apresentacao || "") : (data.apresentacao || ""),
-        concentracao: med ? (med.concentracao || (med.unidade_medida && !["un", "unidade", "unid", "-", ""].includes(med.unidade_medida.toLowerCase()) ? med.unidade_medida : "") || "") : (data.concentracao || ""),
-        dose08: String(data.dose08 ?? "0"),
-        dose14: String(data.dose14 ?? "0"),
-        dose22: String(data.dose22 ?? "0"),
-        dose06: String(data.dose06 ?? "0"),
-        isMetade08: Boolean(data.isMetade08),
-        isMetade14: Boolean(data.isMetade14),
-        isMetade22: Boolean(data.isMetade22),
-        isMetade06: Boolean(data.isMetade06),
-        esquemaPosologico: esquema,
-        totalDiario: totalDiario,
-        is_liquido: isLiq,
-        unidade_dose: unDose,
-        volume_frasco_ml: volMl,
-        duracao_frasco_dias: duracaoDias,
-        data_ultimo_frasco: editingPresc ? editingPresc.data_ultimo_frasco : null,
-        data_proximo_frasco: editingPresc ? editingPresc.data_proximo_frasco : null,
-        horarios: JSON.stringify([
-          { hora: "08:00", turno: "Manhã", dose: d08 },
-          { hora: "14:00", turno: "Tarde", dose: d14 },
-          { hora: "22:00", turno: "Noite", dose: d22 },
-          { hora: "06:00", turno: "Madrugada/Manhã", dose: d06 },
-        ]),
-        dataInicio: data.dataInicio || format(new Date(), "yyyy-MM-dd"),
-        dataFim: data.dataFim || null,
-        horarioInicio: data.horarioInicio || "08:00",
-        status: data.status || "Ativa",
-        diasSemana: JSON.stringify(data.diasSemana || [0, 1, 2, 3, 4, 5, 6]),
-        tipoFrequencia: data.tipoFrequencia || "diaria",
-        intervaloDias: Math.max(1, parseInt(data.intervaloDias, 10) || 1),
-        observacoes: data.observacoes || ""
-      };
-
-      let result;
-      if (editingPresc && data.gerarHistorico) {
-        const today = format(new Date(), "yyyy-MM-dd");
-        const motivo = data.motivoAlteracao
-          ? `${data.motivoAlteracao} (Esquema anterior: ${editingPresc.esquemaPosologico})`
-          : `Alterado em ${format(new Date(), "dd/MM/yyyy")}: esquema ${editingPresc.esquemaPosologico} alterado para ${esquema}`;
-
-        // 1. Arquiva a prescrição antiga como Suspensa no histórico com dataFim = hoje
-        await db.entities.PrescricaoPaciente.update(editingPresc.id, {
-          status: "Suspensa",
-          dataFim: today,
-          data_suspensao: new Date().toISOString(),
-          observacoes: editingPresc.observacoes
-            ? `${editingPresc.observacoes} | ${motivo}`
-            : motivo
-        });
-
-        // 2. Cria a nova prescrição com o novo esquema ativado
-        const newPayload = {
-          ...payload,
-          dataInicio: data.dataInicio || today,
-          dataFim: data.dataFim || null,
-          status: "Ativa",
-          observacoes: data.observacoes || (data.motivoAlteracao ? `Ajustado de ${editingPresc.esquemaPosologico} para ${esquema}: ${data.motivoAlteracao}` : "")
-        };
-        result = await db.entities.PrescricaoPaciente.create(newPayload);
-
-        await db.logAction(
-          "ALTERACAO_PRESCRICAO",
-          "PrescricaoPaciente",
-          result?.id || editingPresc.id,
-          `Prescrição alterada para paciente '${patient?.nome || pacienteId}': esquema anterior '${editingPresc.esquemaPosologico}' arquivado no histórico e novo esquema '${esquema}' ativado.`
-        );
-      } else if (editingPresc) {
-        result = await db.entities.PrescricaoPaciente.update(editingPresc.id, payload);
-        await db.logAction(
-          "ALTERACAO_PRESCRICAO",
-          "PrescricaoPaciente",
-          editingPresc.id,
-          `Alteração na prescrição do paciente (ID: ${pacienteId || editingPresc.pacienteId}): Medicamento '${editingPresc.medicamentoNome || payload.medicamentoNome}', status: ${payload.status}`
-        );
-      } else {
-        result = await db.entities.PrescricaoPaciente.create(payload);
-        await db.logAction(
-          "CRIACAO_PRESCRICAO",
-          "PrescricaoPaciente",
-          result?.id || pacienteId,
-          `Nova prescrição adicionada para paciente ID: ${pacienteId}: Medicamento ID: ${payload.medicamentoId}, via: ${med?.via_administracao || data.viaAdministracao || '-'}`
-        );
-      }
-      return result;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['prescricoes_paciente'] });
-      setPrescModalOpen(false);
-      setEditingPresc(null);
-      toast.success(editingPresc ? "Prescrição alterada e histórico do esquema anterior gerado com sucesso!" : "Prescrição fixa salva com sucesso!");
-    },
-    onError: (err) => toast.error("Erro ao salvar prescrição: " + (err?.message || (typeof err === "string" ? err : "Erro desconhecido")))
-  });
-
-  const togglePrescStatusMutation = useMutation({
-    mutationFn: async ({ id, status }) => {
-      const newStatus = status === "Ativa" ? "Suspensa" : "Ativa";
-      const todayStr = getLocalDateString();
-      const updateData = { status: newStatus };
-      if (newStatus === "Suspensa") {
-        updateData.data_suspensao = new Date().toISOString();
-        updateData.dataFim = todayStr;
-      } else {
-        updateData.data_suspensao = null;
-      }
-      const res = await db.entities.PrescricaoPaciente.update(id, updateData);
-      await db.logAction(
-        newStatus === "Suspensa" ? "SUSPENSAO_PRESCRICAO" : "REATIVACAO_PRESCRICAO",
-        "PrescricaoPaciente",
-        id,
-        `Status da prescrição alterado de '${status}' para '${newStatus}'`
-      );
-      return res;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['prescricoes_paciente'] });
-      toast.success("Status da prescrição alterado!");
-    }
-  });
-
-  const deletePrescMutation = useMutation({
-    mutationFn: async (id) => {
-      const res = await db.entities.PrescricaoPaciente.delete(id);
-      await db.logAction(
-        "EXCLUSAO_PRESCRICAO",
-        "PrescricaoPaciente",
-        id,
-        `Prescrição excluída permanentemente pelo usuário`
-      );
-      return res;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['prescricoes_paciente'] });
-      toast.success("Prescrição removida!");
-    }
-  });
-
   // Baixa no estoque
   // Baixa no estoque consolidado por previsão de dias (em lote atômico)
   const efetuarBaixaMutation = useMutation({
@@ -783,7 +547,7 @@ export default function PacientesMedicao() {
           responsavel = u.full_name || u.nome || u.login || "Farmacêutico";
           responsavelCrf = u.crf || "";
         }
-      } catch (e) {}
+      } catch {}
 
       const sqlStatements = [];
 
@@ -958,7 +722,7 @@ export default function PacientesMedicao() {
           responsavel = u.full_name || u.nome || u.login || "Farmacêutico";
           responsavelCrf = u.crf || "";
         }
-      } catch (e) {}
+      } catch {}
 
       const sqlStatements = [];
 
@@ -1655,124 +1419,9 @@ export default function PacientesMedicao() {
     }
   };
 
-  // Handlers Modal Prescrição
-  const handleOpenNewPresc = (pacienteIdTarget = "") => {
-    const rawTarget = pacienteIdTarget || (viewPatientDetails ? viewPatientDetails.id : "");
-    const targetId = (typeof rawTarget === "object" && rawTarget !== null)
-      ? String(rawTarget.id || "")
-      : String(rawTarget || "");
-
-    setEditingPresc(null);
-    setPrescFormData({
-      pacienteId: targetId,
-      isPatientLocked: Boolean(targetId),
-      medicamentoId: "",
-      isLiquido: false,
-      unidadeDose: "comp",
-      volumeFrascoMl: "",
-      duracaoFrascoDias: "",
-      dose08: "0",
-      dose14: "0",
-      dose22: "0",
-      dose06: "0",
-      isMetade08: false,
-      isMetade14: false,
-      isMetade22: false,
-      isMetade06: false,
-      esquemaPosologico: "0-0-0-0",
-      horarioInicio: "08:00",
-      dataInicio: format(new Date(), "yyyy-MM-dd"),
-      dataFim: "",
-      diasTratamento: "",
-      status: "Ativa",
-      observacoes: "",
-      motivoAlteracao: "",
-      gerarHistorico: false,
-      diasSemana: [0, 1, 2, 3, 4, 5, 6],
-      tipoFrequencia: "diaria",
-      intervaloDias: "10"
-    });
-    setPrescModalOpen(true);
-  };
-
-  const handleOpenEditPresc = (p) => {
-    setEditingPresc(p);
-    const d08 = getDoseForHora(p.horarios, "08:00");
-    const d14 = getDoseForHora(p.horarios, "14:00");
-    const d22 = getDoseForHora(p.horarios, "22:00");
-    const d06 = getDoseForHora(p.horarios, "06:00");
-    const inicio = p.dataInicio || format(new Date(), "yyyy-MM-dd");
-    const fim = p.dataFim || "";
-    const horaIni = p.horarioInicio || "08:00";
-    const dias = (inicio && fim) ? calcularDiasEntre(inicio, fim, horaIni) : "";
-
-    const rawPid = p.pacienteId || p.paciente_id || p.pacienteid || (viewPatientDetails ? viewPatientDetails.id : "");
-    const targetId = (typeof rawPid === "object" && rawPid !== null) ? String(rawPid.id || "") : String(rawPid || "");
-
-    setPrescFormData({
-      pacienteId: targetId,
-      isPatientLocked: true,
-      medicamentoId: p.medicamentoId || p.medicamento_id || "",
-      isLiquido: Boolean(p.is_liquido),
-      unidadeDose: p.unidade_dose || (p.is_liquido ? "ml" : "comp"),
-      volumeFrascoMl: p.volume_frasco_ml || "",
-      duracaoFrascoDias: p.duracao_frasco_dias || "",
-      dose08: String(d08 || 0),
-      isMetade08: false,
-      dose14: String(d14 || 0),
-      isMetade14: false,
-      dose22: String(d22 || 0),
-      isMetade22: false,
-      dose06: String(d06 || 0),
-      isMetade06: false,
-      esquemaPosologico: p.esquemaPosologico || `${d08 || 0}-${d14 || 0}-${d22 || 0}-${d06 || 0}`,
-      horarioInicio: horaIni,
-      dataInicio: inicio,
-      dataFim: fim,
-      diasTratamento: dias ? String(dias) : "",
-      status: p.status || "Ativa",
-      observacoes: p.observacoes || "",
-      motivoAlteracao: "",
-      gerarHistorico: true,
-      diasSemana: parseDiasSemana(p.diasSemana),
-      tipoFrequencia: p.tipoFrequencia || p.tipo_frequencia || "diaria",
-      intervaloDias: String(p.intervaloDias || p.intervalo_dias || 10)
-    });
-    setPrescModalOpen(true);
-  };
-
-  const handleEsquemaPosologicoStringChange = (val) => {
-    setPrescFormData(prev => {
-      const parts = val.split("-");
-      if (parts.length === 4) {
-        return {
-          ...prev,
-          esquemaPosologico: val,
-          dose08: parts[0].trim() || "0",
-          dose14: parts[1].trim() || "0",
-          dose22: parts[2].trim() || "0",
-          dose06: parts[3].trim() || "0",
-        };
-      }
-      return { ...prev, esquemaPosologico: val };
-    });
-  };
-
-  const toggleDiaSemana = (diaId) => {
-    setPrescFormData(prev => {
-      const current = parseDiasSemana(prev.diasSemana);
-      let updated;
-      if (current.includes(diaId)) {
-        if (current.length === 1) {
-          toast.warning("A medicação precisa ter ao menos 1 dia da semana selecionado.");
-          return prev;
-        }
-        updated = current.filter(d => d !== diaId);
-      } else {
-        updated = [...current, diaId];
-      }
-      return { ...prev, diasSemana: updated };
-    });
+  // Prescrição é ato exclusivo do médico.
+  const handleOpenNewPresc = () => {
+    toast.info("Prescrições são criadas e alteradas exclusivamente pelo módulo Médico.");
   };
 
   // Previsão de 7 Dias / Cálculo Consolidado (Exclui Pacientes em ALTA e Prescrições Expiradas)
@@ -1884,10 +1533,6 @@ export default function PacientesMedicao() {
   // Listas separadas de Ativos e Altas
   const activePatients = useMemo(() => {
     return (pacientes || []).filter(p => p.status !== "Alta");
-  }, [pacientes]);
-
-  const dischargedPatients = useMemo(() => {
-    return (pacientes || []).filter(p => p.status === "Alta");
   }, [pacientes]);
 
   // Previsão e Consolidação para Impressão com Filtro de Checklist (por Ala e por Paciente)
@@ -2081,6 +1726,20 @@ export default function PacientesMedicao() {
 
     const alasSet = new Set(ativos.map(p => p.alaNome || p.alaId).filter(Boolean));
 
+    const semCobertura = ativos.filter((p) => {
+      const cobertura = String(p.ciclo_coberto_ate || "").slice(0, 10);
+      return !cobertura || cobertura < hojeStr;
+    }).length;
+
+    const coberturaVencendo = ativos.filter((p) => {
+      const cobertura = String(p.ciclo_coberto_ate || "").slice(0, 10);
+      if (!cobertura) return false;
+      const dias = Math.ceil(
+        (new Date(`${cobertura}T00:00:00`) - new Date(`${hojeStr}T00:00:00`)) / 86400000
+      );
+      return dias >= 0 && dias <= 2;
+    }).length;
+
     return {
       todos: ativos.length,
       comPrescricao,
@@ -2088,7 +1747,9 @@ export default function PacientesMedicao() {
       altas: altas.length,
       totalPrescricoes,
       totalDosesDiarias: Math.round(totalDosesDiarias),
-      alasDistintas: alasSet.size
+      alasDistintas: alasSet.size,
+      semCobertura,
+      coberturaVencendo
     };
   }, [pacientes, prescricoes]);
 
@@ -2146,8 +1807,6 @@ export default function PacientesMedicao() {
     });
   }, [pacientes, prescricoes, activeCategory, searchPatient, filterAlas, alas]);
 
-  const filteredPatients = displayedPatients;
-
   const candidatesForTransfer = useMemo(() => {
     if (transferOriginAlaId === "all") {
       return activePatients;
@@ -2160,38 +1819,10 @@ export default function PacientesMedicao() {
     return alas.filter(a => a.id !== transferOriginAlaId);
   }, [alas, transferOriginAlaId]);
 
-  const filteredPrescriptions = prescricoes.filter(p =>
-    (() => {
-      const q = normalizeSearch(searchPrescription);
-      if (!q) return true;
-      const terms = q.split(/\s+/).filter(Boolean);
-      const full = normalizeSearch(`${p.pacienteNome || ""} ${p.medicamentoNome || ""} ${p.concentracao || ""} ${p.prontuario || ""} ${p.esquemaPosologico || ""}`);
-      return terms.every(t => full.includes(t));
-    })()
-  );
-
   const currentViewPatient = useMemo(() => {
     if (!viewPatientDetails) return null;
     return pacientes.find(p => p.id === viewPatientDetails.id) || viewPatientDetails;
   }, [pacientes, viewPatientDetails]);
-
-  const selectedPrescPatient = useMemo(() => {
-    const rawPid = prescFormData.pacienteId || currentViewPatient?.id || editingPresc?.pacienteId || editingPresc?.paciente_id;
-    const pId = (typeof rawPid === "object" && rawPid !== null) ? String(rawPid.id || "") : String(rawPid || "");
-    return pacientes.find(p => String(p.id) === pId) || currentViewPatient || null;
-  }, [pacientes, prescFormData.pacienteId, currentViewPatient, editingPresc]);
-
-  const patientVisitas = useMemo(() => {
-    if (!currentViewPatient?.id) return [];
-    const pId = String(currentViewPatient.id);
-    const pront = String(currentViewPatient.prontuario || "").trim();
-    return (todasVisitas || []).filter(v => 
-      String(v.pacienteId) === pId || 
-      (pront && String(v.prontuario || "").trim() === pront)
-    );
-  }, [todasVisitas, currentViewPatient]);
-
-  const isPatientLocked = Boolean(prescFormData.isPatientLocked || viewPatientDetails || editingPresc);
 
   return (
     <div className="p-6 space-y-4 min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col">
@@ -2270,13 +1901,14 @@ export default function PacientesMedicao() {
             Novo Paciente
           </Button>
 
-          <Button 
-            onClick={() => handleOpenNewPresc()} 
-            className="h-9 text-xs font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md shadow-blue-500/20 gap-1.5"
+          <Badge
+            variant="outline"
+            className="h-9 gap-1.5 border-teal-200 bg-teal-50 px-3 text-[11px] font-semibold text-teal-700 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-300"
+            title="Prescrições são criadas e alteradas exclusivamente pelo médico"
           >
-            <Plus className="w-4 h-4" />
-            Nova Prescrição Fixa
-          </Button>
+            <Lock className="w-3.5 h-3.5" />
+            Prescrição: somente médico
+          </Badge>
         </div>
       </div>
 
@@ -2338,6 +1970,36 @@ export default function PacientesMedicao() {
           </div>
         </div>
       </div>
+
+      {(patientCounts.semCobertura > 0 || patientCounts.coberturaVencendo > 0) && (
+        <div className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+          <span className="flex items-center gap-2 font-semibold">
+            <AlertTriangle className="w-4 h-4 text-amber-600" />
+            {patientCounts.semCobertura} paciente(s) sem cobertura e{" "}
+            {patientCounts.coberturaVencendo} com cobertura vencendo em até 48h.
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 border-amber-300 bg-white text-amber-800 hover:bg-amber-100 text-[11px]"
+            onClick={() => {
+              const primeiro = activePatients.find((p) => {
+                const cobertura = String(p.ciclo_coberto_ate || "").slice(0, 10);
+                if (!cobertura) return true;
+                const dias = Math.ceil(
+                  (new Date(`${cobertura}T00:00:00`) -
+                    new Date(`${format(new Date(), "yyyy-MM-dd")}T00:00:00`)) /
+                    86400000
+                );
+                return dias >= 0 && dias <= 2;
+              });
+              if (primeiro) abrirProgramarCiclo(primeiro);
+            }}
+          >
+            Programar ciclo
+          </Button>
+        </div>
+      )}
 
       {/* Category Filter Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2930,11 +2592,11 @@ export default function PacientesMedicao() {
                           <Button 
                             size="sm" 
                             variant="ghost" 
-                            onClick={() => handleOpenNewPresc(p.id)} 
-                            className="h-8 w-8 p-0 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700" 
-                            title="Adicionar Prescrição Fixa"
+                            onClick={() => abrirProgramarCiclo(p)}
+                            className="h-8 w-8 p-0 text-teal-600 hover:bg-teal-50 hover:text-teal-700"
+                            title="Programar ciclo (8, 15 ou personalizado)"
                           >
-                            <Plus className="w-4 h-4" />
+                            <CalendarDays className="w-4 h-4" />
                           </Button>
                           <Button 
                             size="sm" 
@@ -3294,14 +2956,25 @@ export default function PacientesMedicao() {
         prescricoes={prescricoes}
         medicamentos={medicamentos}
         lotes={lotes}
-        onOpenNewPrescricao={(target) => handleOpenNewPresc(target)}
-        onEditPrescricao={(pr) => handleOpenEditPresc(pr)}
+        onProgramarCiclo={(paciente) => abrirProgramarCiclo(paciente)}
         onOpenPrintReceita={(pat) => handleOpenPrintPrescModal([pat?.id || pat])}
         onRefresh={() => {
           queryClient.invalidateQueries({ queryKey: ["prescricoes_paciente"] });
           queryClient.invalidateQueries({ queryKey: ["pacientes"] });
           queryClient.invalidateQueries({ queryKey: ["pacientes_medicao"] });
         }}
+      />
+
+      {/* ─── MODAL: PROGRAMAR CICLO (8 / 15 / PERSONALIZADO) ─────────────────── */}
+      <CicloEntregaModal
+        open={cicloModalOpen}
+        onOpenChange={(open) => {
+          setCicloModalOpen(open);
+          if (!open) setCicloPatient(null);
+        }}
+        patient={cicloPatient}
+        prescricoes={prescricoes}
+        onConfirm={confirmarCiclo}
       />
 
       {/* ─── MODAL: AJUSTE DE DIAS DE ENTREGA (COMPLEMENTO DE CICLO) ─────────── */}
@@ -3345,7 +3018,14 @@ export default function PacientesMedicao() {
       {/* ─── MODAL: COMEÇAR SEPARAÇÃO & BAIXA EM LOTE COM MULTI-LOTE ─────── */}
       <SeparacaoLoteModal
         open={separacaoModalOpen}
-        onOpenChange={setSeparacaoModalOpen}
+        onOpenChange={(open) => {
+          setSeparacaoModalOpen(open);
+          if (!open) {
+            setPendingCiclo(null);
+            setSeparacaoInitialDias(8);
+            setSeparacaoInitialDataInicio(null);
+          }
+        }}
         selectedPatientIds={selectedPatientIds}
         pacientes={pacientes}
         prescricoes={prescricoes}
@@ -3353,8 +3033,49 @@ export default function PacientesMedicao() {
         lotes={lotes}
         alas={alas}
         filterAlas={filterAlas}
-        onSuccess={() => {
+        initialDias={separacaoInitialDias}
+        initialDataInicio={separacaoInitialDataInicio}
+        onSuccess={async (resultado) => {
+          const pacientesCiclo = resultado?.pacientes?.length
+            ? resultado.pacientes
+            : pendingCiclo?.paciente
+            ? [pendingCiclo.paciente]
+            : [];
+          if (pacientesCiclo.length > 0) {
+            const diasCiclo = resultado?.dias || pendingCiclo?.dias || separacaoInitialDias;
+            const inicioCiclo =
+              resultado?.dataInicio ||
+              pendingCiclo?.dataInicio ||
+              new Date().toISOString().slice(0, 10);
+            try {
+              for (const pacienteCiclo of pacientesCiclo) {
+                await registrarCiclosDispensados({
+                  paciente: pacienteCiclo,
+                  prescricoes,
+                  dias: diasCiclo,
+                  dataInicio: inicioCiclo,
+                  complemento: Boolean(pendingCiclo?.complemento),
+                  justificativa:
+                    pendingCiclo?.justificativa || "Separação e dispensação realizadas pela farmácia.",
+                  usuario: getActiveUser(),
+                });
+              }
+              toast.success(
+                `Ciclo de ${diasCiclo} dias registrado para ${pacientesCiclo.length} paciente(s).`
+              );
+            } catch (error) {
+              toast.error(`Ciclo separado, mas houve erro ao registrar: ${error?.message || error}`);
+            }
+          }
+          setPendingCiclo(null);
           setSelectedPatientIds([]);
+          setSeparacaoInitialDias(8);
+          setSeparacaoInitialDataInicio(null);
+          queryClient.invalidateQueries({ queryKey: ["prescricoes_paciente"] });
+          queryClient.invalidateQueries({ queryKey: ["pacientes"] });
+          queryClient.invalidateQueries({ queryKey: ["medicamentos"] });
+          queryClient.invalidateQueries({ queryKey: ["lotes"] });
+          queryClient.invalidateQueries({ queryKey: ["saidas"] });
         }}
       />
 
@@ -3609,760 +3330,6 @@ export default function PacientesMedicao() {
             >
               <PackageMinus className="w-4 h-4" />
               {efetuandoBaixaLoteMutation.isPending ? "Efetuando Baixa..." : "Confirmar e Registrar Saída no Estoque"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ─── MODAL: PRESCRIÇÃO FIXA ────────────────────────────────────────── */}
-      <Dialog open={prescModalOpen} onOpenChange={setPrescModalOpen}>
-        <DialogContent className="w-full max-w-[95vw] sm:max-w-[580px] max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editingPresc ? "Alterar Prescrição do Paciente" : "Nova Prescrição Fixa de Paciente"}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-2">
-            {editingPresc && (
-              <div className="bg-blue-50/90 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-xl p-3.5 space-y-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-blue-950 dark:text-blue-200 flex items-center gap-1.5">
-                    <History className="w-4 h-4 text-blue-600" /> Prescrição Atual em Uso:
-                  </span>
-                  <Badge variant="outline" className="bg-white dark:bg-slate-900 text-blue-800 dark:text-blue-300 font-mono font-bold border-blue-300">
-                    Esquema: {editingPresc.esquemaPosologico} ({editingPresc.totalDiario} un/dia) • {formatFrequenciaPrescricao(editingPresc)}
-                  </Badge>
-                </div>
-                <p className="text-slate-700 dark:text-slate-300">
-                  Medicamento: <strong>{editingPresc.medicamentoNome} {editingPresc.concentracao ? `(${editingPresc.concentracao})` : ''}</strong>
-                </p>
-                <label className="flex items-start gap-2 pt-1 font-medium text-slate-800 dark:text-slate-200 cursor-pointer select-none">
-                  <input 
-                    type="checkbox" 
-                    checked={Boolean(prescFormData.gerarHistorico)} 
-                    onChange={(e) => setPrescFormData(prev => ({ ...prev, gerarHistorico: e.target.checked }))}
-                    className="w-4 h-4 mt-0.5 rounded text-blue-600 border-slate-300 focus:ring-blue-500 cursor-pointer"
-                  />
-                  <span>Arquivar o esquema anterior <strong>({editingPresc.esquemaPosologico})</strong> no histórico do paciente e ativar o novo</span>
-                </label>
-              </div>
-            )}
-
-            <div>
-              <Label>Paciente *</Label>
-              {isPatientLocked ? (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg text-sm mt-1">
-                  <div className="flex items-start gap-2 min-w-0 flex-1">
-                    <User className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-                    <div className="min-w-0 flex-1 break-words whitespace-normal [overflow-wrap:anywhere] [word-break:break-word]">
-                      <span className="font-bold text-slate-900 dark:text-slate-100 break-words whitespace-normal [overflow-wrap:anywhere] [word-break:break-word] block leading-snug">
-                        {selectedPrescPatient?.nome || "Paciente Selecionado"}
-                      </span>
-                      <span className="text-xs text-slate-500 font-mono block mt-0.5 break-words [overflow-wrap:anywhere]">
-                        (Pront: {selectedPrescPatient?.prontuario || "S/P"} • Ala: {selectedPrescPatient?.alaNome || "Geral"} • Leito: {selectedPrescPatient?.leito || "S/L"})
-                      </span>
-                    </div>
-                  </div>
-                  <Badge variant="outline" className="text-[10px] bg-slate-200/70 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold border-slate-300 shrink-0 self-start sm:self-center ml-1">
-                    🔒 Prontuário Bloqueado
-                  </Badge>
-                </div>
-              ) : (
-                <Select
-                  value={prescFormData.pacienteId}
-                  onValueChange={(val) => setPrescFormData(prev => ({ ...prev, pacienteId: val }))}
-                >
-                  <SelectTrigger className="w-full h-auto min-h-[42px] py-2 px-3 text-left [&>span]:!line-clamp-none [&>span]:!whitespace-normal break-words whitespace-normal [overflow-wrap:anywhere] [word-break:break-word]">
-                    <SelectValue placeholder="Selecione o paciente..." />
-                  </SelectTrigger>
-                  <SelectContent className="max-w-[calc(100vw-2rem)] sm:max-w-[520px]">
-                    {pacientes.map(p => (
-                      <SelectItem key={p.id} value={p.id} className="whitespace-normal break-words [overflow-wrap:anywhere] [word-break:break-word] py-2.5">
-                        <div className="break-words whitespace-normal [overflow-wrap:anywhere] [word-break:break-word] text-left">
-                          <span className="font-bold text-slate-900 dark:text-slate-100 block break-words whitespace-normal [overflow-wrap:anywhere] [word-break:break-word] leading-snug">
-                            {p.nome}
-                          </span>
-                          <span className="text-xs text-slate-500 font-mono block mt-0.5">
-                            Pront: {p.prontuario || "S/P"} • Ala: {p.alaNome || "Geral"} • Leito: {p.leito || "S/L"}
-                          </span>
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-
-            <div>
-              <Label>Medicamento * (Apenas com Estoque Disponível)</Label>
-              <ComboboxMedicamento
-                medicamentos={medicamentosComEstoque}
-                value={prescFormData.medicamentoId}
-                onChange={(val) => {
-                  const m = medicamentos.find(med => med.id === val);
-                  const isAnti = isMedicamentoAntibiotico(m);
-                  const isLiq = isLiquido(m);
-                  const volMl = extrairVolumeMl(m);
-                  setPrescFormData(prev => {
-                    let next = { 
-                      ...prev, 
-                      medicamentoId: val,
-                      isLiquido: isLiq,
-                      unidadeDose: isLiq ? (prev.unidadeDose === "gotas" ? "gotas" : "ml") : "comp",
-                      volumeFrascoMl: isLiq ? (volMl || prev.volumeFrascoMl || 100) : ""
-                    };
-                    if (isAnti && !prev.dataFim) {
-                      const inicio = prev.dataInicio || format(new Date(), "yyyy-MM-dd");
-                      const hora = prev.horarioInicio || "08:00";
-                      next.diasTratamento = "7";
-                      next.dataFim = calcularDataFim(inicio, 7, hora);
-                    }
-                    return next;
-                  });
-                }}
-                placeholder="Selecione ou busque o medicamento com estoque..."
-              />
-            </div>
-
-            {/* Painel Inteligente se for medicamento líquido (Gotas / Xarope / Solução) */}
-            {(() => {
-              const medSel = medicamentos.find(m => m.id === prescFormData.medicamentoId);
-              const isLiq = prescFormData.isLiquido || isLiquido(medSel);
-              if (!isLiq) return null;
-
-              const totalDose = (Number(prescFormData.dose08) || 0) +
-                                (Number(prescFormData.dose14) || 0) +
-                                (Number(prescFormData.dose22) || 0) +
-                                (Number(prescFormData.dose06) || 0);
-
-              const vol = Number(prescFormData.volumeFrascoMl) || extrairVolumeMl(medSel) || 100;
-              let consumoMlDia = totalDose;
-              if (prescFormData.unidadeDose === "gotas") {
-                consumoMlDia = converterGotasParaMl(totalDose);
-              }
-              const duracaoDias = calcularDuracaoFrascoDias(vol, consumoMlDia);
-
-              return (
-                <div className="bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 p-4 rounded-xl space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Droplet className="w-5 h-5 text-sky-600 animate-pulse" />
-                      <div>
-                        <h4 className="font-bold text-sm text-sky-950 dark:text-sky-200">
-                          Medicamento Líquido / Multidose Identificado
-                        </h4>
-                        <p className="text-xs text-sky-700 dark:text-sky-300">
-                          Configure o volume do frasco e a unidade prescrita (20 gotas = 1 mL)
-                        </p>
-                      </div>
-                    </div>
-                    <Badge className="bg-sky-600 text-white font-mono text-xs">
-                      {duracaoDias ? `Dura ~ ${duracaoDias} dias/frasco` : 'Calculando duração...'}
-                    </Badge>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                    <div>
-                      <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        Unidade de Medida da Prescrição:
-                      </Label>
-                      <div className="flex gap-2 mt-1.5">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant={prescFormData.unidadeDose !== "gotas" ? "default" : "outline"}
-                          className={prescFormData.unidadeDose !== "gotas" ? "bg-sky-600 hover:bg-sky-700 text-white h-8 text-xs font-bold" : "h-8 text-xs"}
-                          onClick={() => setPrescFormData(prev => ({ ...prev, unidadeDose: "ml" }))}
-                        >
-                          💧 Em mL (mililitros)
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant={prescFormData.unidadeDose === "gotas" ? "default" : "outline"}
-                          className={prescFormData.unidadeDose === "gotas" ? "bg-sky-600 hover:bg-sky-700 text-white h-8 text-xs font-bold" : "h-8 text-xs"}
-                          onClick={() => setPrescFormData(prev => ({ ...prev, unidadeDose: "gotas" }))}
-                        >
-                          💧 Em Gotas (20 gts = 1 mL)
-                        </Button>
-                      </div>
-                    </div>
-
-                    <div>
-                      <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        Volume Total do Frasco (mL):
-                      </Label>
-                      <div className="flex items-center gap-2 mt-1">
-                        <Input
-                          type="number"
-                          min="1"
-                          placeholder="Ex: 10, 20, 100, 120"
-                          value={prescFormData.volumeFrascoMl}
-                          onChange={(e) => setPrescFormData(prev => ({ ...prev, volumeFrascoMl: e.target.value }))}
-                          className="h-8 bg-white font-bold text-sky-800 dark:text-sky-200"
-                        />
-                        <span className="text-xs text-slate-500 font-semibold">mL</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {totalDose > 0 && duracaoDias && (
-                    <div className="p-2.5 bg-white dark:bg-slate-900 rounded-lg border border-sky-100 dark:border-sky-900 text-xs flex items-center justify-between">
-                      <span className="text-slate-600 dark:text-slate-300">
-                        Consumo: <b>{totalDose} {prescFormData.unidadeDose || 'mL'}/dia</b> {prescFormData.unidadeDose === 'gotas' && `(~ ${consumoMlDia.toFixed(1)} mL/dia)`}
-                      </span>
-                      <span className="font-bold text-sky-700 dark:text-sky-300">
-                        🚚 O sistema só pedirá novo frasco após {duracaoDias} dias
-                      </span>
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-
-            {/* Esquema Posológico 0-0-0-0 */}
-            <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
-              <div className="flex justify-between items-center">
-                <Label className="font-bold text-slate-800 dark:text-slate-200">
-                  {prescFormData.isLiquido || (medicamentos.find(m => m.id === prescFormData.medicamentoId) && isLiquido(medicamentos.find(m => m.id === prescFormData.medicamentoId)))
-                    ? `Dose por Horário (${prescFormData.unidadeDose === 'gotas' ? 'Gotas' : 'mL'})`
-                    : 'Esquema Posológico por Horário (Ex: 0-0-0-0)'}
-                </Label>
-                <Input
-                  className="w-28 font-mono text-center font-bold text-blue-700 bg-white"
-                  value={prescFormData.esquemaPosologico}
-                  onChange={(e) => handleEsquemaPosologicoStringChange(e.target.value)}
-                  placeholder="0-0-0-0"
-                />
-              </div>
-
-              <div className="grid grid-cols-4 gap-2.5 text-center">
-                <div className="flex flex-col items-center">
-                  <span className="text-[10px] font-bold text-amber-900 block mb-1 bg-amber-100 rounded px-1 py-0.5 w-full dark:bg-amber-900 dark:text-amber-100">
-                    08:00<br/>{prescFormData.unidadeDose === 'gotas' ? '💧 Gotas' : prescFormData.unidadeDose === 'ml' ? 'mL' : '(Manhã)'}
-                  </span>
-                  <Input
-                    type="number"
-                    min="0"
-                    step="any"
-                    className="text-center font-bold h-10 bg-white"
-                    value={prescFormData.dose08}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setPrescFormData(prev => ({
-                        ...prev,
-                        dose08: val,
-                        esquemaPosologico: `${val || 0}-${prev.dose14 || 0}-${prev.dose22 || 0}-${prev.dose06 || 0}`
-                      }));
-                    }}
-                  />
-                </div>
-                <div className="flex flex-col items-center">
-                  <span className="text-[10px] font-bold text-blue-900 block mb-1 bg-blue-100 rounded px-1 py-0.5 w-full dark:bg-blue-900 dark:text-blue-100">
-                    14:00<br/>{prescFormData.unidadeDose === 'gotas' ? '💧 Gotas' : prescFormData.unidadeDose === 'ml' ? 'mL' : '(Tarde)'}
-                  </span>
-                  <Input
-                    type="number"
-                    min="0"
-                    step="1"
-                    className="text-center font-bold h-10 bg-white"
-                    value={prescFormData.dose14}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setPrescFormData(prev => ({
-                        ...prev,
-                        dose14: val,
-                        esquemaPosologico: `${prev.dose08 || 0}-${val || 0}-${prev.dose22 || 0}-${prev.dose06 || 0}`
-                      }));
-                    }}
-                  />
-                </div>
-                <div className="flex flex-col items-center">
-                  <span className="text-[10px] font-bold text-indigo-900 block mb-1 bg-indigo-100 rounded px-1 py-0.5 w-full dark:bg-indigo-900 dark:text-indigo-100">
-                    22:00<br/>{prescFormData.unidadeDose === 'gotas' ? '💧 Gotas' : prescFormData.unidadeDose === 'ml' ? 'mL' : '(Noite)'}
-                  </span>
-                  <Input
-                    type="number"
-                    min="0"
-                    step="1"
-                    className="text-center font-bold h-10 bg-white"
-                    value={prescFormData.dose22}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setPrescFormData(prev => ({
-                        ...prev,
-                        dose22: val,
-                        esquemaPosologico: `${prev.dose08 || 0}-${prev.dose14 || 0}-${val || 0}-${prev.dose06 || 0}`
-                      }));
-                    }}
-                  />
-                </div>
-                <div className="flex flex-col items-center">
-                  <span className="text-[10px] font-bold text-purple-900 block mb-1 bg-purple-100 rounded px-1 py-0.5 w-full dark:bg-purple-900 dark:text-purple-100">
-                    06:00<br/>{prescFormData.unidadeDose === 'gotas' ? '💧 Gotas' : prescFormData.unidadeDose === 'ml' ? 'mL' : '(Madrug)'}
-                  </span>
-                  <Input
-                    type="number"
-                    min="0"
-                    step="1"
-                    className="text-center font-bold h-10 bg-white"
-                    value={prescFormData.dose06}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setPrescFormData(prev => ({
-                        ...prev,
-                        dose06: val,
-                        esquemaPosologico: `${prev.dose08 || 0}-${prev.dose14 || 0}-${prev.dose22 || 0}-${val || 0}`
-                      }));
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div className="text-right text-xs font-bold text-blue-900 dark:text-blue-300">
-                Total Diário: {
-                  (parseFloat(prescFormData.dose08) || 0) + 
-                  (parseFloat(prescFormData.dose14) || 0) + 
-                  (parseFloat(prescFormData.dose22) || 0) + 
-                  (parseFloat(prescFormData.dose06) || 0)
-                } unidades/dia
-              </div>
-            </div>
-
-            {/* Horário de Início da 1ª Dose / Administração */}
-            <div className="bg-indigo-50/70 dark:bg-indigo-950/40 p-3.5 rounded-xl border border-indigo-200/80 dark:border-indigo-800 space-y-2.5">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <Label className="text-xs font-bold text-indigo-950 dark:text-indigo-200 flex items-center gap-1.5">
-                  <Clock className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                  Horário de Início da 1ª Dose (Início da Administração) *
-                </Label>
-                <Badge variant="outline" className="bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 font-mono font-bold text-[11px] border-indigo-300">
-                  {prescFormData.horarioInicio === "22:00" ? "🌙 Inicia às 22:00 (Noite)" :
-                   prescFormData.horarioInicio === "14:00" ? "🌤️ Inicia às 14:00 (Tarde)" :
-                   prescFormData.horarioInicio === "06:00" ? "🌌 Inicia às 06:00 (Madrug)" :
-                   "☀️ Inicia às 08:00 (Manhã)"}
-                </Badge>
-              </div>
-
-              <div className="grid grid-cols-4 gap-2">
-                {[
-                  { hora: "08:00", label: "08:00", turno: "Manhã", icon: "☀️" },
-                  { hora: "14:00", label: "14:00", turno: "Tarde", icon: "🌤️" },
-                  { hora: "22:00", label: "22:00", turno: "Noite", icon: "🌙" },
-                  { hora: "06:00", label: "06:00", turno: "Madrug", icon: "🌌" },
-                ].map(item => {
-                  const isSelected = (prescFormData.horarioInicio || "08:00") === item.hora;
-                  return (
-                    <button
-                      key={item.hora}
-                      type="button"
-                      onClick={() => {
-                        const newHora = item.hora;
-                        setPrescFormData(prev => {
-                          const fim = prev.diasTratamento 
-                            ? calcularDataFim(prev.dataInicio || format(new Date(), "yyyy-MM-dd"), prev.diasTratamento, newHora) 
-                            : prev.dataFim;
-                          return { ...prev, horarioInicio: newHora, dataFim: fim };
-                        });
-                      }}
-                      className={cn(
-                        "p-2 rounded-lg border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5",
-                        isSelected
-                          ? "bg-indigo-600 text-white border-indigo-600 shadow-sm ring-2 ring-indigo-400/40"
-                          : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
-                      )}
-                    >
-                      <span className="text-sm">{item.icon}</span>
-                      <span className="text-xs font-bold font-mono">{item.label}</span>
-                      <span className={cn("text-[10px]", isSelected ? "text-indigo-100" : "text-slate-500")}>{item.turno}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <p className="text-[11px] text-indigo-900 dark:text-indigo-300 bg-white/70 dark:bg-slate-900/60 p-2 rounded-lg border border-indigo-200/60 dark:border-indigo-800/60">
-                {prescFormData.horarioInicio === "22:00" ? (
-                  <span>🌙 <strong>Início no período noturno (22h):</strong> No 1º dia ({prescFormData.dataInicio ? new Date(prescFormData.dataInicio).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : 'início'}) o paciente toma apenas a dose noturna. Para fechar o ciclo de {prescFormData.diasTratamento || 7} dias completos, o tratamento estenderá até o dia seguinte pela manhã/tarde ({prescFormData.dataFim ? new Date(prescFormData.dataFim).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : 'término'}).</span>
-                ) : prescFormData.horarioInicio === "14:00" ? (
-                  <span>🌤️ <strong>Início à tarde (14h):</strong> No 1º dia toma as doses a partir da tarde, completando as 24h finais no último dia pela manhã.</span>
-                ) : prescFormData.horarioInicio === "06:00" ? (
-                  <span>🌌 <strong>Início na madrugada (06h):</strong> Inicia a escala nas primeiras horas do dia.</span>
-                ) : (
-                  <span>☀️ <strong>Início pela manhã (08h):</strong> Ciclo hospitalar padrão matutino completo. Inicia e finaliza o ciclo de dias durante o dia.</span>
-                )}
-              </p>
-            </div>
-
-            {/* Frequência: Dias da Semana ou Intervalo em Dias */}
-            <div className="bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                  <Calendar className="w-4 h-4 text-blue-600" />
-                  Frequência de Administração *
-                </Label>
-                <Badge variant="outline" className="bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800 font-bold text-[11px]">
-                  {prescFormData.tipoFrequencia === "intervalo_dias" 
-                    ? `⏱️ A cada ${prescFormData.intervaloDias || 1} dias`
-                    : formatDiasSemana(prescFormData.diasSemana)}
-                </Badge>
-              </div>
-
-              {/* Seletor do Modo de Frequência */}
-              <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-lg">
-                <button
-                  type="button"
-                  onClick={() => setPrescFormData(prev => ({ ...prev, tipoFrequencia: "diaria" }))}
-                  className={cn(
-                    "py-1.5 px-2 text-xs font-bold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer",
-                    (prescFormData.tipoFrequencia || "diaria") === "diaria"
-                      ? "bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-sm"
-                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
-                  )}
-                >
-                  <Calendar className="w-3.5 h-3.5" />
-                  <span>Dias da Semana / Diário</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPrescFormData(prev => ({ ...prev, tipoFrequencia: "intervalo_dias" }))}
-                  className={cn(
-                    "py-1.5 px-2 text-xs font-bold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer",
-                    prescFormData.tipoFrequencia === "intervalo_dias"
-                      ? "bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-sm"
-                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
-                  )}
-                >
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>A cada N dias (Intervalo)</span>
-                </button>
-              </div>
-
-              {/* MODO 1: Dias da Semana */}
-              {(!prescFormData.tipoFrequencia || prescFormData.tipoFrequencia === "diaria") && (
-                <div className="space-y-2">
-                  {/* 7 Day Toggles */}
-                  <div className="grid grid-cols-7 gap-1.5">
-                    {DIAS_SEMANA_MAP.map(d => {
-                      const currentDias = parseDiasSemana(prescFormData.diasSemana);
-                      const isSelected = currentDias.includes(d.id);
-                      return (
-                        <button
-                          type="button"
-                          key={d.id}
-                          onClick={() => toggleDiaSemana(d.id)}
-                          className={cn(
-                            "py-2 px-1 text-xs font-bold rounded-lg border transition-all text-center flex flex-col items-center justify-center cursor-pointer",
-                            isSelected
-                              ? "bg-blue-600 text-white border-blue-600 shadow-sm"
-                              : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100"
-                          )}
-                          title={d.full}
-                        >
-                          <span>{d.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Atalhos rápidos de seleção */}
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
-                    <span className="text-[10px] text-slate-400 font-medium mr-0.5">Atalhos:</span>
-                    <button
-                      type="button"
-                      onClick={() => setPrescFormData(prev => ({ ...prev, diasSemana: [0, 1, 2, 3, 4, 5, 6] }))}
-                      className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 text-slate-700 dark:text-slate-300 font-medium cursor-pointer"
-                    >
-                      Diário
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPrescFormData(prev => ({ ...prev, diasSemana: [1, 2, 3, 4, 5] }))}
-                      className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 text-slate-700 dark:text-slate-300 font-medium cursor-pointer"
-                    >
-                      Seg a Sex
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPrescFormData(prev => ({ ...prev, diasSemana: [1, 3, 5] }))}
-                      className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 text-slate-700 dark:text-slate-300 font-medium cursor-pointer"
-                    >
-                      Seg/Qua/Sex
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPrescFormData(prev => ({ ...prev, diasSemana: [1, 2, 3] }))}
-                      className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 text-slate-700 dark:text-slate-300 font-medium cursor-pointer"
-                    >
-                      Seg/Ter/Qua
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPrescFormData(prev => ({ ...prev, diasSemana: [0, 6] }))}
-                      className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 text-slate-700 dark:text-slate-300 font-medium cursor-pointer"
-                    >
-                      Fim de Semana
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* MODO 2: Intervalo em Dias (Ex: a cada 10 dias Haldol Decanoato) */}
-              {prescFormData.tipoFrequencia === "intervalo_dias" && (
-                <div className="space-y-2.5 pt-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Administrar a cada:</span>
-                    <div className="flex items-center gap-1.5 w-28">
-                      <Input
-                        type="number"
-                        min="1"
-                        max="365"
-                        value={prescFormData.intervaloDias || ""}
-                        onChange={(e) => {
-                          const val = Math.max(1, parseInt(e.target.value, 10) || 1);
-                          setPrescFormData(prev => ({ ...prev, intervaloDias: String(val) }));
-                        }}
-                        className="h-8 text-center font-bold text-sm bg-white dark:bg-slate-900 border-indigo-300 dark:border-indigo-700 focus:border-indigo-500"
-                      />
-                      <span className="text-xs font-bold text-slate-700 dark:text-slate-300">dias</span>
-                    </div>
-                    <span className="text-[11px] text-slate-500">
-                      (Ex: Haldol Decanoato a cada 10 dias)
-                    </span>
-                  </div>
-
-                  {/* Atalhos rápidos para medicações de depósito / intervalo */}
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                    <span className="text-[10px] text-slate-400 font-medium mr-0.5">Atalhos rápidos:</span>
-                    {[
-                      { label: "A cada 2 dias (Dia sim/não)", dias: 2 },
-                      { label: "A cada 3 dias", dias: 3 },
-                      { label: "A cada 7 dias (Semanal)", dias: 7 },
-                      { label: "A cada 10 dias (Ex: Haldol)", dias: 10 },
-                      { label: "A cada 14 dias (Quinzenal)", dias: 14 },
-                      { label: "A cada 15 dias", dias: 15 },
-                      { label: "A cada 21 dias (3 sem)", dias: 21 },
-                      { label: "A cada 28 dias (4 sem)", dias: 28 },
-                      { label: "A cada 30 dias (Mensal)", dias: 30 }
-                    ].map(item => {
-                      const isSel = String(prescFormData.intervaloDias) === String(item.dias);
-                      return (
-                        <button
-                          key={item.dias}
-                          type="button"
-                          onClick={() => setPrescFormData(prev => ({ ...prev, intervaloDias: String(item.dias) }))}
-                          className={cn(
-                            "px-2 py-0.5 rounded border text-[11px] font-medium transition-all cursor-pointer",
-                            isSel
-                              ? "bg-indigo-600 text-white border-indigo-600 shadow-xs font-bold"
-                              : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 text-slate-700 dark:text-slate-300"
-                          )}
-                        >
-                          {item.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Previsão visual das próximas administrações */}
-                  {(() => {
-                    const intervaloNum = Math.max(1, parseInt(prescFormData.intervaloDias, 10) || 1);
-                    const baseDate = prescFormData.dataInicio ? new Date(prescFormData.dataInicio + "T00:00:00") : new Date();
-                    const dates = [];
-                    for (let step = 0; step < 4; step++) {
-                      const nextD = new Date(baseDate);
-                      nextD.setDate(baseDate.getDate() + (step * intervaloNum));
-                      dates.push(format(nextD, "dd/MM/yyyy"));
-                    }
-                    return (
-                      <div className="p-2.5 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900 text-xs text-indigo-900 dark:text-indigo-300">
-                        <div className="font-semibold flex items-center gap-1 text-[11px]">
-                          <CalendarCheck className="w-3.5 h-3.5 text-indigo-600" />
-                          <span>Próximas datas calculadas a partir do início:</span>
-                        </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                          {dates.map((dt, idx) => (
-                            <span key={idx} className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 font-mono text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
-                              {idx === 0 ? `1ª dose: ${dt}` : `${idx + 1}ª dose: ${dt}`}
-                            </span>
-                          ))}
-                          <span className="text-[10px] text-indigo-500 font-medium">e assim por diante...</span>
-                        </div>
-                      </div>
-                    );
-                  })()}
-                </div>
-              )}
-            </div>
-
-            {/* Período de Tratamento (Início, Dias e Término com Suspensão Automática) */}
-            {(() => {
-              const selectedMed = medicamentos.find(m => m.id === prescFormData.medicamentoId);
-              const isAnti = isMedicamentoAntibiotico(selectedMed);
-              const horaIni = prescFormData.horarioInicio || "08:00";
-              return (
-                <div className={cn(
-                  "p-3.5 rounded-xl border space-y-3 transition-all",
-                  isAnti 
-                    ? "bg-purple-50/90 dark:bg-purple-950/40 border-purple-300 dark:border-purple-800 shadow-sm"
-                    : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700"
-                )}>
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <Label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                      <Calendar className={cn("w-4 h-4", isAnti ? "text-purple-600" : "text-blue-600")} />
-                      Período do Tratamento & Término Automático
-                    </Label>
-                    {isAnti && (
-                      <Badge className="bg-purple-600 hover:bg-purple-700 text-white font-bold text-[10px] px-2 py-0.5">
-                        🧪 Antibiótico / Antimicrobiano
-                      </Badge>
-                    )}
-                  </div>
-
-                  {isAnti && (
-                    <p className="text-xs text-purple-800 dark:text-purple-300 bg-purple-100/70 dark:bg-purple-900/40 p-2 rounded-lg border border-purple-200 dark:border-purple-800">
-                      ℹ️ Para antibióticos, defina a duração ou a data final. Ao alcançar o término, <strong>o sistema suspenderá a prescrição automaticamente</strong>.
-                    </p>
-                  )}
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <Label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">Data de Início *</Label>
-                      <Input
-                        type="date"
-                        className="bg-white dark:bg-slate-900 text-xs font-medium h-9 mt-1"
-                        value={prescFormData.dataInicio}
-                        onChange={(e) => {
-                          const newInicio = e.target.value;
-                          setPrescFormData(prev => {
-                            const newFim = prev.diasTratamento ? calcularDataFim(newInicio, prev.diasTratamento, prev.horarioInicio || "08:00") : prev.dataFim;
-                            return { ...prev, dataInicio: newInicio, dataFim: newFim };
-                          });
-                        }}
-                      />
-                    </div>
-
-                    <div>
-                      <Label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">Duração (Dias)</Label>
-                      <Input
-                        type="number"
-                        min="1"
-                        placeholder="Ex: 7"
-                        className="bg-white dark:bg-slate-900 text-xs font-medium h-9 mt-1"
-                        value={prescFormData.diasTratamento}
-                        onChange={(e) => {
-                          const dias = e.target.value;
-                          setPrescFormData(prev => {
-                            const newFim = dias ? calcularDataFim(prev.dataInicio || format(new Date(), "yyyy-MM-dd"), dias, prev.horarioInicio || "08:00") : "";
-                            return { ...prev, diasTratamento: dias, dataFim: newFim };
-                          });
-                        }}
-                      />
-                    </div>
-
-                    <div>
-                      <Label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">Data de Término</Label>
-                      <Input
-                        type="date"
-                        className="bg-white dark:bg-slate-900 text-xs font-medium h-9 mt-1"
-                        value={prescFormData.dataFim || ""}
-                        onChange={(e) => {
-                          const newFim = e.target.value;
-                          setPrescFormData(prev => {
-                            const dias = newFim && prev.dataInicio ? calcularDiasEntre(prev.dataInicio, newFim, prev.horarioInicio || "08:00") : "";
-                            return { ...prev, dataFim: newFim, diasTratamento: dias ? String(dias) : "" };
-                          });
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Atalhos rápidos de dias */}
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
-                    <span className="text-[10px] text-slate-400 font-medium mr-0.5">Duração rápida:</span>
-                    {[3, 5, 7, 10, 14, 21].map(dias => (
-                      <button
-                        type="button"
-                        key={dias}
-                        onClick={() => {
-                          setPrescFormData(prev => {
-                            const inicio = prev.dataInicio || format(new Date(), "yyyy-MM-dd");
-                            const fim = calcularDataFim(inicio, dias, prev.horarioInicio || "08:00");
-                            return { ...prev, dataInicio: inicio, diasTratamento: String(dias), dataFim: fim };
-                          });
-                        }}
-                        className={cn(
-                          "px-2 py-0.5 rounded border text-xs font-medium transition-colors cursor-pointer",
-                          String(prescFormData.diasTratamento) === String(dias)
-                            ? "bg-purple-600 text-white border-purple-600 font-bold"
-                            : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 text-slate-700 dark:text-slate-300"
-                        )}
-                      >
-                        {dias} Dias
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPrescFormData(prev => ({ ...prev, diasTratamento: "", dataFim: "" }));
-                      }}
-                      className={cn(
-                        "px-2 py-0.5 rounded border text-xs font-medium transition-colors cursor-pointer ml-auto",
-                        !prescFormData.dataFim
-                          ? "bg-slate-800 text-white border-slate-800 font-bold"
-                          : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 text-slate-500"
-                      )}
-                      title="Medicamento de uso contínuo sem previsão de suspensão automática"
-                    >
-                      Uso Contínuo (Sem término)
-                    </button>
-                  </div>
-
-                  {/* Explicação / Prévia */}
-                  <div className="text-[11px] pt-1">
-                    {prescFormData.dataFim ? (
-                      <span className="text-emerald-700 dark:text-emerald-400 font-medium flex items-center gap-1 flex-wrap">
-                        ✓ Tratamento de <strong>{prescFormData.diasTratamento || calcularDiasEntre(prescFormData.dataInicio, prescFormData.dataFim, horaIni)} dias</strong>:
-                        de {prescFormData.dataInicio ? new Date(prescFormData.dataInicio).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '--'} (iniciando às {horaIni}) 
-                        até {new Date(prescFormData.dataFim).toLocaleDateString('pt-BR', { timeZone: 'UTC' })} {horaIni === '22:00' || horaIni === '14:00' ? '(encerra de dia)' : ''}.
-                        Suspensão automática programada.
-                      </span>
-                    ) : (
-                      <span className="text-slate-500 italic">
-                        Uso Contínuo selecionado. A medicação permanecerá ativa até suspensão manual.
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })()}
-
-            <div>
-              <Label>Observações Gerais</Label>
-              <Input
-                value={prescFormData.observacoes}
-                onChange={(e) => setPrescFormData(prev => ({ ...prev, observacoes: e.target.value }))}
-                placeholder="Ex: Tomar após as refeições"
-              />
-            </div>
-
-            {editingPresc && prescFormData.gerarHistorico && (
-              <div>
-                <Label className="text-xs">Motivo da Alteração Posológica / Médica (Opcional)</Label>
-                <Input
-                  value={prescFormData.motivoAlteracao}
-                  onChange={(e) => setPrescFormData(prev => ({ ...prev, motivoAlteracao: e.target.value }))}
-                  placeholder="Ex: Ajuste de dosagem, redução gradual, etc."
-                  className="h-9 text-xs"
-                />
-              </div>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setPrescModalOpen(false)}>Cancelar</Button>
-            <Button 
-              className="bg-blue-600 hover:bg-blue-700 text-white font-semibold"
-              onClick={() => savePrescMutation.mutate(prescFormData)} 
-              disabled={!prescFormData.pacienteId || !prescFormData.medicamentoId || savePrescMutation.isPending}
-            >
-              {editingPresc ? (prescFormData.gerarHistorico ? "Salvar Alteração e Gerar Histórico" : "Atualizar Prescrição") : "Salvar Prescrição"}
             </Button>
           </DialogFooter>
         </DialogContent>

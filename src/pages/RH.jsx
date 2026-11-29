@@ -36,7 +36,10 @@ import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
+  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -50,35 +53,193 @@ import {
   UserX,
   ShieldCheck,
   Building2,
+  Info,
+  Lock,
+  CalendarDays,
 } from "lucide-react";
 import { normalizeSearch } from "@/utils/searchUtils";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { hojeISO } from "@/utils/medicoUtils";
+import {
+  CARGAS_HORARIAS,
+  STATUS_FUNCIONARIO,
+  TIPOS_VINCULO,
+  equipeDoPerfil,
+  rotuloEquipe,
+} from "@/utils/escalaUtils";
+import { EscalasTab } from "@/components/rh/EscalasTab";
 
 const PERFIS = [
-  { value: "administrador", label: "Administrador" },
-  { value: "farmaceutico", label: "Farmacêutico" },
-  { value: "auxiliar_farmacia", label: "Auxiliar de Farmácia" },
-  { value: "enfermeiro", label: "Enfermeiro" },
-  { value: "tecnico_enfermagem", label: "Técnico de Enfermagem" },
-  { value: "medico", label: "Médico" },
-  { value: "recepcionista", label: "Recepcionista" },
-  { value: "rh", label: "RH" },
-  { value: "diretoria", label: "Diretoria" },
+  {
+    value: "administrador",
+    label: "Administrador",
+    grupo: "ativo",
+    descricao: "Acesso total ao sistema, incluindo RH e todas as edições.",
+    modulos: [
+      "estoque_farmacia",
+      "farmacia_satelite",
+      "pacientes_medicao",
+      "responsavel_tecnico",
+      "medico",
+      "rh",
+      "diretoria",
+      "recepcao",
+      "enfermagem",
+      "terapia_ocupacional",
+    ],
+    niveis: "gerenciar",
+  },
+  {
+    value: "gestor",
+    label: "Gestor",
+    grupo: "ativo",
+    descricao:
+      "Gestão da unidade, das equipes e das escalas. Pode administrar o RH.",
+    modulos: ["rh"],
+    niveis: { rh: "gerenciar" },
+  },
+  {
+    value: "coordenador",
+    label: "Coordenador",
+    grupo: "ativo",
+    descricao:
+      "Coordena a equipe e monta escalas. Não administra usuários nem permissões.",
+    modulos: ["rh"],
+    niveis: { rh: "operar" },
+  },
+  {
+    value: "terapeuta_ocupacional",
+    label: "Terapeuta Ocupacional",
+    grupo: "ativo",
+    descricao:
+      "Avaliação ocupacional, plano terapêutico, atendimentos, grupos, visitas e alta.",
+    modulos: ["terapia_ocupacional"],
+    niveis: { terapia_ocupacional: "gerenciar" },
+  },
+  {
+    value: "coordenador_to",
+    label: "Coordenador de TO",
+    grupo: "ativo",
+    descricao:
+      "Coordena a equipe de Terapia Ocupacional, metas, agenda e indicadores.",
+    modulos: ["terapia_ocupacional"],
+    niveis: { terapia_ocupacional: "gerenciar" },
+  },
+  {
+    value: "farmaceutico",
+    label: "Farmacêutico",
+    grupo: "ativo",
+    descricao:
+      "Dispensa, define ciclos 8/15/personalizado, gerencia estoque e relatórios. Não prescreve.",
+    modulos: ["estoque_farmacia", "farmacia_satelite", "pacientes_medicao"],
+    niveis: {
+      estoque_farmacia: "gerenciar",
+      farmacia_satelite: "gerenciar",
+      pacientes_medicao: "gerenciar",
+    },
+  },
+  {
+    value: "auxiliar_farmacia",
+    label: "Auxiliar de Farmácia",
+    grupo: "ativo",
+    descricao:
+      "Separa, confere e dispensa sob supervisão. Não prescreve e não gerencia o módulo.",
+    modulos: ["estoque_farmacia", "farmacia_satelite", "pacientes_medicao"],
+    niveis: {
+      estoque_farmacia: "operar",
+      farmacia_satelite: "operar",
+      pacientes_medicao: "operar",
+    },
+  },
+  {
+    value: "medico",
+    label: "Médico",
+    grupo: "ativo",
+    descricao:
+      "Prescreve, altera, suspende e mantém o prontuário. Não acessa estoque.",
+    modulos: ["medico"],
+    niveis: { medico: "operar" },
+  },
+  {
+    value: "responsavel_tecnico",
+    label: "Responsável Técnico (RT)",
+    grupo: "ativo",
+    descricao:
+      "Auditoria, Portaria 344, compras, estoque, cadastros e empréstimos.",
+    modulos: ["responsavel_tecnico"],
+    niveis: { responsavel_tecnico: "gerenciar" },
+  },
+  {
+    value: "rh",
+    label: "RH",
+    grupo: "ativo",
+    descricao:
+      "Cadastra funcionários, perfis, módulos, conselhos e senhas. Não atua na clínica.",
+    modulos: ["rh"],
+    niveis: { rh: "gerenciar" },
+  },
+  {
+    value: "diretoria",
+    label: "Diretoria",
+    grupo: "ativo",
+    descricao: "Consulta indicadores e relatórios. Acesso somente leitura.",
+    modulos: ["diretoria"],
+    niveis: { diretoria: "ver" },
+  },
+  {
+    value: "enfermeiro",
+    label: "Enfermeiro",
+    grupo: "ativo",
+    descricao:
+      "Checagem, sinais vitais, balanço, cuidados, anotações, plantão e supervisão da equipe.",
+    modulos: ["enfermagem"],
+    niveis: { enfermagem: "gerenciar" },
+  },
+  {
+    value: "tecnico_enfermagem",
+    label: "Técnico de Enfermagem",
+    grupo: "ativo",
+    descricao:
+      "Checagem beira-leito, sinais vitais, balanço, cuidados e anotações.",
+    modulos: ["enfermagem"],
+    niveis: { enfermagem: "operar" },
+  },
+  {
+    value: "recepcionista",
+    label: "Recepcionista",
+    grupo: "ativo",
+    descricao:
+      "Admissão, alta, leitos, cadastro de pacientes e controle de visitas.",
+    modulos: ["recepcao"],
+    niveis: { recepcao: "operar" },
+  },
 ];
 
 const MODULOS = [
-  { id: "estoque_farmacia", label: "Farmácia Central" },
-  { id: "farmacia_satelite", label: "Farmácia Satélite" },
-  { id: "responsavel_tecnico", label: "RT" },
-  { id: "pacientes_medicao", label: "Pacientes / Medicação" },
-  { id: "enfermagem", label: "Enfermagem" },
-  { id: "recepcao", label: "Recepção" },
-  { id: "medico", label: "Médico" },
-  { id: "rh", label: "RH" },
-  { id: "diretoria", label: "Diretoria" },
-  { id: "carrinho_parada", label: "Carrinho de Parada" },
+  { id: "estoque_farmacia", label: "Farmácia Central", disponivel: true },
+  { id: "farmacia_satelite", label: "Farmácia Satélite", disponivel: true },
+  {
+    id: "pacientes_medicao",
+    label: "Pacientes / Medicação (Satélite)",
+    disponivel: true,
+  },
+  { id: "responsavel_tecnico", label: "Responsável Técnico (RT)", disponivel: true },
+  { id: "medico", label: "Médico", disponivel: true },
+  { id: "rh", label: "RH", disponivel: true },
+  { id: "diretoria", label: "Diretoria", disponivel: true },
+  { id: "enfermagem", label: "Enfermagem", disponivel: true },
+  { id: "recepcao", label: "Recepção", disponivel: true },
+  {
+    id: "terapia_ocupacional",
+    label: "Terapia Ocupacional",
+    disponivel: true,
+  },
+  { id: "carrinho_parada", label: "Carrinho de Parada", disponivel: false },
 ];
+
+const MODULOS_ATIVOS = MODULOS.filter((modulo) => modulo.disponivel);
+const MODULOS_EM_BREVE = MODULOS.filter((modulo) => !modulo.disponivel);
 
 const TURNOS = ["Diurno", "Manhã", "Tarde", "Noite", "Integral"];
 
@@ -88,22 +249,87 @@ const NIVEIS = [
   { value: "gerenciar", label: "Gerenciar" },
 ];
 
+const PERFIL_PADRAO = "farmaceutico";
+
+function perfilInfo(valor) {
+  return PERFIS.find((perfil) => perfil.value === valor) || PERFIS[0];
+}
+
+function normalizarPerfil(valor) {
+  const raw = String(valor || "").trim().toLowerCase();
+  if (raw === "admin") return "administrador";
+  if (PERFIS.some((perfil) => perfil.value === raw)) return raw;
+  if (raw.includes("auxiliar")) return "auxiliar_farmacia";
+  if (raw.includes("farmac") && raw.includes("tec")) return "auxiliar_farmacia";
+  if (raw.includes("farmac")) return "farmaceutico";
+  if (raw.includes("enfermeir")) return "enfermeiro";
+  if (raw.includes("terapeuta") || raw.includes("terapia") || raw === "to") {
+    return "terapeuta_ocupacional";
+  }
+  if (raw.includes("tec")) return "tecnico_enfermagem";
+  if (raw.includes("medic")) return "medico";
+  if (raw.includes("recepc")) return "recepcionista";
+  if (raw.includes("diret")) return "diretoria";
+  if (raw.includes("rh")) return "rh";
+  return "farmaceutico";
+}
+
+function nivelPadrao(perfil, moduloId) {
+  const info = perfilInfo(perfil);
+  const nivel =
+    typeof info.niveis === "object" ? info.niveis?.[moduloId] : info.niveis;
+  return nivel || "operar";
+}
+
+function niveisPermitidos(perfil) {
+  if (perfil === "diretoria") return ["ver"];
+  if (perfil === "auxiliar_farmacia") return ["ver", "operar"];
+  if (perfil === "medico") return ["operar"];
+  return ["ver", "operar", "gerenciar"];
+}
+
+function normalizarNivel(perfil, nivel) {
+  const permitidos = niveisPermitidos(perfil);
+  if (permitidos.includes(nivel)) return nivel;
+  if (nivel === "gerenciar" && permitidos.includes("operar")) return "operar";
+  return permitidos[0];
+}
+
+function modulosPadrao(perfil) {
+  return [...(perfilInfo(perfil).modulos || [])];
+}
+
+function permissoesPadrao(perfil, modulos = modulosPadrao(perfil)) {
+  const mapa = {};
+  modulos.forEach((moduloId) => {
+    mapa[moduloId] = normalizarNivel(perfil, nivelPadrao(perfil, moduloId));
+  });
+  return mapa;
+}
+
 const FORM_INICIAL = {
   nome: "",
   login: "",
   senha: "",
-  perfil: "farmaceutico",
+  perfil: PERFIL_PADRAO,
   crf: "",
   coren: "",
+  crefito: "",
   crm: "",
   conselhoUf: "",
   setor: "",
   turno: "Diurno",
-  modulos: ["estoque_farmacia", "farmacia_satelite"],
-  permissoes: {
-    estoque_farmacia: "operar",
-    farmacia_satelite: "operar",
-  },
+  matricula: "",
+  matriculaEmpresa: "",
+  tipoVinculo: "CLT",
+  dataAdmissao: hojeISO(),
+  statusFuncionario: "Ativo",
+  cargaHoraria: "44h",
+  gestorId: "",
+  coordenadorId: "",
+  observacoesRh: "",
+  modulos: modulosPadrao(PERFIL_PADRAO),
+  permissoes: permissoesPadrao(PERFIL_PADRAO),
 };
 
 function parsePermissoes(valor) {
@@ -112,7 +338,7 @@ function parsePermissoes(valor) {
   try {
     const parsed = JSON.parse(valor);
     return parsed && typeof parsed === "object" ? parsed : {};
-  } catch (_) {
+  } catch {
     return {};
   }
 }
@@ -123,7 +349,7 @@ function parseModulos(valor) {
   try {
     const parsed = JSON.parse(valor);
     if (Array.isArray(parsed)) return parsed;
-  } catch (_) {
+  } catch {
     // formato antigo separado por vírgula
   }
   return String(valor)
@@ -139,12 +365,27 @@ function rotuloPerfil(perfil) {
 function conselhoDoUsuario(usuario) {
   if (usuario.crf) return `CRF ${usuario.crf}`;
   if (usuario.coren) return `COREN ${usuario.coren}`;
+  if (usuario.crefito) return `CREFITO ${usuario.crefito}`;
   if (usuario.crm) return `CRM ${usuario.crm}`;
   return "—";
 }
 
+const CONSELHOS = {
+  medico: { label: "CRM", campo: "crm" },
+  farmaceutico: { label: "CRF", campo: "crf" },
+  responsavel_tecnico: { label: "CRF", campo: "crf" },
+  enfermeiro: { label: "COREN", campo: "coren" },
+  tecnico_enfermagem: { label: "COREN", campo: "coren" },
+  terapeuta_ocupacional: { label: "CREFITO", campo: "crefito" },
+  coordenador_to: { label: "CREFITO", campo: "crefito" },
+};
+
+function conselhoDoPerfil(perfil) {
+  return CONSELHOS[perfil] || null;
+}
+
 function precisaConselho(perfil) {
-  return ["farmaceutico", "enfermeiro", "tecnico_enfermagem", "medico"].includes(perfil);
+  return Boolean(CONSELHOS[perfil]);
 }
 
 export default function RH() {
@@ -157,6 +398,29 @@ export default function RH() {
   const [saving, setSaving] = useState(false);
   const [usuarioParaDesativar, setUsuarioParaDesativar] = useState(null);
   const [form, setForm] = useState(FORM_INICIAL);
+  const [activeTab, setActiveTab] = useState("funcionarios");
+
+  const currentUser = useMemo(() => {
+    try {
+      const raw =
+        sessionStorage.getItem("axion_active_user") ||
+        localStorage.getItem("pharma_user");
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  }, []);
+
+  const perfilLogado = normalizarPerfil(currentUser.perfil || currentUser.cargo);
+  const podeGerenciarFuncionarios = ["administrador", "rh", "gestor"].includes(
+    perfilLogado
+  );
+  const podeGerenciarEscalas = [
+    "administrador",
+    "rh",
+    "gestor",
+    "coordenador",
+  ].includes(perfilLogado);
 
   const { data: usuarios = [], isLoading, isRefetching, refetch } = useQuery({
     queryKey: ["usuarios"],
@@ -176,10 +440,34 @@ export default function RH() {
     return Array.from(new Set(nomes)).sort((a, b) => a.localeCompare(b));
   }, [alas]);
 
+  const gestoresDisponiveis = useMemo(
+    () =>
+      usuarios.filter((usuario) => {
+        const perfil = normalizarPerfil(usuario.perfil);
+        return (
+          ["gestor", "administrador"].includes(perfil) &&
+          String(usuario.status_funcionario || "Ativo") !== "Desligado"
+        );
+      }),
+    [usuarios]
+  );
+
+  const coordenadoresDisponiveis = useMemo(
+    () =>
+      usuarios.filter((usuario) => {
+        const perfil = normalizarPerfil(usuario.perfil);
+        return (
+          ["coordenador", "gestor"].includes(perfil) &&
+          String(usuario.status_funcionario || "Ativo") !== "Desligado"
+        );
+      }),
+    [usuarios]
+  );
+
   const stats = useMemo(() => {
     const total = usuarios.length;
-    const farmaceuticos = usuarios.filter((u) =>
-      String(u.perfil || "").toLowerCase().includes("farmac")
+    const farmaceuticos = usuarios.filter(
+      (u) => String(u.perfil || "").toLowerCase() === "farmaceutico"
     ).length;
     const enfermagem = usuarios.filter((u) => {
       const perfil = String(u.perfil || "").toLowerCase();
@@ -197,7 +485,7 @@ export default function RH() {
 
     return usuarios.filter((usuario) => {
       const texto = normalizeSearch(
-        `${usuario.nome || ""} ${usuario.login || ""} ${usuario.perfil || ""} ${usuario.setor || ""} ${usuario.turno || ""} ${usuario.crf || ""} ${usuario.coren || ""} ${usuario.crm || ""}`
+        `${usuario.nome || ""} ${usuario.login || ""} ${usuario.perfil || ""} ${usuario.setor || ""} ${usuario.turno || ""} ${usuario.matricula || ""} ${usuario.matricula_empresa || ""} ${usuario.equipe || ""} ${usuario.crf || ""} ${usuario.coren || ""} ${usuario.crefito || ""} ${usuario.crm || ""}`
       );
       return termos.every((t) => texto.includes(t));
     });
@@ -205,30 +493,93 @@ export default function RH() {
 
   const abrirNovo = () => {
     setEditingId(null);
-    setForm(FORM_INICIAL);
+    setForm({ ...FORM_INICIAL, dataAdmissao: hojeISO() });
     setDialogOpen(true);
   };
 
   const abrirEdicao = (usuario) => {
+    const perfil = normalizarPerfil(usuario.perfil);
+    const info = perfilInfo(perfil);
+    const permitidos = info.modulos || [];
+    const modulosUsuario = parseModulos(usuario.modulos);
+    const modulosDefinidos =
+      Array.isArray(usuario.modulos) ||
+      (usuario.modulos !== null &&
+        usuario.modulos !== undefined &&
+        String(usuario.modulos).trim() !== "");
+    const modulos =
+      info.grupo === "adiado"
+        ? []
+        : modulosDefinidos
+        ? modulosUsuario.filter((modulo) => permitidos.includes(modulo))
+        : [...permitidos];
+
+    const permissoesUsuario = parsePermissoes(usuario.permissoes);
+    const permissoes = {};
+    modulos.forEach((modulo) => {
+      permissoes[modulo] = normalizarNivel(
+        perfil,
+        permissoesUsuario[modulo] || nivelPadrao(perfil, modulo)
+      );
+    });
+
     setEditingId(usuario.id);
     setForm({
       nome: usuario.nome || "",
       login: usuario.login || "",
       senha: "",
-      perfil: usuario.perfil || "farmaceutico",
+      perfil,
       crf: usuario.crf || "",
       coren: usuario.coren || "",
+      crefito: usuario.crefito || "",
       crm: usuario.crm || "",
       conselhoUf: usuario.conselho_uf || "",
       setor: usuario.setor || "",
       turno: usuario.turno || "Diurno",
-      modulos: parseModulos(usuario.modulos),
-      permissoes: parsePermissoes(usuario.permissoes),
+      matricula: usuario.matricula || "",
+      matriculaEmpresa: usuario.matricula_empresa || "",
+      tipoVinculo: usuario.tipo_vinculo || "CLT",
+      dataAdmissao: usuario.data_admissao || hojeISO(),
+      statusFuncionario: usuario.status_funcionario || "Ativo",
+      cargaHoraria: usuario.carga_horaria || "44h",
+      gestorId: usuario.gestor_id || "",
+      coordenadorId: usuario.coordenador_id || "",
+      observacoesRh: usuario.observacoes_rh || "",
+      modulos,
+      permissoes,
     });
     setDialogOpen(true);
   };
 
+  const selecionarPerfil = (valor) => {
+    const info = perfilInfo(valor);
+    const modulos = info.grupo === "adiado" ? [] : [...(info.modulos || [])];
+    setForm((prev) => ({
+      ...prev,
+      perfil: valor,
+      modulos,
+      permissoes: permissoesPadrao(valor, modulos),
+      crf: "",
+      coren: "",
+      crm: "",
+    }));
+  };
+
   const toggleModulo = (id) => {
+    const info = perfilInfo(form.perfil);
+    if (info.grupo === "adiado") {
+      toast.error("Este perfil ainda não possui módulo liberado.");
+      return;
+    }
+    if (!info.modulos.includes(id)) {
+      toast.error(
+        `O perfil ${info.label} não pode receber o módulo ${
+          MODULOS.find((modulo) => modulo.id === id)?.label || id
+        }.`
+      );
+      return;
+    }
+
     setForm((prev) => {
       const atual = prev.modulos || [];
       const ativo = atual.includes(id);
@@ -237,7 +588,7 @@ export default function RH() {
       if (ativo) {
         delete permissoes[id];
       } else if (!permissoes[id]) {
-        permissoes[id] = "operar";
+        permissoes[id] = normalizarNivel(prev.perfil, "operar");
       }
 
       return {
@@ -266,21 +617,30 @@ export default function RH() {
       toast.error("Informe a senha provisória.");
       return;
     }
-    if (!form.modulos.length) {
+
+    const infoPerfil = perfilInfo(form.perfil);
+    const conselho = conselhoDoPerfil(form.perfil);
+    const modulosPermitidos =
+      infoPerfil.grupo === "adiado" ? [] : [...(infoPerfil.modulos || [])];
+    const modulosFinais =
+      infoPerfil.grupo === "adiado"
+        ? []
+        : form.modulos.filter((modulo) => modulosPermitidos.includes(modulo));
+
+    if (infoPerfil.grupo !== "adiado" && modulosFinais.length === 0) {
       toast.error("Selecione pelo menos um módulo de acesso.");
       return;
     }
 
-    if (form.perfil === "farmaceutico" && !form.crf.trim()) {
-      toast.error("CRF é obrigatório para Farmacêutico.");
+    if (modulosFinais.length !== form.modulos.length && infoPerfil.grupo !== "adiado") {
+      toast.error(
+        `O perfil ${infoPerfil.label} possui módulo incompatível selecionado.`
+      );
       return;
     }
-    if (["enfermeiro", "tecnico_enfermagem"].includes(form.perfil) && !form.coren.trim()) {
-      toast.error("COREN é obrigatório para Enfermeiro/Técnico.");
-      return;
-    }
-    if (form.perfil === "medico" && !form.crm.trim()) {
-      toast.error("CRM é obrigatório para Médico.");
+
+    if (conselho && !String(form[conselho.campo] || "").trim()) {
+      toast.error(`${conselho.label} é obrigatório para ${infoPerfil.label}.`);
       return;
     }
 
@@ -294,30 +654,49 @@ export default function RH() {
       return;
     }
 
+    const permissoesFinais = {};
+    modulosFinais.forEach((modulo) => {
+      permissoesFinais[modulo] = normalizarNivel(
+        form.perfil,
+        form.permissoes?.[modulo] || nivelPadrao(form.perfil, modulo)
+      );
+    });
+
     const payload = {
       nome,
       login,
       perfil: form.perfil,
       cargo: form.perfil,
-      crf: form.perfil === "farmaceutico" || form.perfil === "administrador" ? form.crf.trim() : "",
-      coren:
-        form.perfil === "enfermeiro" || form.perfil === "tecnico_enfermagem"
-          ? form.coren.trim()
-          : "",
-      crm: form.perfil === "medico" ? form.crm.trim() : "",
+      crf: conselho?.campo === "crf" ? form.crf.trim() : "",
+      coren: conselho?.campo === "coren" ? form.coren.trim() : "",
+      crefito: conselho?.campo === "crefito" ? form.crefito.trim() : "",
+      crm: conselho?.campo === "crm" ? form.crm.trim() : "",
       conselho_uf: form.conselhoUf.trim(),
-      conselho_valido: precisaConselho(form.perfil)
-        ? Boolean(
-            (form.perfil === "farmaceutico" && form.crf.trim()) ||
-            (["enfermeiro", "tecnico_enfermagem"].includes(form.perfil) && form.coren.trim()) ||
-            (form.perfil === "medico" && form.crm.trim())
-          )
+      conselho_valido: conselho
+        ? Boolean(String(form[conselho.campo] || "").trim())
         : false,
       setor: form.setor.trim(),
       turno: form.turno,
-      modulos: JSON.stringify(form.modulos),
-      permissoes: JSON.stringify(form.permissoes || {}),
+      matricula: form.matricula.trim(),
+      matricula_empresa: form.matriculaEmpresa.trim(),
+      equipe: equipeDoPerfil(form.perfil),
+      tipo_vinculo: form.tipoVinculo,
+      data_admissao: form.dataAdmissao,
+      status_funcionario: form.statusFuncionario,
+      carga_horaria: form.cargaHoraria,
+      gestor_id: form.gestorId || null,
+      coordenador_id: form.coordenadorId || null,
+      observacoes_rh: form.observacoesRh.trim(),
+      modulos: JSON.stringify(modulosFinais),
+      permissoes: JSON.stringify(permissoesFinais),
     };
+
+    const mensagemSucesso =
+      infoPerfil.grupo === "adiado"
+        ? "Funcionário cadastrado sem acesso. O módulo deste perfil será liberado depois."
+        : editingId
+        ? "Funcionário atualizado com sucesso."
+        : "Funcionário cadastrado. No primeiro acesso ele criará a senha pessoal.";
 
     setSaving(true);
     try {
@@ -327,14 +706,14 @@ export default function RH() {
           payload.primeiro_acesso = true;
         }
         await db.entities.Usuario.update(editingId, payload);
-        toast.success("Funcionário atualizado com sucesso.");
+        toast.success(mensagemSucesso);
       } else {
         await db.entities.Usuario.create({
           ...payload,
           senha: form.senha.trim(),
           primeiro_acesso: true,
         });
-        toast.success("Funcionário cadastrado. No primeiro acesso ele criará a senha pessoal.");
+        toast.success(mensagemSucesso);
       }
 
       await queryClient.invalidateQueries({ queryKey: ["usuarios"] });
@@ -358,6 +737,10 @@ export default function RH() {
     }
   };
 
+  const perfilAtual = perfilInfo(form.perfil);
+  const conselhoAtual = conselhoDoPerfil(form.perfil);
+  const tabAtual = podeGerenciarFuncionarios ? activeTab : "escalas";
+
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
@@ -372,11 +755,14 @@ export default function RH() {
             <span className="p-2 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-purple-600 text-white shadow-md shadow-indigo-600/25">
               <Users className="w-6 h-6" />
             </span>
-            Gestão de Funcionários
+            {tabAtual === "escalas"
+              ? "Escalas e Equipes"
+              : "Gestão de Funcionários"}
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-1 max-w-2xl">
-            Cadastro central de funcionários, perfis, conselhos, setores e módulos de acesso.
-            Todas as edições consultam este mesmo cadastro.
+            {tabAtual === "escalas"
+              ? "Escalas por equipe, plantões, turnos e conflitos. Enfermagem junto com técnicos; farmácia junto com auxiliares."
+              : "Cadastro central de funcionários, perfis, conselhos, equipes, gestores, coordenadores e módulos de acesso."}
           </p>
         </div>
 
@@ -390,17 +776,50 @@ export default function RH() {
             <RefreshCw className={cn("w-4 h-4", isRefetching && "animate-spin")} />
             Atualizar
           </Button>
-          <Button
-            onClick={abrirNovo}
-            className="h-10 text-xs font-bold gap-2 bg-indigo-600 hover:bg-indigo-700 text-white"
-          >
-            <UserPlus className="w-4 h-4" />
-            Novo Funcionário
-          </Button>
+          {podeGerenciarFuncionarios && (
+            <Button
+              onClick={abrirNovo}
+              className="h-10 text-xs font-bold gap-2 bg-indigo-600 hover:bg-indigo-700 text-white"
+            >
+              <UserPlus className="w-4 h-4" />
+              Novo Funcionário
+            </Button>
+          )}
         </div>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="flex flex-wrap gap-2">
+        {podeGerenciarFuncionarios && (
+          <button
+            type="button"
+            onClick={() => setActiveTab("funcionarios")}
+            className={cn(
+              "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition-colors",
+              tabAtual === "funcionarios"
+                ? "border-indigo-600 bg-indigo-600 text-white"
+                : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+            )}
+          >
+            <Users className="h-4 w-4" />
+            Funcionários
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setActiveTab("escalas")}
+          className={cn(
+            "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition-colors",
+            tabAtual === "escalas"
+              ? "border-indigo-600 bg-indigo-600 text-white"
+              : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+          )}
+        >
+          <CalendarDays className="h-4 w-4" />
+          Escalas
+        </button>
+      </div>
+
+      <div className={cn("grid grid-cols-2 lg:grid-cols-4 gap-3", tabAtual !== "funcionarios" && "hidden")}>
         <Card className="p-4 rounded-2xl border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total de Funcionários</p>
           <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">{stats.total}</p>
@@ -423,7 +842,12 @@ export default function RH() {
         </Card>
       </div>
 
-      <Card className="p-4 rounded-2xl border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
+      <Card
+        className={cn(
+          "p-4 rounded-2xl border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs",
+          tabAtual !== "funcionarios" && "hidden"
+        )}
+      >
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <Input
@@ -435,7 +859,12 @@ export default function RH() {
         </div>
       </Card>
 
-      <Card className="rounded-2xl border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
+      <Card
+        className={cn(
+          "rounded-2xl border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden",
+          tabAtual !== "funcionarios" && "hidden"
+        )}
+      >
         <div className="overflow-x-auto">
           <Table>
             <TableHeader className="bg-slate-50 dark:bg-slate-800/60">
@@ -480,7 +909,13 @@ export default function RH() {
                               {usuario.nome || "Sem nome"}
                             </p>
                             <p className="text-[10px] text-slate-500">
-                              {usuario.especialidade || "—"}
+                              {usuario.matricula
+                                ? `Mat. ${usuario.matricula}${
+                                    usuario.matricula_empresa
+                                      ? ` · Empresa ${usuario.matricula_empresa}`
+                                      : ""
+                                  }`
+                                : usuario.especialidade || "—"}
                             </p>
                           </div>
                         </div>
@@ -514,7 +949,12 @@ export default function RH() {
                           <Building2 className="w-3.5 h-3.5 text-slate-400" />
                           <span className="truncate max-w-[150px]">{usuario.setor || "Geral"}</span>
                         </div>
-                        <p className="text-[10px] text-slate-400 mt-0.5">{usuario.turno || "Turno não informado"}</p>
+                        <p className="text-[10px] text-slate-400 mt-0.5">
+                          {usuario.turno || "Turno não informado"} ·{" "}
+                          {rotuloEquipe(
+                            usuario.equipe || equipeDoPerfil(usuario.perfil)
+                          )}
+                        </p>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1 max-w-[260px]">
@@ -536,8 +976,16 @@ export default function RH() {
                         </div>
                       </TableCell>
                       <TableCell className="text-center">
-                        <Badge className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
-                          Ativo
+                        <Badge
+                          className={cn(
+                            "text-[10px]",
+                            String(usuario.status_funcionario || "Ativo") ===
+                              "Ativo"
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
+                              : "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800"
+                          )}
+                        >
+                          {usuario.status_funcionario || "Ativo"}
                         </Badge>
                       </TableCell>
                       <TableCell>
@@ -570,6 +1018,15 @@ export default function RH() {
           </Table>
         </div>
       </Card>
+
+      {tabAtual === "escalas" && (
+        <EscalasTab
+          usuarios={usuarios}
+          setores={setores}
+          currentUser={currentUser}
+          podeGerenciar={podeGerenciarEscalas}
+        />
+      )}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
@@ -619,59 +1076,80 @@ export default function RH() {
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs font-semibold">Perfil</Label>
-                <Select
-                  value={form.perfil}
-                  onValueChange={(value) => setForm((prev) => ({ ...prev, perfil: value }))}
-                >
+                <Select value={form.perfil} onValueChange={selecionarPerfil}>
                   <SelectTrigger className="h-9 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {PERFIS.map((perfil) => (
-                      <SelectItem key={perfil.value} value={perfil.value}>
-                        {perfil.label}
-                      </SelectItem>
-                    ))}
+                    <SelectGroup>
+                      <SelectLabel>Perfis ativos</SelectLabel>
+                      {PERFIS.filter((perfil) => perfil.grupo === "ativo").map((perfil) => (
+                        <SelectItem key={perfil.value} value={perfil.value}>
+                          {perfil.label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                    {PERFIS.some((perfil) => perfil.grupo === "adiado") && (
+                      <>
+                        <SelectSeparator />
+                        <SelectGroup>
+                          <SelectLabel>Em breve — cadastro sem acesso</SelectLabel>
+                          {PERFIS.filter((perfil) => perfil.grupo === "adiado").map(
+                            (perfil) => (
+                              <SelectItem key={perfil.value} value={perfil.value}>
+                                {perfil.label}
+                              </SelectItem>
+                            )
+                          )}
+                        </SelectGroup>
+                      </>
+                    )}
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">
-                  {form.perfil === "medico" ? "CRM" : form.perfil === "farmaceutico" || form.perfil === "administrador" ? "CRF" : "COREN"}
-                </Label>
-                <Input
-                  value={
-                    form.perfil === "medico"
-                      ? form.crm
-                      : form.perfil === "farmaceutico" || form.perfil === "administrador"
-                        ? form.crf
-                        : form.coren
-                  }
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    setForm((prev) => ({
-                      ...prev,
-                      ...(prev.perfil === "medico"
-                        ? { crm: value }
-                        : prev.perfil === "farmaceutico" || prev.perfil === "administrador"
-                          ? { crf: value }
-                          : { coren: value }),
-                    }));
-                  }}
-                  placeholder="Número do conselho"
-                  className="h-9 text-xs font-mono"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">UF do conselho</Label>
-                <Input
-                  value={form.conselhoUf}
-                  onChange={(e) => setForm((prev) => ({ ...prev, conselhoUf: e.target.value.toUpperCase() }))}
-                  placeholder="Ex: SP"
-                  maxLength={2}
-                  className="h-9 text-xs font-mono uppercase"
-                />
-              </div>
+
+              {conselhoAtual ? (
+                <>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold">
+                      {conselhoAtual.label}
+                    </Label>
+                    <Input
+                      value={form[conselhoAtual.campo] || ""}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          [conselhoAtual.campo]: e.target.value,
+                        }))
+                      }
+                      placeholder="Número do conselho"
+                      className="h-9 text-xs font-mono"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold">UF do conselho</Label>
+                    <Input
+                      value={form.conselhoUf}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          conselhoUf: e.target.value.toUpperCase(),
+                        }))
+                      }
+                      placeholder="Ex: SP"
+                      maxLength={2}
+                      className="h-9 text-xs font-mono uppercase"
+                    />
+                  </div>
+                </>
+              ) : (
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold">Conselho</Label>
+                  <div className="flex h-9 items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-400">
+                    Não se aplica a este perfil
+                  </div>
+                </div>
+              )}
               <div className="space-y-1.5">
                 <Label className="text-xs font-semibold">Setor / Ala</Label>
                 <Select
@@ -714,49 +1192,313 @@ export default function RH() {
               </div>
             </div>
 
+            <div className="rounded-xl border border-slate-200 p-3.5 dark:border-slate-800">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                  Dados do funcionário
+                </p>
+                <Badge variant="outline" className="text-[10px]">
+                  Equipe: {rotuloEquipe(equipeDoPerfil(form.perfil))}
+                </Badge>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold">Matrícula</Label>
+                  <Input
+                    value={form.matricula}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, matricula: e.target.value }))
+                    }
+                    placeholder="Ex: 2026-001"
+                    className="h-9 text-xs font-mono"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold">Matrícula da empresa</Label>
+                  <Input
+                    value={form.matriculaEmpresa}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        matriculaEmpresa: e.target.value,
+                      }))
+                    }
+                    placeholder="Ex: EMP-001"
+                    className="h-9 text-xs font-mono"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold">Vínculo</Label>
+                  <Select
+                    value={form.tipoVinculo}
+                    onValueChange={(value) =>
+                      setForm((prev) => ({ ...prev, tipoVinculo: value }))
+                    }
+                  >
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {TIPOS_VINCULO.map((vinculo) => (
+                        <SelectItem key={vinculo} value={vinculo}>
+                          {vinculo}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold">Admissão</Label>
+                  <Input
+                    type="date"
+                    value={form.dataAdmissao}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, dataAdmissao: e.target.value }))
+                    }
+                    className="h-9 text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold">Carga horária</Label>
+                  <Select
+                    value={form.cargaHoraria}
+                    onValueChange={(value) =>
+                      setForm((prev) => ({ ...prev, cargaHoraria: value }))
+                    }
+                  >
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CARGAS_HORARIAS.map((carga) => (
+                        <SelectItem key={carga} value={carga}>
+                          {carga}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold">Situação</Label>
+                  <Select
+                    value={form.statusFuncionario}
+                    onValueChange={(value) =>
+                      setForm((prev) => ({ ...prev, statusFuncionario: value }))
+                    }
+                  >
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUS_FUNCIONARIO.map((status) => (
+                        <SelectItem key={status} value={status}>
+                          {status}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold">Gestor</Label>
+                  <Select
+                    value={form.gestorId || "nenhum"}
+                    onValueChange={(value) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        gestorId: value === "nenhum" ? "" : value,
+                      }))
+                    }
+                  >
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="nenhum">Sem gestor</SelectItem>
+                      {gestoresDisponiveis.map((gestor) => (
+                        <SelectItem key={gestor.id} value={gestor.id}>
+                          {gestor.nome}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold">Coordenador</Label>
+                  <Select
+                    value={form.coordenadorId || "nenhum"}
+                    onValueChange={(value) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        coordenadorId: value === "nenhum" ? "" : value,
+                      }))
+                    }
+                  >
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="nenhum">Sem coordenador</SelectItem>
+                      {coordenadoresDisponiveis.map((coordenador) => (
+                        <SelectItem key={coordenador.id} value={coordenador.id}>
+                          {coordenador.nome}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
+                  <Label className="text-xs font-semibold">Observações do RH</Label>
+                  <Textarea
+                    value={form.observacoesRh}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        observacoesRh: e.target.value,
+                      }))
+                    }
+                    placeholder="Férias, restrições, observações de contratação, etc."
+                    rows={2}
+                    className="text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div
+              className={cn(
+                "rounded-xl border p-3.5",
+                perfilAtual.grupo === "adiado"
+                  ? "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30"
+                  : "border-indigo-200 bg-indigo-50/60 dark:border-indigo-900 dark:bg-indigo-950/30"
+              )}
+            >
+              <div className="flex items-start gap-2.5">
+                {perfilAtual.grupo === "adiado" ? (
+                  <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                ) : (
+                  <Info className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                )}
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                    {perfilAtual.label}
+                  </p>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                    {perfilAtual.descricao}
+                  </p>
+                  {perfilAtual.grupo === "adiado" ? (
+                    <p className="mt-1.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                      Sem módulo liberado por enquanto. O cadastro fica pronto, mas o
+                      funcionário não acessa o sistema até o módulo ser criado.
+                    </p>
+                  ) : (
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {perfilAtual.modulos.map((moduloId) => (
+                        <Badge
+                          key={moduloId}
+                          variant="outline"
+                          className="border-indigo-200 bg-white text-[10px] font-semibold text-indigo-700 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-300"
+                        >
+                          {MODULOS.find((modulo) => modulo.id === moduloId)?.label ||
+                            moduloId}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
             <div className="space-y-2">
               <Label className="text-xs font-semibold">Módulos de acesso</Label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {MODULOS.map((modulo) => {
-                  const ativo = form.modulos.includes(modulo.id);
-                  return (
-                    <button
-                      type="button"
-                      key={modulo.id}
-                      onClick={() => toggleModulo(modulo.id)}
-                      className={cn(
-                        "flex items-center gap-2 px-3 py-2 rounded-lg border text-left text-xs font-semibold transition-colors",
-                        ativo
-                          ? "bg-indigo-50 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-800 text-indigo-800 dark:text-indigo-200"
-                          : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "w-4 h-4 rounded border flex items-center justify-center shrink-0",
-                          ativo
-                            ? "bg-indigo-600 border-indigo-600 text-white"
-                            : "border-slate-300 dark:border-slate-600"
-                        )}
-                      >
-                        {ativo && <Check className="w-3 h-3" />}
-                      </span>
-                      {modulo.label}
-                    </button>
-                  );
-                })}
-              </div>
+              {perfilAtual.grupo === "adiado" ? (
+                <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
+                  <Lock className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>
+                    Nenhum módulo disponível. Este perfil será liberado quando o
+                    módulo correspondente existir.
+                  </span>
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {MODULOS_ATIVOS.map((modulo) => {
+                      const ativo = form.modulos.includes(modulo.id);
+                      const permitido = perfilAtual.modulos.includes(modulo.id);
+                      return (
+                        <button
+                          type="button"
+                          key={modulo.id}
+                          disabled={!permitido}
+                          onClick={() => toggleModulo(modulo.id)}
+                          title={
+                            permitido
+                              ? undefined
+                              : `Não permitido para ${perfilAtual.label}`
+                          }
+                          className={cn(
+                            "flex items-center gap-2 px-3 py-2 rounded-lg border text-left text-xs font-semibold transition-colors",
+                            ativo
+                              ? "bg-indigo-50 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-800 text-indigo-800 dark:text-indigo-200"
+                              : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300",
+                            !permitido &&
+                              "cursor-not-allowed border-dashed opacity-45 bg-slate-50 dark:bg-slate-900"
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "w-4 h-4 rounded border flex items-center justify-center shrink-0",
+                              ativo
+                                ? "bg-indigo-600 border-indigo-600 text-white"
+                                : "border-slate-300 dark:border-slate-600"
+                            )}
+                          >
+                            {ativo ? (
+                              <Check className="w-3 h-3" />
+                            ) : !permitido ? (
+                              <Lock className="w-2.5 h-2.5 text-slate-400" />
+                            ) : null}
+                          </span>
+                          {modulo.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="pt-1">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                      Módulos em breve — sem acesso
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {MODULOS_EM_BREVE.map((modulo) => (
+                        <span
+                          key={modulo.id}
+                          className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
+                        >
+                          <Lock className="w-2.5 h-2.5" />
+                          {modulo.label}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
 
             {form.modulos.length > 0 && (
               <div className="space-y-2">
                 <Label className="text-xs font-semibold">Permissões por módulo</Label>
                 <p className="text-[10px] text-slate-500 -mt-1">
-                  Ver = somente leitura • Operar = rotina do setor • Gerenciar = inclui exclusões e configurações.
+                  Ver = somente leitura • Operar = rotina do setor • Gerenciar = inclui
+                  exclusões e configurações. O nível fica registrado no cadastro.
                 </p>
                 <div className="space-y-1.5">
                   {form.modulos.map((moduloId) => {
                     const modulo = MODULOS.find((item) => item.id === moduloId);
+                    const nivelAtual = normalizarNivel(
+                      form.perfil,
+                      form.permissoes?.[moduloId] ||
+                        nivelPadrao(form.perfil, moduloId)
+                    );
                     return (
                       <div
                         key={moduloId}
@@ -766,11 +1508,14 @@ export default function RH() {
                           {modulo?.label || moduloId}
                         </span>
                         <Select
-                          value={form.permissoes?.[moduloId] || "operar"}
+                          value={nivelAtual}
                           onValueChange={(value) =>
                             setForm((prev) => ({
                               ...prev,
-                              permissoes: { ...(prev.permissoes || {}), [moduloId]: value },
+                              permissoes: {
+                                ...(prev.permissoes || {}),
+                                [moduloId]: normalizarNivel(prev.perfil, value),
+                              },
                             }))
                           }
                         >
@@ -778,7 +1523,9 @@ export default function RH() {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            {NIVEIS.map((nivel) => (
+                            {NIVEIS.filter((nivel) =>
+                              niveisPermitidos(form.perfil).includes(nivel.value)
+                            ).map((nivel) => (
                               <SelectItem key={nivel.value} value={nivel.value}>
                                 {nivel.label}
                               </SelectItem>
