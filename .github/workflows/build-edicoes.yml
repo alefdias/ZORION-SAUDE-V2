@@ -142,6 +142,8 @@ jobs:
 
           for candidate in \
             "src-tauri/target/release/zorion-${{ matrix.edition }}.exe" \
+            "src-tauri/target/release/zorion-to.exe" \
+            "src-tauri/target/release/zorion-terapia_ocupacional.exe" \
             "src-tauri/target/release/zorion-saude.exe" \
             "src-tauri/target/release/Zorion Saude.exe"; do
             if [ -f "$candidate" ]; then
@@ -191,7 +193,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ needs.version.outputs.version }}
-          name: 'ZORION v${{ needs.version.outputs.version }} — Edições'
+          name: 'ZORION ${{ needs.version.outputs.version }} — Edições'
           body: |
             ## ZORION — Edições Windows
 
