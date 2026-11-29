@@ -61,7 +61,6 @@ import {
   Upload,
   Users,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { FolhaAprazamentoEnfermagem } from "@/components/enfermagem/FolhaAprazamentoEnfermagem";
 import {
@@ -820,51 +819,30 @@ export default function Enfermagem() {
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900">
-              <Users className="h-4 w-4 text-slate-400" />
-              <Select
-                value={pacienteSelecionado ? String(pacienteSelecionado.id) : ""}
-                onValueChange={setSelectedPatientId}
-              >
-                <SelectTrigger className="h-8 w-[260px] border-none text-xs shadow-none">
-                  <SelectValue placeholder="Selecionar paciente" />
-                </SelectTrigger>
-                <SelectContent>
-                  {pacientesAtivos.map((paciente) => (
-                    <SelectItem key={paciente.id} value={String(paciente.id)}>
-                      {paciente.nome} · {paciente.alaNome || "Sem ala"} /{" "}
-                      {paciente.leito || "S/L"}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+          {!["painel", "pacientes", "aprazamento", "plantao", "configuracao"].includes(tab) && (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5">
+                <Users className="h-4 w-4 text-slate-400" />
+                <Select
+                  value={pacienteSelecionado ? String(pacienteSelecionado.id) : ""}
+                  onValueChange={setSelectedPatientId}
+                >
+                  <SelectTrigger className="h-8 w-[260px] border-none text-xs shadow-none">
+                    <SelectValue placeholder="Selecionar paciente" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {pacientesAtivos.map((paciente) => (
+                      <SelectItem key={paciente.id} value={String(paciente.id)}>
+                        {paciente.nome} · {paciente.alaNome || "Sem ala"} /{" "}
+                        {paciente.leito || "S/L"}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-          </div>
+          )}
         </header>
-
-        <div className="flex flex-wrap gap-2">
-          {TABS.map((item) => {
-            const Icon = item.icon;
-            const ativo = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTab(item.id)}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-bold transition-colors",
-                  ativo
-                    ? "border-blue-600 bg-blue-600 text-white"
-                    : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-                )}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
 
         {tab === "painel" && (
           <div className="space-y-5">

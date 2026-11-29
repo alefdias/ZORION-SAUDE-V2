@@ -45,18 +45,7 @@
     "windows": {
       "digestAlgorithm": "sha256",
       "timestampUrl": "http://timestamp.digicert.com",
-      "tsp": false,
-      "signCommand": {
-        "cmd": "powershell",
-        "args": [
-          "-NoProfile",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "scripts/sign/sign-windows.ps1",
-          "%1"
-        ]
-      }
+      "tsp": false
     }
   }
 }

@@ -32,7 +32,12 @@ import { ServerConnectionBadge } from "@/components/ServerConnectionBadge";
 import { cn } from "@/lib/utils";
 import { db } from "@/api/db";
 import { useEdition } from "@/lib/EditionContext";
-import { getEditionBranding } from "@/components/layout/navigationConfig";
+import {
+  ALL_THEME_CLASSES,
+  THEMES_LIST,
+  getEditionBranding,
+  updateFaviconForTheme,
+} from "@/components/layout/navigationConfig";
 
 const MODULES = [
   {
@@ -259,15 +264,25 @@ export function WelcomeScreen({ onEnter }) {
   const [loggedInUser, setLoggedInUser] = useState(null);
   const [availableUsers, setAvailableUsers] = useState([]);
 
-  // Garante modo claro em todas as edições
-  useEffect(() => {
+  // Tema visual selecionável já na tela de login (somente modo claro)
+  const [activeTheme, setActiveTheme] = useState(() => {
     const saved = localStorage.getItem("zorion_theme") || "theme-ocean";
-    const safeTheme = saved === "theme-midnight" ? "theme-ocean" : saved;
-    document.documentElement.classList.remove("dark", "theme-midnight");
+    return THEMES_LIST.some((t) => t.id === saved) ? saved : "theme-ocean";
+  });
+
+  const handleChangeTheme = (themeId) => {
+    const safeTheme = THEMES_LIST.some((t) => t.id === themeId) ? themeId : "theme-ocean";
+    document.documentElement.classList.remove(...ALL_THEME_CLASSES);
     document.documentElement.classList.add(safeTheme);
-    if (saved === "theme-midnight") {
-      localStorage.setItem("zorion_theme", "theme-ocean");
-    }
+    localStorage.setItem("zorion_theme", safeTheme);
+    updateFaviconForTheme(safeTheme);
+    setActiveTheme(safeTheme);
+    window.dispatchEvent(new CustomEvent("zorion-theme-change", { detail: safeTheme }));
+  };
+
+  useEffect(() => {
+    handleChangeTheme(activeTheme);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Mantém o módulo selecionado alinhado à edição
@@ -523,8 +538,36 @@ export function WelcomeScreen({ onEnter }) {
     >
       <Toaster position="top-right" richColors />
 
-      {/* Top Floating Controls */}
-      <div className="fixed top-4 right-4 sm:top-6 sm:right-6 z-20 flex items-center gap-2">
+      {/* Top Floating Controls: Seletor de Temas + Status do Servidor */}
+      <div className="fixed top-4 right-4 sm:top-6 sm:right-6 z-20 flex flex-wrap items-center justify-end gap-2">
+        <div
+          className="flex items-center gap-1 rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 px-2 py-1 shadow-sm"
+          title="Escolher tema do sistema"
+        >
+          {THEMES_LIST.map((t) => {
+            const selected = activeTheme === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => handleChangeTheme(t.id)}
+                title={t.name}
+                aria-label={`Tema ${t.name}`}
+                className={cn(
+                  "w-6 h-6 rounded-full flex items-center justify-center transition-all cursor-pointer",
+                  selected
+                    ? "ring-2 ring-offset-1 ring-slate-900 scale-110"
+                    : "opacity-75 hover:opacity-100 hover:scale-105"
+                )}
+              >
+                <span
+                  className="w-4 h-4 rounded-full shadow-2xs"
+                  style={{ backgroundColor: t.color }}
+                />
+              </button>
+            );
+          })}
+        </div>
         <ServerConnectionBadge />
       </div>
 

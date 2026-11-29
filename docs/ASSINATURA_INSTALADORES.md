@@ -14,12 +14,11 @@ Sem certificado, os arquivos são gerados **sem assinatura** e o Windows mostra
 
 ## Onde a assinatura entra
 
-1. O Tauri chama `scripts/sign/sign-windows.ps1` via
-   `src-tauri/tauri.conf.json` (`bundle.windows.signCommand`).
+1. O Tauri gera o executável e os instaladores MSI/NSIS.
 2. O workflow do GitHub Actions prepara o PFX a partir do secret
    `ZORION_SIGN_PFX_BASE64`.
-3. Depois do build, `scripts/sign/sign-artifacts.ps1` assina também os
-   instaladores MSI/NSIS e os portáteis.
+3. Depois do build, `scripts/sign/sign-artifacts.ps1` assina os instaladores
+   MSI/NSIS e os portáteis.
 4. O Release publica os arquivos assinados e os checksums SHA-256.
 
 ## Configuração no GitHub

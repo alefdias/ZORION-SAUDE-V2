@@ -32,9 +32,8 @@ Converter o PFX para Base64 no Windows:
   Set-Clipboard
 ```
 
-O workflow decodifica o certificado antes do build. O Tauri usa o
-`signCommand` configurado em `src-tauri/tauri.conf.json` e assina o executável
-principal; depois o workflow assina também os instaladores e os portáteis.
+O workflow decodifica o certificado antes do build. O build do Tauri gera os artefatos e, em seguida, o workflow assina os
+instaladores e os portáteis com o certificado configurado.
 
 ## Build local no Windows
 
