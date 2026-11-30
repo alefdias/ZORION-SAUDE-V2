@@ -18,6 +18,12 @@ export const EQUIPES = [
     perfis: ["medico"],
   },
   {
+    id: "servico_social",
+    label: "Serviço Social",
+    descricao: "Assistente Social e Coordenador de Serviço Social",
+    perfis: ["assistente_social", "coordenador_ss"],
+  },
+  {
     id: "administrativo",
     label: "Administrativo",
     descricao: "Gestor, Coordenador, RH, Diretoria e Recepção",

@@ -1,6 +1,6 @@
 [package]
 name = "zorion-saude"
-version = "3.4.0"
+version = "3.5.0"
 description = "ZORION Saúde — sistema de gestão hospitalar"
 authors = ["Alef de Araujo Dias"]
 license = "LicenseRef-Proprietary"

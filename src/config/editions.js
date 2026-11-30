@@ -171,6 +171,21 @@ export const EDITIONS = {
     pages: ["TerapiaOcupacional"],
   },
 
+  servico_social: {
+    id: "servico_social",
+    name: "ZORION Serviço Social",
+    shortName: "Serviço Social",
+    description:
+      "Estudo social, atendimentos, visitas, encaminhamentos, benefícios e alta",
+    defaultPage: "ServicoSocial",
+    readOnly: false,
+    enabled: true,
+    dbUser: "zorion_ss",
+    moduleKey: "servico_social",
+    sections: ["servico_social"],
+    pages: ["ServicoSocial"],
+  },
+
   carrinho: {
     id: "carrinho",
     name: "ZORION Carrinho",

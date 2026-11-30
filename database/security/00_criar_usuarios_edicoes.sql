@@ -45,27 +45,31 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'zorion_to') THEN
     CREATE ROLE zorion_to LOGIN PASSWORD 'TROQUE_SENHA_TO';
   END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'zorion_ss') THEN
+    CREATE ROLE zorion_ss LOGIN PASSWORD 'TROQUE_SENHA_SS';
+  END IF;
 END $$;
 
 -- Conexão com o banco atual
 DO $$
 BEGIN
   EXECUTE format(
-    'GRANT CONNECT ON DATABASE %I TO zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to',
+    'GRANT CONNECT ON DATABASE %I TO zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to, zorion_ss',
     current_database()
   );
 END $$;
 
 -- Acesso ao schema
 GRANT USAGE ON SCHEMA public TO
-  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to;
+  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to, zorion_ss;
 
 -- Leitura para todos
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO
-  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to;
+  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to, zorion_ss;
 
 GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO
-  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to;
+  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to, zorion_ss;
 
 -- Farmácia Central e Satélite: operação do dia a dia
 GRANT INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO
@@ -77,7 +81,7 @@ REVOKE INSERT, UPDATE, DELETE ON "Usuario" FROM
 
 -- Todos podem alterar apenas a própria senha no primeiro acesso
 GRANT UPDATE ("senha", "primeiro_acesso") ON "Usuario" TO
-  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to;
+  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to, zorion_ss;
 
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO
   zorion_central, zorion_satelite;
@@ -162,13 +166,26 @@ REVOKE INSERT, UPDATE, DELETE ON
   "PrescricaoPaciente", "NotificacaoFarmacia", "Usuario", "Paciente"
   FROM zorion_to;
 
+-- Serviço Social: tabelas próprias; nunca estoque, prescrição ou usuários
+GRANT INSERT, UPDATE, DELETE ON
+  "SSEstudoSocial", "SSAtendimento", "SSVisita",
+  "SSEncaminhamento", "SSBeneficio", "SSAlta"
+  TO zorion_ss;
+GRANT INSERT ON "Auditoria" TO zorion_ss;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO zorion_ss;
+
+REVOKE INSERT, UPDATE, DELETE ON
+  "Medicamento", "Lote", "Entrada", "Saida", "Inventario", "InventarioItem",
+  "PrescricaoPaciente", "NotificacaoFarmacia", "Usuario", "Paciente"
+  FROM zorion_ss;
+
 -- Diretoria: SOMENTE leitura
 -- Nenhum GRANT de INSERT/UPDATE/DELETE é dado a zorion_diretoria.
 
 -- Novas tabelas/sequências criadas no futuro
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
   GRANT SELECT ON TABLES TO
-  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to;
+  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to, zorion_ss;
 
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
   GRANT INSERT, UPDATE, DELETE ON TABLES TO
@@ -176,7 +193,7 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public
 
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
   GRANT USAGE, SELECT ON SEQUENCES TO
-  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to;
+  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to, zorion_ss;
 
 -- Conferência
 SELECT rolname, rolcanlogin

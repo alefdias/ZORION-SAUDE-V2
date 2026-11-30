@@ -22,6 +22,7 @@ export const HOSPITAL_MODULES = [
   "Médico",
   "Enfermagem",
   "Terapia Ocupacional",
+  "Serviço Social",
   "Recepção",
   "RT",
   "Diretoria",
@@ -102,6 +103,14 @@ export const CHAT_CHANNELS = [
     tag: "TO",
   },
   {
+    id: "modulo_ss",
+    nome: "Serviço Social",
+    descricao: "Equipe de Serviço Social, benefícios, rede e altas",
+    categoria: "modulo",
+    cor: "teal",
+    tag: "Serviço Social",
+  },
+  {
     id: "modulo_recepcao",
     nome: "Recepção / Internação",
     descricao: "Internações, leitos, altas e visitas",
@@ -127,6 +136,7 @@ export function normalizeModuleLabel(raw) {
   if (s.includes("medic") || s.includes("médic")) return "Médico";
   if (s.includes("enferm")) return "Enfermagem";
   if (s.includes("terapia") || s === "to") return "Terapia Ocupacional";
+  if (s.includes("social") || s === "ss") return "Serviço Social";
   if (s.includes("recep")) return "Recepção";
   if (s === "rt" || s.includes("responsavel") || s.includes("técnic")) return "RT";
   if (s.includes("diretor")) return "Diretoria";
@@ -170,6 +180,7 @@ export async function ensureChatTable() {
       ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "coren" TEXT;
       ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "crf" TEXT;
       ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "crefito" TEXT;
+      ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "cress" TEXT;
       ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "especialidade" TEXT;
     `;
     await invoke("execute_postgres", { ip, dbName, user, password, query });
@@ -224,7 +235,7 @@ export const ChatService = {
       await ensureChatTable();
       const { ip, dbName, user, password } = getPgConfig();
       const query = `
-        SELECT "id", "nome", "login", "perfil", "crm", "coren", "crf", "crefito", "especialidade",
+        SELECT "id", "nome", "login", "perfil", "crm", "coren", "crf", "crefito", "cress", "especialidade",
                COALESCE("status_online", 'offline') as status_online,
                "ultimo_acesso", "modulo_ativo"
         FROM "Usuario"

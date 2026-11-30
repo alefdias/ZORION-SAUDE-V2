@@ -1,7 +1,7 @@
 # ZORION v2 — Status dos Módulos
 
-**Versão do projeto:** 3.4.0
-**Data:** 28/11/2026
+**Versão do projeto:** 3.5.0
+**Data:** 30/11/2026
 **Regra deste documento:** somente a **Farmácia Central** está **FINALIZADA**. Todos os demais módulos estão **EM CONSTRUÇÃO**.
 
 ---
@@ -40,6 +40,7 @@ Cada edição é definida por:
 | Carrinho | Carrinho de Parada | 🚧 Em construção (desativado) | `zorion-carrinho` | 5179 |
 | Enfermagem | Assistência de Enfermagem | 🚧 Em construção | `zorion-enfermagem` | 5181 |
 | Terapia Ocupacional | Avaliação e reabilitação | 🚧 Em construção | `zorion-to` | 5182 |
+| Serviço Social | Proteção e direitos sociais | 🚧 Em construção | `zorion-ss` | 5183 |
 | Recepção | Admissão, alta e leitos | 🚧 Em construção | `zorion-recepcao` | 5180 |
 
 > **Somente a Farmácia Central está finalizada.** Os módulos abaixo têm funcionalidades implementadas, mas ainda não são considerados concluídos.
@@ -59,6 +60,7 @@ Cada edição é definida por:
 | Recepção | `recepcao` | `recepcao` | `Recepcao` | `zorion_recepcao` |
 | Enfermagem | `enfermagem` | `enfermagem` | `Enfermagem` | `zorion_enfermagem` |
 | Terapia Ocupacional | `terapia_ocupacional` | `terapia_ocupacional` | `TerapiaOcupacional` | `zorion_to` |
+| Serviço Social | `servico_social` | `servico_social` | `ServicoSocial` | `zorion_ss` |
 | Carrinho | `carrinho` | `carrinho_parada` | `CarrinhoParada` | `zorion_carrinho` |
 
 O Carrinho está com `enabled: false` e não entra no build de release.
@@ -219,7 +221,7 @@ A Satélite **não prescreve**. Ela apenas:
 - mensagem de acesso bloqueado no login;
 - matrícula, vínculo, admissão, carga horária e situação do funcionário;
 - gestor e coordenador vinculados ao funcionário;
-- equipes de Enfermagem, Farmácia, Médica e Administrativo;
+- equipes de Enfermagem, Farmácia, Médica, Serviço Social e Administrativo;
 - cadastro de gestor e coordenador;
 - escalas de trabalho por equipe;
 - turnos Manhã, Tarde, Noite e Diurno;
@@ -247,6 +249,8 @@ A Satélite **não prescreve**. Ela apenas:
 | Enfermeiro | Enfermagem | gerenciar |
 | Técnico de Enfermagem | Enfermagem | operar |
 | Recepcionista | Recepção | operar |
+| Assistente Social | Serviço Social | gerenciar |
+| Coordenador de Serviço Social | Serviço Social | gerenciar |
 
 ### Perfis adiados
 Nenhum perfil ativo está adiado no momento. O Carrinho de Parada permanece
@@ -419,6 +423,33 @@ A edição `carrinho` continua `enabled: false` e não entra no build.
 
 ---
 
+## 11.3 Serviço Social — 🚧 EM CONSTRUÇÃO
+
+### O que já foi feito
+- edição `servico_social` com executável próprio;
+- perfis Assistente Social e Coordenador de Serviço Social;
+- cadastro no RH com campo **CRESS** obrigatório;
+- equipe de Serviço Social nas escalas;
+- painel e pacientes em acompanhamento;
+- estudo social com histórico familiar, moradia, renda, rede e parecer;
+- atendimentos individuais, familiares, grupos e orientação de direitos;
+- visitas domiciliares e institucionais;
+- encaminhamentos para CRAS, CREAS, CAPS, INSS, Conselho Tutelar e rede;
+- benefícios e direitos sociais;
+- alta / desligamento com rede de apoio;
+- relatório social A4 com cabeçalho institucional e assinatura CRESS;
+- canal de chat `modulo_ss`;
+- role PostgreSQL `zorion_ss` sem estoque, prescrição ou usuários;
+- script `database/security/verificar_permissoes_ss.sql`.
+
+### O que falta
+- homologação com a equipe de Serviço Social;
+- validação dos encaminhamentos e da rede local;
+- testes de permissão com a role real;
+- treinamento.
+
+---
+
 ## 12. Banco de dados e segurança
 
 ### Usuários PostgreSQL por edição
@@ -434,6 +465,7 @@ A edição `carrinho` continua `enabled: false` e não entra no build.
 | Recepção | `zorion_recepcao` | leitura + pacientes e visitas, sem clínica/estoque |
 | Enfermagem | `zorion_enfermagem` | leitura + checagem, sinais, balanço, cuidados e anotações |
 | Terapia Ocupacional | `zorion_to` | leitura + avaliações, metas, sessões, grupos e adaptações |
+| Serviço Social | `zorion_ss` | leitura + estudo social, atendimentos, visitas, encaminhamentos, benefícios e alta |
 | Carrinho | `zorion_carrinho` | previsto, não criado |
 
 ### Scripts
@@ -447,6 +479,8 @@ A edição `carrinho` continua `enabled: false` e não entra no build.
 - `database/migrations/2026_11_29_enfermagem.sql`
 - `database/migrations/2026_11_29_carrinho_divisao.sql`
 - `database/migrations/2026_11_30_terapia_ocupacional.sql`
+- `database/migrations/2026_11_30_servico_social.sql`
+- `database/security/verificar_permissoes_ss.sql`
 
 ### Regras
 - um banco para todas as edições;
@@ -474,6 +508,7 @@ A edição `carrinho` continua `enabled: false` e não entra no build.
 | Recepção | 5180 |
 | Enfermagem | 5181 |
 | Terapia Ocupacional | 5182 |
+| Serviço Social | 5183 |
 
 ### Comandos
 
@@ -487,6 +522,7 @@ npm run tauri:dev:medico
 npm run tauri:dev:recepcao
 npm run tauri:dev:enfermagem
 npm run tauri:dev:to
+npm run tauri:dev:ss
 ```
 
 ### Build
@@ -501,6 +537,7 @@ npm run build:medico
 npm run build:recepcao
 npm run build:enfermagem
 npm run build:to
+npm run build:ss
 ```
 
 ### Testes
@@ -511,9 +548,9 @@ npm run test:rh
 ```
 
 ### Release
-- versão atual: **3.3.0**;
+- versão atual: **3.5.0**;
 - workflow: `.github/workflows/build-edicoes.yml`;
-- nove edições no CI;
+- dez edições no CI;
 - instalador NSIS, portátil e MSI;
 - checksums SHA256;
 - release publicada no GitHub.
@@ -533,6 +570,7 @@ npm run test:rh
 | Carrinho | 🚧 Em construção | homologar partes na Satélite e Enfermagem |
 | Enfermagem | 🚧 Em construção | homologação e protocolos |
 | Terapia Ocupacional | 🚧 Em construção | homologação e gráficos |
+| Serviço Social | 🚧 Em construção | homologação e rede |
 | Recepção | 🚧 Em construção | homologação e relatórios |
 
 ---
@@ -571,6 +609,7 @@ src/pages/ResponsavelTecnico.jsx
 src/pages/Recepcao.jsx
 src/pages/Enfermagem.jsx
 src/pages/TerapiaOcupacional.jsx
+src/pages/ServicoSocial.jsx
 src/pages/CarrinhoParada.jsx
 ```
 
@@ -592,6 +631,7 @@ npm run tauri:dev:medico
 npm run tauri:dev:recepcao
 npm run tauri:dev:enfermagem
 npm run tauri:dev:to
+npm run tauri:dev:ss
 ```
 
 ---
@@ -624,4 +664,5 @@ A Farmácia Central já cumpriu esses critérios. Os demais ainda não.
 - **Carrinho:** 🚧 em construção e desativado.
 - **Enfermagem:** 🚧 em construção, com checagem, sinais, balanço, cuidados e plantão.
 - **Terapia Ocupacional:** 🚧 em construção, com avaliação, metas, atendimentos, grupos e alta.
+- **Serviço Social:** 🚧 em construção, com estudo social, atendimentos, visitas, encaminhamentos, benefícios e alta.
 - **Recepção:** 🚧 em construção, com admissão, alta, leitos e visitas implementados.

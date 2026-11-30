@@ -66,6 +66,7 @@ O foco é a operação de uma clínica/hospital psiquiátrico:
 | **Recepção** | Admissão, alta, leitos, pacientes e visitantes |
 | **RH** | Funcionários, perfis, módulos, conselhos, escalas e permissões |
 | **Terapia Ocupacional** | Avaliação, escalas, plano, metas, atendimentos, grupos, visitas, adaptações, anexos e alta |
+| **Serviço Social** | Estudo social, atendimentos, visitas, encaminhamentos, benefícios, alta e relatório CRESS |
 | **RT** | Responsabilidade técnica, Portaria 344, auditoria e relatórios |
 | **Diretoria** | Indicadores e relatórios somente leitura |
 | **Carrinho de Parada** | Em implantação; não liberado para produção |
@@ -86,6 +87,7 @@ O foco é a operação de uma clínica/hospital psiquiátrico:
 | Recepção | `zorion-recepcao` | 5180 | `zorion_recepcao` |
 | Enfermagem | `zorion-enfermagem` | 5181 | `zorion_enfermagem` |
 | Terapia Ocupacional | `zorion-to` | 5182 | `zorion_to` |
+| Serviço Social | `zorion-ss` | 5183 | `zorion_ss` |
 
 O Carrinho está desativado em `src/config/editions.js` e não entra na matriz de
 build do GitHub Actions enquanto não estiver funcional.
@@ -132,6 +134,7 @@ npm run dev:medico
 npm run dev:recepcao
 npm run dev:enfermagem
 npm run dev:to
+npm run dev:ss
 ```
 
 Ou use o Tauri com a edição:
@@ -141,6 +144,7 @@ npm run tauri:dev:central
 npm run tauri:dev:satelite
 npm run tauri:dev:medico
 npm run tauri:dev:to
+npm run tauri:dev:ss
 ```
 
 Também existe o atalho:
@@ -148,6 +152,7 @@ Também existe o atalho:
 ```bash
 /home/alef/zorion-v2-dev.sh central
 /home/alef/zorion-v2-dev.sh to
+/home/alef/zorion-v2-dev.sh ss
 ```
 
 ---
@@ -186,6 +191,9 @@ psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO \
 
 psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO \
   -f database/migrations/2026_11_30_terapia_ocupacional.sql
+
+psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO \
+  -f database/migrations/2026_11_30_servico_social.sql
 ```
 
 ### Usuários por edição
@@ -205,6 +213,9 @@ psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO \
 
 psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO \
   -f database/security/verificar_permissoes_to.sql
+
+psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO \
+  -f database/security/verificar_permissoes_ss.sql
 ```
 
 ### Backup
@@ -232,6 +243,7 @@ npm run build:medico
 npm run build:recepcao
 npm run build:enfermagem
 npm run build:to
+npm run build:ss
 ```
 
 Build Tauri (gera MSI, NSIS e portátil):
@@ -242,6 +254,7 @@ npm run tauri:build:satelite
 npm run tauri:build:medico
 npm run tauri:build:enfermagem
 npm run tauri:build:to
+npm run tauri:build:ss
 ```
 
 Os artefatos ficam em:
@@ -327,6 +340,7 @@ Verificações atuais:
 ├── docs/
 │   ├── MODULO_MEDICO_V2.md
 │   ├── MODULO_TERAPIA_OCUPACIONAL.md
+│   ├── MODULO_SERVICO_SOCIAL.md
 │   ├── PERMISSOES_RH.md
 │   ├── STATUS_MODULOS.md
 │   └── pops/
@@ -358,6 +372,7 @@ Verificações atuais:
 - [`docs/PERMISSOES_RH.md`](docs/PERMISSOES_RH.md) — perfis e permissões.
 - [`docs/MODULO_MEDICO_V2.md`](docs/MODULO_MEDICO_V2.md) — módulo médico.
 - [`docs/MODULO_TERAPIA_OCUPACIONAL.md`](docs/MODULO_TERAPIA_OCUPACIONAL.md) — módulo TO.
+- [`docs/MODULO_SERVICO_SOCIAL.md`](docs/MODULO_SERVICO_SOCIAL.md) — módulo Serviço Social.
 - [`docs/RH_COMPLETO.md`](docs/RH_COMPLETO.md) — RH, escalas e conselhos.
 - [`docs/pops/`](docs/pops/) — procedimentos operacionais padrão.
 - [`database/security/README.md`](database/security/README.md) — segurança do banco.

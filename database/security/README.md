@@ -23,6 +23,7 @@ Antes de executar, troque as senhas `TROQUE_SENHA_...` no arquivo.
 | Recepção | `zorion_recepcao` | Leitura + pacientes e visitas (sem clínica/estoque) |
 | Enfermagem | `zorion_enfermagem` | Leitura + checagem, sinais, balanço, cuidados e anotações |
 | Terapia Ocupacional | `zorion_to` | Leitura + avaliações, metas, sessões, grupos e adaptações |
+| Serviço Social | `zorion_ss` | Leitura + estudo social, atendimentos, visitas, encaminhamentos, benefícios e alta |
 
 Central e Satélite **não podem** criar, editar ou excluir usuários.
 
@@ -66,7 +67,20 @@ paciente, escreve apenas nas tabelas TO e não toca em estoque, prescrição,
 usuários ou no cadastro do paciente. Também confere que médico e enfermagem
 conseguem ler o resumo de TO sem poder alterá-lo.
 
-## 6. Importante
+## 6. Conferir o Serviço Social
+
+Depois de aplicar as migrações, rode:
+
+```bash
+psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO -f database/security/verificar_permissoes_ss.sql
+```
+
+Todas as linhas devem retornar `OK`. O script confirma que `zorion_ss` lê o
+paciente, escreve apenas nas tabelas `SS*` e não toca em estoque, prescrição,
+usuários ou no cadastro do paciente. Também confere que médico, enfermagem e TO
+conseguem ler o resumo social sem poder alterá-lo.
+
+## 7. Importante
 
 - O app Rust ainda conecta sem TLS. Para produção, ativar TLS é o próximo passo.
 - O `test_postgres_connection` só executa o schema automático quando o usuário é `postgres`. Usuários de edição não criam tabelas.

@@ -1,7 +1,7 @@
 {
   "name": "zorion-saude",
   "private": true,
-  "version": "3.4.0",
+  "version": "3.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -64,7 +64,15 @@
     "dev:terapia_ocupacional": "vite --mode terapia_ocupacional",
     "build:terapia_ocupacional": "vite build --mode terapia_ocupacional",
     "tauri:dev:terapia_ocupacional": "tauri dev --config src-tauri/tauri.terapia_ocupacional.conf.json",
-    "tauri:build:terapia_ocupacional": "tauri build --config src-tauri/tauri.terapia_ocupacional.conf.json"
+    "tauri:build:terapia_ocupacional": "tauri build --config src-tauri/tauri.terapia_ocupacional.conf.json",
+    "dev:ss": "vite --mode servico_social",
+    "build:ss": "vite build --mode servico_social",
+    "tauri:dev:ss": "tauri dev --config src-tauri/tauri.servico_social.conf.json",
+    "tauri:build:ss": "tauri build --config src-tauri/tauri.servico_social.conf.json",
+    "dev:servico_social": "vite --mode servico_social",
+    "build:servico_social": "vite build --mode servico_social",
+    "tauri:dev:servico_social": "tauri dev --config src-tauri/tauri.servico_social.conf.json",
+    "tauri:build:servico_social": "tauri build --config src-tauri/tauri.servico_social.conf.json"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^17.0.0",

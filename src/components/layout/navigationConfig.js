@@ -5,6 +5,7 @@ import {
   Boxes,
   Building2,
   HandHelping,
+  HeartHandshake,
   Settings,
   CalendarX2,
   Book,
@@ -16,6 +17,7 @@ import {
   ClipboardList,
   ClipboardCheck,
   Calendar,
+  Check,
   PackagePlus,
   RotateCcw,
   PackageMinus,
@@ -130,6 +132,11 @@ export const EDITION_BRANDING = {
   terapia_ocupacional: {
     label: "Terapia Ocupacional",
     tagline: "Funcionalidade, autonomia e reinserção",
+    ...DYNAMIC_THEME_BRANDING,
+  },
+  servico_social: {
+    label: "Serviço Social",
+    tagline: "Direitos, rede de apoio e proteção social",
     ...DYNAMIC_THEME_BRANDING,
   },
   carrinho: {
@@ -515,6 +522,75 @@ export const moduleSections = [
     ],
   },
   {
+    id: "servico_social",
+    name: "Serviço Social",
+    icon: HeartHandshake,
+    mainPage: "ServicoSocial",
+    menu: [
+      {
+        name: "Painel",
+        icon: Activity,
+        page: "ServicoSocial",
+        tab: "painel",
+        defaultTab: true,
+      },
+      {
+        name: "Pacientes",
+        icon: Users,
+        page: "ServicoSocial",
+        tab: "pacientes",
+      },
+      {
+        name: "Estudo Social",
+        icon: ClipboardList,
+        page: "ServicoSocial",
+        tab: "estudo",
+      },
+      {
+        name: "Atendimentos",
+        icon: HeartHandshake,
+        page: "ServicoSocial",
+        tab: "atendimentos",
+      },
+      {
+        name: "Visitas",
+        icon: Building2,
+        page: "ServicoSocial",
+        tab: "visitas",
+      },
+      {
+        name: "Encaminhamentos",
+        icon: SendHorizontal,
+        page: "ServicoSocial",
+        tab: "encaminhamentos",
+      },
+      {
+        name: "Benefícios",
+        icon: CreditCard,
+        page: "ServicoSocial",
+        tab: "beneficios",
+      },
+      {
+        name: "Relatórios",
+        icon: TrendingUp,
+        page: "ServicoSocial",
+        tab: "relatorios",
+      },
+      {
+        name: "Alta / Desligamento",
+        icon: Check,
+        page: "ServicoSocial",
+        tab: "alta",
+      },
+      {
+        name: "Configuração",
+        icon: Settings,
+        page: "ServicoSocial",
+        tab: "configuracao",
+      },
+    ],
+  },
+  {
     id: "carrinho",
     name: "Carrinho de Parada",
     icon: Activity,
@@ -579,6 +655,15 @@ export function getCurrentSection(pageName) {
       // ignore
     }
     return moduleSections.find((sec) => sec.id === "terapia_ocupacional");
+  }
+
+  if (pageName === "ServicoSocial") {
+    try {
+      sessionStorage.setItem("zorion_active_section", "servico_social");
+    } catch {
+      // ignore
+    }
+    return moduleSections.find((sec) => sec.id === "servico_social");
   }
 
   if (pageName === "Enfermagem" || pageName === "EnfermagemCarrinho") {

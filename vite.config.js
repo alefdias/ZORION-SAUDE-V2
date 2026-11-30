@@ -14,6 +14,7 @@ const PORTAS_POR_EDICAO = {
   recepcao: 5180,
   enfermagem: 5181,
   terapia_ocupacional: 5182,
+  servico_social: 5183,
 }
 
 // https://vite.dev/config/

@@ -244,6 +244,7 @@ const ensureTableQuery = {
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "coren" TEXT;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "crf" TEXT;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "crefito" TEXT;
+    ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "cress" TEXT;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "crm" TEXT;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "especialidade" TEXT;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "cargo" TEXT;
@@ -557,12 +558,137 @@ const ensureTableQuery = {
     ALTER TABLE "HistoricoSeparacaoConsolidada" ADD COLUMN IF NOT EXISTS "created_at" TEXT;
     ALTER TABLE "HistoricoSeparacaoConsolidada" ADD COLUMN IF NOT EXISTS "revertido_em" TEXT;
     ALTER TABLE "HistoricoSeparacaoConsolidada" ADD COLUMN IF NOT EXISTS "revertido_por" TEXT;
+  `,
+  SSEstudoSocial: `
+    CREATE TABLE IF NOT EXISTS "SSEstudoSocial" (
+      "id" TEXT PRIMARY KEY,
+      "paciente_id" TEXT NOT NULL,
+      "paciente_nome" TEXT,
+      "prontuario" TEXT,
+      "data" TEXT NOT NULL,
+      "demanda" TEXT,
+      "composicao_familiar" TEXT,
+      "moradia" TEXT,
+      "renda" TEXT,
+      "escolaridade" TEXT,
+      "trabalho" TEXT,
+      "saude" TEXT,
+      "rede_apoio" TEXT,
+      "vulnerabilidades" TEXT,
+      "riscos" TEXT,
+      "analise" TEXT,
+      "parecer" TEXT,
+      "status" TEXT DEFAULT 'Concluído',
+      "profissional" TEXT,
+      "profissional_cress" TEXT,
+      "created_at" TEXT NOT NULL,
+      "deleted_at" TEXT
+    );
+  `,
+  SSAtendimento: `
+    CREATE TABLE IF NOT EXISTS "SSAtendimento" (
+      "id" TEXT PRIMARY KEY,
+      "paciente_id" TEXT NOT NULL,
+      "paciente_nome" TEXT,
+      "prontuario" TEXT,
+      "tipo" TEXT,
+      "modalidade" TEXT,
+      "demanda" TEXT,
+      "data" TEXT NOT NULL,
+      "duracao" INTEGER DEFAULT 50,
+      "objetivo" TEXT,
+      "relato" TEXT,
+      "analise" TEXT,
+      "encaminhamentos" TEXT,
+      "status" TEXT DEFAULT 'Realizado',
+      "profissional" TEXT,
+      "profissional_cress" TEXT,
+      "created_at" TEXT NOT NULL,
+      "deleted_at" TEXT
+    );
+  `,
+  SSVisita: `
+    CREATE TABLE IF NOT EXISTS "SSVisita" (
+      "id" TEXT PRIMARY KEY,
+      "paciente_id" TEXT NOT NULL,
+      "paciente_nome" TEXT,
+      "prontuario" TEXT,
+      "tipo" TEXT,
+      "data" TEXT NOT NULL,
+      "contexto" TEXT,
+      "composicao_familiar" TEXT,
+      "condicoes_moradia" TEXT,
+      "renda" TEXT,
+      "vulnerabilidades" TEXT,
+      "riscos" TEXT,
+      "orientacoes" TEXT,
+      "encaminhamentos" TEXT,
+      "participantes" TEXT,
+      "status" TEXT DEFAULT 'Realizada',
+      "profissional" TEXT,
+      "profissional_cress" TEXT,
+      "created_at" TEXT NOT NULL,
+      "deleted_at" TEXT
+    );
+  `,
+  SSEncaminhamento: `
+    CREATE TABLE IF NOT EXISTS "SSEncaminhamento" (
+      "id" TEXT PRIMARY KEY,
+      "paciente_id" TEXT NOT NULL,
+      "paciente_nome" TEXT,
+      "prontuario" TEXT,
+      "destino" TEXT,
+      "motivo" TEXT NOT NULL,
+      "prioridade" TEXT DEFAULT 'Normal',
+      "status" TEXT DEFAULT 'Pendente',
+      "data" TEXT NOT NULL,
+      "retorno" TEXT,
+      "profissional" TEXT,
+      "profissional_cress" TEXT,
+      "created_at" TEXT NOT NULL,
+      "deleted_at" TEXT
+    );
+  `,
+  SSBeneficio: `
+    CREATE TABLE IF NOT EXISTS "SSBeneficio" (
+      "id" TEXT PRIMARY KEY,
+      "paciente_id" TEXT NOT NULL,
+      "paciente_nome" TEXT,
+      "prontuario" TEXT,
+      "tipo" TEXT NOT NULL,
+      "numero" TEXT,
+      "status" TEXT DEFAULT 'Avaliação',
+      "data_solicitacao" TEXT,
+      "data_concessao" TEXT,
+      "observacoes" TEXT,
+      "profissional" TEXT,
+      "profissional_cress" TEXT,
+      "created_at" TEXT NOT NULL,
+      "deleted_at" TEXT
+    );
+  `,
+  SSAlta: `
+    CREATE TABLE IF NOT EXISTS "SSAlta" (
+      "id" TEXT PRIMARY KEY,
+      "paciente_id" TEXT NOT NULL,
+      "paciente_nome" TEXT,
+      "prontuario" TEXT,
+      "data_prevista" TEXT NOT NULL,
+      "resumo" TEXT,
+      "rede_apoio" TEXT,
+      "orientacoes" TEXT,
+      "status" TEXT DEFAULT 'Em preparação',
+      "profissional" TEXT,
+      "profissional_cress" TEXT,
+      "created_at" TEXT NOT NULL,
+      "deleted_at" TEXT
+    );
   `
 };
 
 // Versão do conjunto de colunas acima. Ao acrescentar colunas em
 // `ensureTableQuery`, troque a data: os terminais reaplicam o lote uma vez.
-const VERSAO_SCHEMA = "2026-10-31";
+const VERSAO_SCHEMA = "2026-11-30";
 const schemaGarantido = new Set();
 
 /** O erro é "coluna/tabela não existe" (vale tentar corrigir o schema)? */
@@ -1120,7 +1246,13 @@ export const db = {
     TOVisitaDomiciliar: createEntityProxy("TOVisitaDomiciliar"),
     TOAdaptacao: createEntityProxy("TOAdaptacao"),
     TOPlanoAlta: createEntityProxy("TOPlanoAlta"),
-    TOAnexo: createEntityProxy("TOAnexo")
+    TOAnexo: createEntityProxy("TOAnexo"),
+    SSEstudoSocial: createEntityProxy("SSEstudoSocial"),
+    SSAtendimento: createEntityProxy("SSAtendimento"),
+    SSVisita: createEntityProxy("SSVisita"),
+    SSEncaminhamento: createEntityProxy("SSEncaminhamento"),
+    SSBeneficio: createEntityProxy("SSBeneficio"),
+    SSAlta: createEntityProxy("SSAlta")
   }
 };
 

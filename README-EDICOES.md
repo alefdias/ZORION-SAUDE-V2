@@ -5,10 +5,11 @@
 > RH completo (funcionários, equipes e escalas): `docs/RH_COMPLETO.md`.
 > Enfermagem (checagem, sinais, balanço, cuidados e plantão): `docs/ENFERMAGEM.md`.
 > Terapia Ocupacional (implementação inicial): `docs/MODULO_TERAPIA_OCUPACIONAL.md`.
+> Serviço Social (implementação inicial): `docs/MODULO_SERVICO_SOCIAL.md`.
 
 Repositório: `https://github.com/alefdias/ZORION-SAUDE-V2`
 
-Um código, um banco, **nove executáveis** separados.
+Um código, um banco, **dez executáveis** separados.
 
 ## Edições
 
@@ -23,6 +24,7 @@ Um código, um banco, **nove executáveis** separados.
 | `recepcao` | Recepcao | Admissão, alta, leitos, pacientes e visitas |
 | `enfermagem` | Enfermagem | Checagem, sinais vitais, balanço, cuidados e plantão |
 | `terapia_ocupacional` | Terapia Ocupacional | Avaliação, plano, metas, atendimentos e alta |
+| `servico_social` | ServicoSocial | Estudo social, atendimentos, visitas, benefícios e alta |
 | `carrinho` | CarrinhoParada | Desativado até o módulo ficar pronto |
 
 A edição é definida por `VITE_ZORION_EDITION` no arquivo `.env.<edicao>`.
@@ -41,6 +43,7 @@ npm run tauri:dev:medico
 npm run tauri:dev:recepcao
 npm run tauri:dev:enfermagem
 npm run tauri:dev:to
+npm run tauri:dev:ss
 ```
 
 Ou pelo atalho:
@@ -55,6 +58,7 @@ Ou pelo atalho:
 /home/alef/zorion-v2-dev.sh recepcao
 /home/alef/zorion-v2-dev.sh enfermagem
 /home/alef/zorion-v2-dev.sh to
+/home/alef/zorion-v2-dev.sh ss
 ```
 
 > `tauri:dev` já inicia o Vite. Não rode `npm run dev:<edicao>` ao mesmo tempo.
@@ -108,6 +112,17 @@ psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO \
 
 Ela cria as tabelas de TO, o usuário `zorion_to`, o campo CREFITO e os grants.
 
+## Banco — Serviço Social
+
+```bash
+psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO \
+  -f database/migrations/2026_11_30_servico_social.sql
+```
+
+Ela cria as tabelas `SS*`, o usuário `zorion_ss`, o campo CRESS e os grants.
+
+Verificação: `database/security/verificar_permissoes_ss.sql`.
+
 ## Banco — Separação do Carrinho
 
 ```bash
@@ -146,6 +161,7 @@ pacientes e visitas.
 | Recepção | 5180 |
 | Enfermagem | 5181 |
 | Terapia Ocupacional | 5182 |
+| Serviço Social | 5183 |
 
 ## Build do frontend
 
@@ -159,6 +175,7 @@ npm run build:medico
 npm run build:recepcao
 npm run build:enfermagem
 npm run build:to
+npm run build:ss
 ```
 
 ## Build do executável Tauri
@@ -173,13 +190,14 @@ npm run tauri:build:medico
 npm run tauri:build:recepcao
 npm run tauri:build:enfermagem
 npm run tauri:build:to
+npm run tauri:build:ss
 ```
 
 Cada comando usa `src-tauri/tauri.<edicao>.conf.json`.
 
 ## GitHub Actions
 
-O workflow `.github/workflows/build-edicoes.yml` compila as nove edições no Windows e publica um Release com:
+O workflow `.github/workflows/build-edicoes.yml` compila as dez edições no Windows e publica um Release com:
 
 - instalador `.exe` (NSIS);
 - versão portátil `.exe`;
@@ -200,6 +218,7 @@ O **Carrinho** não entra no build enquanto `enabled: false`.
    - `zorion_recepcao` → leitura + pacientes e visitas (sem clínica/estoque).
    - `zorion_enfermagem` → leitura + checagem, sinais, balanço, cuidados e anotações.
    - `zorion_to` → leitura + avaliações, metas, sessões, grupos e adaptações.
+   - `zorion_ss` → leitura + estudo social, atendimentos, visitas, encaminhamentos, benefícios e alta.
    - Script: `database/security/00_criar_usuarios_edicoes.sql`
 2. Alterar o Rust para aceitar `usuário` na conexão (já implementado).
 3. Criar views para a Diretoria.

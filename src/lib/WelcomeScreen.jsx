@@ -25,6 +25,7 @@ import {
   Stethoscope,
   Building2,
   HeartPulse,
+  HeartHandshake,
 } from "lucide-react";
 import { ZorionLogo } from "@/components/ZorionLogo";
 import { addLog } from "./logger";
@@ -150,6 +151,17 @@ const MODULES = [
     ],
     Icon: HeartPulse,
   },
+  {
+    key: "servico_social",
+    label: "Serviço Social",
+    sub: "Direitos, rede de apoio e proteção social",
+    highlights: [
+      "Estudo social e parecer técnico",
+      "Atendimentos, visitas e encaminhamentos",
+      "Benefícios, direitos e preparação de alta",
+    ],
+    Icon: HeartHandshake,
+  },
 ];
 
 const ALL_MODULES_FALLBACK = [
@@ -163,6 +175,7 @@ const ALL_MODULES_FALLBACK = [
   "recepcao",
   "enfermagem",
   "terapia_ocupacional",
+  "servico_social",
 ];
 
 function mapDbUsers(data) {
@@ -219,6 +232,13 @@ function mapDbUsers(data) {
             role.includes("coordenador_to") ||
             role === "to"
           ? ["terapia_ocupacional"]
+          : role.includes("assistente_social") ||
+            role.includes("assistente social") ||
+            role.includes("servico_social") ||
+            role.includes("serviço social") ||
+            role.includes("coordenador_ss") ||
+            role === "ss"
+          ? ["servico_social"]
           : [];
     }
 
@@ -233,6 +253,7 @@ function mapDbUsers(data) {
       coren: u.coren,
       crf: u.crf,
       crefito: u.crefito,
+      cress: u.cress,
       crm: u.crm,
       modules: userModules,
       first_login: u.primeiro_acesso !== false,

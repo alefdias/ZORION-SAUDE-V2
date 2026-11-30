@@ -88,6 +88,7 @@ const PERFIS = [
       "recepcao",
       "enfermagem",
       "terapia_ocupacional",
+      "servico_social",
     ],
     niveis: "gerenciar",
   },
@@ -126,6 +127,24 @@ const PERFIS = [
       "Coordena a equipe de Terapia Ocupacional, metas, agenda e indicadores.",
     modulos: ["terapia_ocupacional"],
     niveis: { terapia_ocupacional: "gerenciar" },
+  },
+  {
+    value: "assistente_social",
+    label: "Assistente Social",
+    grupo: "ativo",
+    descricao:
+      "Estudo social, atendimentos, visitas, encaminhamentos, benefícios e alta.",
+    modulos: ["servico_social"],
+    niveis: { servico_social: "gerenciar" },
+  },
+  {
+    value: "coordenador_ss",
+    label: "Coordenador de Serviço Social",
+    grupo: "ativo",
+    descricao:
+      "Coordena a equipe de Serviço Social, indicadores, rede e relatórios.",
+    modulos: ["servico_social"],
+    niveis: { servico_social: "gerenciar" },
   },
   {
     value: "farmaceutico",
@@ -236,6 +255,11 @@ const MODULOS = [
     label: "Terapia Ocupacional",
     disponivel: true,
   },
+  {
+    id: "servico_social",
+    label: "Serviço Social",
+    disponivel: true,
+  },
   { id: "carrinho_parada", label: "Carrinho de Parada", disponivel: false },
 ];
 
@@ -266,6 +290,19 @@ function normalizarPerfil(valor) {
   if (raw.includes("enfermeir")) return "enfermeiro";
   if (raw.includes("terapeuta") || raw.includes("terapia") || raw === "to") {
     return "terapeuta_ocupacional";
+  }
+  if (
+    raw.includes("assistente social") ||
+    raw.includes("assistente_social") ||
+    raw.includes("servico social") ||
+    raw.includes("serviço social") ||
+    raw.includes("servico_social") ||
+    raw === "ss"
+  ) {
+    return "assistente_social";
+  }
+  if (raw.includes("coordenador_ss") || raw.includes("coordenador ss")) {
+    return "coordenador_ss";
   }
   if (raw.includes("tec")) return "tecnico_enfermagem";
   if (raw.includes("medic")) return "medico";
@@ -316,6 +353,7 @@ const FORM_INICIAL = {
   crf: "",
   coren: "",
   crefito: "",
+  cress: "",
   crm: "",
   conselhoUf: "",
   setor: "",
@@ -367,6 +405,7 @@ function conselhoDoUsuario(usuario) {
   if (usuario.crf) return `CRF ${usuario.crf}`;
   if (usuario.coren) return `COREN ${usuario.coren}`;
   if (usuario.crefito) return `CREFITO ${usuario.crefito}`;
+  if (usuario.cress) return `CRESS ${usuario.cress}`;
   if (usuario.crm) return `CRM ${usuario.crm}`;
   return "—";
 }
@@ -379,6 +418,8 @@ const CONSELHOS = {
   tecnico_enfermagem: { label: "COREN", campo: "coren" },
   terapeuta_ocupacional: { label: "CREFITO", campo: "crefito" },
   coordenador_to: { label: "CREFITO", campo: "crefito" },
+  assistente_social: { label: "CRESS", campo: "cress" },
+  coordenador_ss: { label: "CRESS", campo: "cress" },
 };
 
 function conselhoDoPerfil(perfil) {
@@ -486,7 +527,7 @@ export default function RH() {
 
     return usuarios.filter((usuario) => {
       const texto = normalizeSearch(
-        `${usuario.nome || ""} ${usuario.login || ""} ${usuario.perfil || ""} ${usuario.setor || ""} ${usuario.turno || ""} ${usuario.matricula || ""} ${usuario.matricula_empresa || ""} ${usuario.equipe || ""} ${usuario.crf || ""} ${usuario.coren || ""} ${usuario.crefito || ""} ${usuario.crm || ""}`
+        `${usuario.nome || ""} ${usuario.login || ""} ${usuario.perfil || ""} ${usuario.setor || ""} ${usuario.turno || ""} ${usuario.matricula || ""} ${usuario.matricula_empresa || ""} ${usuario.equipe || ""} ${usuario.crf || ""} ${usuario.coren || ""} ${usuario.crefito || ""} ${usuario.cress || ""} ${usuario.crm || ""}`
       );
       return termos.every((t) => texto.includes(t));
     });
@@ -533,6 +574,7 @@ export default function RH() {
       crf: usuario.crf || "",
       coren: usuario.coren || "",
       crefito: usuario.crefito || "",
+      cress: usuario.cress || "",
       crm: usuario.crm || "",
       conselhoUf: usuario.conselho_uf || "",
       setor: usuario.setor || "",
@@ -671,6 +713,7 @@ export default function RH() {
       crf: conselho?.campo === "crf" ? form.crf.trim() : "",
       coren: conselho?.campo === "coren" ? form.coren.trim() : "",
       crefito: conselho?.campo === "crefito" ? form.crefito.trim() : "",
+      cress: conselho?.campo === "cress" ? form.cress.trim() : "",
       crm: conselho?.campo === "crm" ? form.crm.trim() : "",
       conselho_uf: form.conselhoUf.trim(),
       conselho_valido: conselho

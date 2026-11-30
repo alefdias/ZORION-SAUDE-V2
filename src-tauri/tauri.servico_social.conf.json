@@ -1,0 +1,22 @@
+{
+  "productName": "ZORION Serviço Social",
+  "identifier": "com.zorion.ss",
+  "mainBinaryName": "zorion-ss",
+  "build": {
+    "beforeDevCommand": "npm run dev:ss",
+    "beforeBuildCommand": "npm run build:ss",
+    "devUrl": "http://localhost:5183"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ZORION Serviço Social",
+        "width": 1360,
+        "height": 850,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  }
+}

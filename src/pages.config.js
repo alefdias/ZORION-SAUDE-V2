@@ -79,6 +79,7 @@ import Medico from './pages/Medico';
 import Recepcao from './pages/Recepcao';
 import Enfermagem from './pages/Enfermagem';
 import TerapiaOcupacional from './pages/TerapiaOcupacional';
+import ServicoSocial from './pages/ServicoSocial';
 import SateliteCarrinho from './pages/SateliteCarrinho';
 import EnfermagemCarrinho from './pages/EnfermagemCarrinho';
 import __Layout from './Layout.jsx';
@@ -116,6 +117,7 @@ export const PAGES = {
   "Recepcao": Recepcao,
   "Enfermagem": Enfermagem,
   "TerapiaOcupacional": TerapiaOcupacional,
+  "ServicoSocial": ServicoSocial,
   "SateliteCarrinho": SateliteCarrinho,
   "EnfermagemCarrinho": EnfermagemCarrinho,
 }
