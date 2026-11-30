@@ -27,12 +27,13 @@ import {
 } from "lucide-react";
 import { format, parseISO, startOfMonth, endOfMonth } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { isPsicotropico, getPortaria344List, getPortaria344CategoryKey } from "@/utils/mavUtils";
 
 export default function LivroRegistro() {
   const location = useLocation();
+  const navigate = useNavigate();
   const searchParams = new URLSearchParams(location.search);
   const initialMedId = searchParams.get("medId") || "";
   const queryClient = useQueryClient();
@@ -128,7 +129,7 @@ export default function LivroRegistro() {
       }
       if (isNaN(d.getTime())) return String(dateVal);
       return format(d, formatPattern, { locale: ptBR });
-    } catch {
+    } catch (e) {
       return String(dateVal) || fallback;
     }
   };
@@ -470,8 +471,8 @@ export default function LivroRegistro() {
         saidasProcessadas.push({
           ...s,
           tipo: 'SAIDA',
-          descricao: s.paciente_nome 
-            ? `PACIENTE: ${s.paciente_nome}${s.ala_nome ? ` (${s.ala_nome})` : ''}${isSubstituicao ? ' [Substituição de Lote por Validade]' : ''}` 
+          descricao: s.paciente_nome
+            ? `PACIENTE: ${s.paciente_nome}${s.ala_nome ? ` (${s.ala_nome})` : ''}${isSubstituicao ? ' [Substituição de Lote por Validade]' : ''}`
             : (s.destino || 'Paciente Ambulatorial / Internação'),
           dataObj: dataBase,
           sortOrder: 4
@@ -674,8 +675,8 @@ export default function LivroRegistro() {
       const tipoStr = String(s.tipo || "").toLowerCase();
       if (destStr.includes("reversão") || destStr.includes("reversao") || motivoStr.includes("cancelamento") || tipoStr.includes("cancelamento")) return false;
       return (
-        s.motivo !== "Transferência de Estoque" && 
-        s.destino !== "Farmácia Satélite" && 
+        s.motivo !== "Transferência de Estoque" &&
+        s.destino !== "Farmácia Satélite" &&
         !destStr.includes("satélite") &&
         !destStr.includes("satelite") &&
         s.destino !== "Perda" &&
@@ -695,8 +696,8 @@ export default function LivroRegistro() {
       const destStr = String(s.destino || "").toLowerCase();
       if (destStr.includes("reversão") || destStr.includes("reversao") || motivoStr.includes("cancelamento")) return false;
       return (
-        s.destino === "Perda" || 
-        s.motivo === "Perda" || 
+        s.destino === "Perda" ||
+        s.motivo === "Perda" ||
         s.destino === "Descarte Especial SNGPC" ||
         motivoStr.includes("quebra") ||
         motivoStr.includes("perda")
@@ -873,11 +874,10 @@ export default function LivroRegistro() {
                 variant={filtroCategoria344 === "psicotropicos" ? "default" : "outline"}
                 size="sm"
                 onClick={() => setFiltroCategoria344("psicotropicos")}
-                className={`h-8 text-xs font-bold gap-1.5 transition-all ${
-                  filtroCategoria344 === "psicotropicos"
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
-                }`}
+                className={`h-8 text-xs font-bold gap-1.5 transition-all ${filtroCategoria344 === "psicotropicos"
+                  ? "bg-indigo-600 text-white shadow-sm"
+                  : "text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                  }`}
               >
                 🧠 Psicotrópicos (B1, B2, A3)
                 <Badge variant="secondary" className="ml-1 px-1.5 py-0 text-[10px] bg-white/20 text-current">
@@ -890,11 +890,10 @@ export default function LivroRegistro() {
                 variant={filtroCategoria344 === "controle_especial" ? "default" : "outline"}
                 size="sm"
                 onClick={() => setFiltroCategoria344("controle_especial")}
-                className={`h-8 text-xs font-bold gap-1.5 transition-all ${
-                  filtroCategoria344 === "controle_especial"
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "text-slate-700 hover:bg-blue-50 hover:text-blue-700"
-                }`}
+                className={`h-8 text-xs font-bold gap-1.5 transition-all ${filtroCategoria344 === "controle_especial"
+                  ? "bg-blue-600 text-white shadow-sm"
+                  : "text-slate-700 hover:bg-blue-50 hover:text-blue-700"
+                  }`}
               >
                 📋 Controle Especial (C1, C2, C4, C5)
                 <Badge variant="secondary" className="ml-1 px-1.5 py-0 text-[10px] bg-white/20 text-current">
@@ -907,11 +906,10 @@ export default function LivroRegistro() {
                 variant={filtroCategoria344 === "entorpecentes" ? "default" : "outline"}
                 size="sm"
                 onClick={() => setFiltroCategoria344("entorpecentes")}
-                className={`h-8 text-xs font-bold gap-1.5 transition-all ${
-                  filtroCategoria344 === "entorpecentes"
-                    ? "bg-rose-600 text-white shadow-sm"
-                    : "text-slate-700 hover:bg-rose-50 hover:text-rose-700"
-                }`}
+                className={`h-8 text-xs font-bold gap-1.5 transition-all ${filtroCategoria344 === "entorpecentes"
+                  ? "bg-rose-600 text-white shadow-sm"
+                  : "text-slate-700 hover:bg-rose-50 hover:text-rose-700"
+                  }`}
               >
                 🔴 Entorpecentes (A1, A2)
                 <Badge variant="secondary" className="ml-1 px-1.5 py-0 text-[10px] bg-white/20 text-current">
@@ -924,11 +922,10 @@ export default function LivroRegistro() {
                 variant={filtroCategoria344 === "adiantamento" ? "default" : "outline"}
                 size="sm"
                 onClick={() => setFiltroCategoria344("adiantamento")}
-                className={`h-8 text-xs font-bold gap-1.5 transition-all ${
-                  filtroCategoria344 === "adiantamento"
-                    ? "bg-amber-600 text-white shadow-sm"
-                    : "text-slate-700 hover:bg-amber-50 hover:text-amber-700"
-                }`}
+                className={`h-8 text-xs font-bold gap-1.5 transition-all ${filtroCategoria344 === "adiantamento"
+                  ? "bg-amber-600 text-white shadow-sm"
+                  : "text-slate-700 hover:bg-amber-50 hover:text-amber-700"
+                  }`}
               >
                 <CreditCard className="w-3.5 h-3.5" />
                 💳 Adiantamento (Drogaria)
@@ -942,11 +939,10 @@ export default function LivroRegistro() {
                 variant={filtroCategoria344 === "todos" ? "default" : "outline"}
                 size="sm"
                 onClick={() => setFiltroCategoria344("todos")}
-                className={`h-8 text-xs font-bold gap-1.5 transition-all ${
-                  filtroCategoria344 === "todos"
-                    ? "bg-slate-800 text-white shadow-sm"
-                    : "text-slate-600 hover:bg-slate-100"
-                }`}
+                className={`h-8 text-xs font-bold gap-1.5 transition-all ${filtroCategoria344 === "todos"
+                  ? "bg-slate-800 text-white shadow-sm"
+                  : "text-slate-600 hover:bg-slate-100"
+                  }`}
               >
                 Todos ({contagensCategorias.todos})
               </Button>
@@ -1322,7 +1318,7 @@ export default function LivroRegistro() {
                 <div className="text-right">
                   <span className="inline-block bg-slate-900 text-white font-mono text-xs font-bold px-2.5 py-1 rounded">
                     {bmpoPeriodicidade === "mensal" ? `MÊS: ${String(bmpoMes).padStart(2, '0')}/${bmpoAno}` :
-                     bmpoPeriodicidade === "trimestral" ? `${bmpoTrimestre}º TRIMESTRE/${bmpoAno}` : `ANO: ${bmpoAno}`}
+                      bmpoPeriodicidade === "trimestral" ? `${bmpoTrimestre}º TRIMESTRE/${bmpoAno}` : `ANO: ${bmpoAno}`}
                   </span>
                 </div>
               </div>

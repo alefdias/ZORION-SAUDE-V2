@@ -51,13 +51,13 @@ export default function Medicamentos() {
   const tabFromUrl = searchParams.get("tab");
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState(
-    tabFromUrl && ["padronizados", "nao_padronizados", "adiantamento"].includes(tabFromUrl)
+    tabFromUrl && ["padronizados", "nao_padronizados"].includes(tabFromUrl)
       ? tabFromUrl
       : "padronizados"
   );
 
   useEffect(() => {
-    if (tabFromUrl && ["padronizados", "nao_padronizados", "adiantamento"].includes(tabFromUrl)) {
+    if (tabFromUrl && ["padronizados", "nao_padronizados"].includes(tabFromUrl)) {
       setActiveTab(tabFromUrl);
     }
   }, [tabFromUrl]);
@@ -137,29 +137,6 @@ export default function Medicamentos() {
     }
   };
 
-  const handleToggleAdiantamento = async (med) => {
-    const novoStatus = !med.is_adiantamento;
-    try {
-      await updateMutation.mutateAsync({
-        id: med.id,
-        data: { is_adiantamento: novoStatus }
-      });
-      await db.logAction(
-        novoStatus ? 'Marcar Adiantamento' : 'Remover Adiantamento',
-        'Medicamento',
-        med.id,
-        `Medicamento ${med.nome} alterado para ${novoStatus ? 'Adiantamento (Cartão do Estado)' : 'Compra Regular'}`
-      );
-      toast.success(
-        novoStatus 
-          ? `"${med.nome}" marcado como Adiantamento!` 
-          : `"${med.nome}" alterado para Compra Regular!`
-      );
-    } catch (err) {
-      toast.error("Erro ao alterar modalidade do medicamento: " + err.message);
-    }
-  };
-
   const handleEdit = (med) => {
     setEditingMed(med);
     setFormOpen(true);
@@ -175,25 +152,17 @@ export default function Medicamentos() {
   };
 
   // Contagens para as abas baseadas no estoque real dos lotes
-  const padronizadosCount = useMemo(() => medicamentosComEstoqueReal.filter(m => m.padronizado && !m.is_adiantamento).length, [medicamentosComEstoqueReal]);
-  const naoPadronizadosCount = useMemo(() => medicamentosComEstoqueReal.filter(m => !m.padronizado && !m.is_adiantamento).length, [medicamentosComEstoqueReal]);
-  const adiantamentoCount = useMemo(() => medicamentosComEstoqueReal.filter(m => Boolean(m.is_adiantamento)).length, [medicamentosComEstoqueReal]);
-
-  // Resumo financeiro e de estoque do adiantamento
-  const adiantamentoMeds = useMemo(() => medicamentosComEstoqueReal.filter(m => Boolean(m.is_adiantamento)), [medicamentosComEstoqueReal]);
-  const totalGastoCartao = useMemo(() => adiantamentoMeds.reduce((acc, m) => acc + (Number(m.valor_compra) || 0), 0), [adiantamentoMeds]);
-  const totalItensDisponiveis = useMemo(() => adiantamentoMeds.filter(m => (m.estoque_atual || 0) > 0).length, [adiantamentoMeds]);
-  const totalUnidadesAdiantamento = useMemo(() => adiantamentoMeds.reduce((acc, m) => acc + (m.estoque_atual || 0), 0), [adiantamentoMeds]);
+  const padronizadosCount = useMemo(() => medicamentosComEstoqueReal.filter(m => m.padronizado).length, [medicamentosComEstoqueReal]);
+  const naoPadronizadosCount = useMemo(() => medicamentosComEstoqueReal.filter(m => !m.padronizado).length, [medicamentosComEstoqueReal]);
 
   const filteredMeds = medicamentosComEstoqueReal.filter(m => {
     // Aba filter
-    if (activeTab === "padronizados" && (!m.padronizado || m.is_adiantamento)) return false;
-    if (activeTab === "nao_padronizados" && (m.padronizado || m.is_adiantamento)) return false;
-    if (activeTab === "adiantamento" && !m.is_adiantamento) return false;
+    if (activeTab === "padronizados" && !m.padronizado) return false;
+    if (activeTab === "nao_padronizados" && m.padronizado) return false;
     
     // Search filter
     if (search.trim()) {
-      const fullText = `${m.nome || ""} ${m.principio_ativo || ""} ${m.codigo || ""} ${m.concentracao || ""} ${m.apresentacao || ""} ${m.unidade_medida || ""} ${m.nota_fiscal || ""} ${m.fornecedor_nome || ""}`;
+      const fullText = `${m.nome || ""} ${m.principio_ativo || ""} ${m.codigo || ""} ${m.concentracao || ""} ${m.apresentacao || ""} ${m.unidade_medida || ""}`;
       return matchesSearchLoose(fullText, search);
     }
     return true;
@@ -256,57 +225,15 @@ export default function Medicamentos() {
         </div>
       </div>
 
-      {/* Cards de Resumo para a Aba Adiantamento */}
-      {activeTab === "adiantamento" && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <Card className="p-3.5 bg-gradient-to-br from-amber-500/10 via-amber-50/50 to-orange-50/50 border border-amber-200/80 rounded-xl flex items-center justify-between shadow-sm">
-            <div>
-              <p className="text-xs font-semibold text-amber-800 uppercase tracking-wider">Gasto no Cartão do Estado</p>
-              <p className="text-xl font-black text-amber-950 mt-0.5 font-mono">
-                {totalGastoCartao.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-              </p>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center text-amber-700 font-bold text-lg shadow-inner">
-              💳
-            </div>
-          </Card>
-          <Card className="p-3.5 bg-gradient-to-br from-emerald-500/10 via-emerald-50/50 to-teal-50/50 border border-emerald-200/80 rounded-xl flex items-center justify-between shadow-sm">
-            <div>
-              <p className="text-xs font-semibold text-emerald-800 uppercase tracking-wider">Saldo em Estoque Central</p>
-              <p className="text-xl font-black text-emerald-950 mt-0.5 font-mono">
-                {totalUnidadesAdiantamento.toLocaleString("pt-BR")} <span className="text-xs font-semibold text-emerald-700">un. ({totalItensDisponiveis} itens)</span>
-              </p>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold text-lg shadow-inner">
-              📦
-            </div>
-          </Card>
-          <Card className="p-3.5 bg-gradient-to-br from-blue-500/10 via-blue-50/50 to-indigo-50/50 border border-blue-200/80 rounded-xl flex items-center justify-between shadow-sm">
-            <div>
-              <p className="text-xs font-semibold text-blue-800 uppercase tracking-wider">Controle Físico Exclusivo</p>
-              <p className="text-xs text-blue-900 mt-0.5 font-medium leading-relaxed">
-                Separado da farmácia central. Baixa direta sob demanda da Satélite.
-              </p>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center text-blue-700 font-bold text-lg shadow-inner">
-              🏥
-            </div>
-          </Card>
-        </div>
-      )}
-
       {/* Integrated Toolbar: Search & Tabs */}
       <Card className="p-2 border-slate-200/80 dark:border-slate-800 shadow-2xs bg-white dark:bg-slate-900 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-3">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full md:w-auto">
-          <TabsList className="grid w-full grid-cols-3 md:w-[460px] h-10 bg-slate-100/80 dark:bg-slate-800 p-1 rounded-xl">
+          <TabsList className="grid w-full grid-cols-2 md:w-[340px] h-10 bg-slate-100/80 dark:bg-slate-800 p-1 rounded-xl">
             <TabsTrigger value="padronizados" className="rounded-lg font-bold text-xs data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:shadow-2xs data-[state=active]:text-sky-700 dark:data-[state=active]:text-sky-400 transition-all">
               Padronizados ({padronizadosCount})
             </TabsTrigger>
             <TabsTrigger value="nao_padronizados" className="rounded-lg font-bold text-xs data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:shadow-2xs data-[state=active]:text-sky-700 dark:data-[state=active]:text-sky-400 transition-all">
               Não Padronizados ({naoPadronizadosCount})
-            </TabsTrigger>
-            <TabsTrigger value="adiantamento" className="rounded-lg font-bold text-xs data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:shadow-2xs data-[state=active]:text-amber-700 dark:data-[state=active]:text-amber-400 transition-all">
-              Adiantamento ({adiantamentoCount})
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -314,7 +241,7 @@ export default function Medicamentos() {
         <div className="relative w-full md:w-[350px]">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-4 h-4" />
           <Input
-            placeholder="Buscar medicamento, NF ou princípio..."
+            placeholder="Buscar medicamento, código ou princípio..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9 bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 focus:bg-white dark:focus:bg-slate-900 transition-colors h-10 rounded-xl text-sm"
@@ -376,11 +303,6 @@ export default function Medicamentos() {
                         <div className="flex items-center gap-1.5">
                           <p className={cn("font-medium text-slate-800 flex flex-wrap items-center gap-1.5", isMav(med) && "text-red-600 font-bold")}>
                             {med.nome}
-                            {med.is_adiantamento && (
-                              <Badge className="bg-amber-100 text-amber-800 border border-amber-300 font-semibold text-[10px] py-0 px-1.5 ml-1">
-                                💳 Adiantamento
-                              </Badge>
-                            )}
                             {(isMav(med) || med.alto_risco_mav || med.is_mav) && <Badge variant="destructive" className="text-[10px] py-0 px-1 ml-1">MAV/Alto Risco</Badge>}
                             {isPsicotropico(med.grupo_terapeutico) && <User className="inline-block w-4 h-4 ml-1 text-indigo-600" title="Requer nome do paciente" />}
                             {med.portaria_344 && <Badge className="bg-indigo-600 hover:bg-indigo-700 text-[10px] py-0 px-1 ml-1">Port. 344</Badge>}
@@ -390,15 +312,6 @@ export default function Medicamentos() {
                         </div>
                         {med.principio_ativo && (
                           <p className="text-[10px] text-slate-500">{med.principio_ativo}</p>
-                        )}
-                        {med.is_adiantamento && (med.nota_fiscal || med.valor_compra || med.fornecedor_nome) && (
-                          <p className="text-[10px] text-amber-800/80 font-mono mt-0.5 flex items-center gap-1">
-                            {med.nota_fiscal && <span>NF: {med.nota_fiscal}</span>}
-                            {med.nota_fiscal && (med.valor_compra || med.fornecedor_nome) && <span>•</span>}
-                            {med.valor_compra && <span>R$ {Number(med.valor_compra).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</span>}
-                            {med.valor_compra && med.fornecedor_nome && <span>•</span>}
-                            {med.fornecedor_nome && <span>{med.fornecedor_nome}</span>}
-                          </p>
                         )}
                       </div>
                     </TableCell>
@@ -434,27 +347,15 @@ export default function Medicamentos() {
                   )}
                   {visibleColumns.estoque && (
                     <TableCell className="text-center">
-                      {med.is_adiantamento ? (
-                        (med.estoque_atual || 0) > 0 ? (
-                          <Badge className="bg-emerald-100 text-emerald-800 font-bold border border-emerald-200">
-                            🟢 {med.estoque_atual || 0} un (Disponível)
-                          </Badge>
-                        ) : (
-                          <Badge className="bg-slate-100 text-slate-500 font-medium border border-slate-200">
-                            ⚪ Esgotado
-                          </Badge>
-                        )
-                      ) : (
-                        <Badge
-                          className={
-                            (med.estoque_atual || 0) <= (med.estoque_minimo || 0)
-                              ? "bg-red-100 text-red-700"
-                              : "bg-emerald-100 text-emerald-700"
-                          }
-                        >
-                          {med.estoque_atual || 0}
-                        </Badge>
-                      )}
+                      <Badge
+                        className={
+                          (med.estoque_atual || 0) <= (med.estoque_minimo || 0)
+                            ? "bg-red-100 text-red-700"
+                            : "bg-emerald-100 text-emerald-700"
+                        }
+                      >
+                        {med.estoque_atual || 0}
+                      </Badge>
                     </TableCell>
                   )}
                   {visibleColumns.acoes && (
@@ -469,12 +370,6 @@ export default function Medicamentos() {
                           <DropdownMenuItem onClick={() => handleEdit(med)}>
                             <Pencil className="w-4 h-4 mr-2" />
                             Editar
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => handleToggleAdiantamento(med)}
-                            className="text-amber-700 focus:text-amber-700 font-medium cursor-pointer"
-                          >
-                            💳 {med.is_adiantamento ? "Mudar para Regular" : "Mudar para Adiantamento"}
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             onClick={() => handleDelete(med.id)}

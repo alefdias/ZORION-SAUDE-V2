@@ -220,7 +220,6 @@ export default function Compras() {
         precisaComprar,
         quantidadeAComprar,
         statusTipo,
-        isAdiantamento: Boolean(m.is_adiantamento),
       };
     });
   }, [
@@ -872,11 +871,6 @@ export default function Compras() {
                           <span className="text-xs text-slate-500">
                             {item.concentracao}
                           </span>
-                        )}
-                        {item.isAdiantamento && (
-                          <Badge className="bg-amber-100 text-amber-800 border-amber-300 text-[10px] px-1.5 py-0">
-                            💳 Adiantamento
-                          </Badge>
                         )}
                       </div>
                       <div className="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">

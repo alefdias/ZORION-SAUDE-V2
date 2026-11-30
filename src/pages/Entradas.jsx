@@ -688,11 +688,6 @@ export default function Entradas({ isTab = false }) {
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span>{entrada.medicamento_nome}</span>
                           {isMav(entrada.medicamento_nome) && <Badge variant="destructive" className="text-[10px] py-0 px-1">MAV</Badge>}
-                          {med?.is_adiantamento && (
-                            <Badge className="bg-amber-100 text-amber-800 border border-amber-300 font-semibold text-[10px] py-0 px-1.5">
-                              💳 Adiantamento
-                            </Badge>
-                          )}
                           {med && isPsicotropico(med.grupo_terapeutico) && <User className="inline-block w-4 h-4 text-indigo-600" title="Requer nome do paciente" />}
                         </div>
                         <div className="flex gap-2 items-center text-xs mt-1">

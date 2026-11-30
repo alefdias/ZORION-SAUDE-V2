@@ -1033,7 +1033,7 @@ export default function SateliteEstoque() {
 
         <TabsContent value="nao_padronizados" className="space-y-4 focus-visible:outline-none">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
-            <span>Medicamentos especiais, adiantamentos e não padronizados</span>
+            <span>Medicamentos especiais e não padronizados</span>
             <span>Mostrando <strong>{naoPadronizados.length}</strong> itens</span>
           </div>
           {renderMedList(naoPadronizados)}

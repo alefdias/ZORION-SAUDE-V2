@@ -1,6 +1,6 @@
 import { normalizeSearch } from "@/utils/searchUtils";
 import { useState, useMemo, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { db } from "@/api/db";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -35,7 +35,6 @@ import {
   LogOut, 
   Undo2, 
   User, 
-  CreditCard, 
   ArrowLeftRight, 
   ArrowRight, 
   CalendarCheck, 
@@ -100,7 +99,6 @@ const getLocalDateString = () => {
 
 
 export default function PacientesMedicao() {
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
 
@@ -1839,15 +1837,6 @@ export default function PacientesMedicao() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button 
-            onClick={() => navigate('/SateliteAdiantamento')} 
-            variant="outline" 
-            className="h-9 text-xs font-semibold border-amber-200 bg-amber-50/80 hover:bg-amber-100 text-amber-900 shadow-xs gap-1.5"
-          >
-            <CreditCard className="w-3.5 h-3.5 text-amber-600" />
-            Relatório Adiantamento
-          </Button>
-
           <Button 
             onClick={() => handleOpenTransferModal()} 
             variant="outline" 

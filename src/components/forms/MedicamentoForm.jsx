@@ -96,7 +96,6 @@ export default function MedicamentoForm({ open, onClose, onSave, medicamento, is
         nome: "", nome_comercial: "", codigo: "", principio_ativo: "", grupo_terapeutico: "", apresentacao: "",
         concentracao: "", unidade_medida: "", estoque_minimo: 0, localizacao: "", observacoes: "", padronizado: false, is_mav: false,
         origem: "", forma_farmaceutica: "", via_administracao: "", portaria_344: false, antimicrobiano: false, ccih: false,
-        is_adiantamento: false, nota_fiscal: "", valor_compra: "", fornecedor_nome: "",
         is_liquido: false, volume_frasco_ml: ""
     });
 
@@ -125,15 +124,11 @@ export default function MedicamentoForm({ open, onClose, onSave, medicamento, is
                 portaria_344: medicamento.portaria_344 || false,
                 antimicrobiano: medicamento.antimicrobiano || false,
                 ccih: medicamento.ccih || false,
-                is_adiantamento: Boolean(medicamento.is_adiantamento),
-                nota_fiscal: medicamento.nota_fiscal || "",
-                valor_compra: medicamento.valor_compra || "",
-                fornecedor_nome: medicamento.fornecedor_nome || "",
                 is_liquido: isLiq,
                 volume_frasco_ml: vol || "",
             });
         } else {
-            setForm({ nome: "", nome_comercial: "", codigo: "", principio_ativo: "", grupo_terapeutico: "", apresentacao: "", concentracao: "", unidade_medida: "", estoque_minimo: 0, localizacao: "", observacoes: "", padronizado: false, is_mav: false, origem: "", forma_farmaceutica: "", via_administracao: "", portaria_344: false, antimicrobiano: false, ccih: false, is_adiantamento: false, nota_fiscal: "", valor_compra: "", fornecedor_nome: "", is_liquido: false, volume_frasco_ml: "" });
+            setForm({ nome: "", nome_comercial: "", codigo: "", principio_ativo: "", grupo_terapeutico: "", apresentacao: "", concentracao: "", unidade_medida: "", estoque_minimo: 0, localizacao: "", observacoes: "", padronizado: false, is_mav: false, origem: "", forma_farmaceutica: "", via_administracao: "", portaria_344: false, antimicrobiano: false, ccih: false, is_liquido: false, volume_frasco_ml: "" });
         }
     }, [medicamento, open]);
 
@@ -393,61 +388,6 @@ export default function MedicamentoForm({ open, onClose, onSave, medicamento, is
                                 CCIH
                             </Label>
                         </div>
-                    </div>
-
-
-                    {/* SEÇÃO DE ADIANTAMENTO / CARTÃO DO ESTADO */}
-                    <div className="bg-amber-50 dark:bg-amber-950/20 p-3 rounded-lg border border-amber-200 dark:border-amber-900/40 space-y-3">
-                        <div className="flex items-center gap-2">
-                            <input 
-                                type="checkbox" 
-                                id="is_adiantamento" 
-                                checked={form.is_adiantamento} 
-                                onChange={(e) => setForm({ 
-                                    ...form, 
-                                    is_adiantamento: e.target.checked,
-                                    padronizado: e.target.checked ? false : form.padronizado
-                                })}
-                                className="rounded border-amber-300 w-4 h-4 text-amber-600 focus:ring-amber-500" 
-                            />
-                            <Label htmlFor="is_adiantamento" className="cursor-pointer text-sm font-bold text-amber-800 dark:text-amber-400 flex items-center gap-1.5">
-                                💳 Compra por Adiantamento (Cartão do Estado)
-                            </Label>
-                        </div>
-                        
-                        {form.is_adiantamento && (
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-amber-200 dark:border-amber-900/30">
-                                <div>
-                                    <Label className="text-amber-900 dark:text-amber-300 text-xs">Nota Fiscal / Cupom</Label>
-                                    <Input 
-                                        placeholder="Ex: NF-e 4521"
-                                        value={form.nota_fiscal} 
-                                        onChange={(e) => setForm({ ...form, nota_fiscal: e.target.value })}
-                                        className="bg-white"
-                                    />
-                                </div>
-                                <div>
-                                    <Label className="text-amber-900 dark:text-amber-300 text-xs">Valor da Compra (R$)</Label>
-                                    <Input 
-                                        type="number"
-                                        step="0.01"
-                                        placeholder="0,00"
-                                        value={form.valor_compra} 
-                                        onChange={(e) => setForm({ ...form, valor_compra: e.target.value })}
-                                        className="bg-white"
-                                    />
-                                </div>
-                                <div>
-                                    <Label className="text-amber-900 dark:text-amber-300 text-xs">Fornecedor / Farmácia</Label>
-                                    <Input 
-                                        placeholder="Ex: Drogasil / Distrib."
-                                        value={form.fornecedor_nome} 
-                                        onChange={(e) => setForm({ ...form, fornecedor_nome: e.target.value })}
-                                        className="bg-white"
-                                    />
-                                </div>
-                            </div>
-                        )}
                     </div>
 
                     <div>

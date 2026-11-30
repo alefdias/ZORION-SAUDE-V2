@@ -1159,11 +1159,6 @@ export default function Saidas({ isTab = false }) {
                                 <ShieldAlert className="w-2.5 h-2.5" /> P344
                               </span>
                             )}
-                            {med.is_adiantamento && (
-                              <span className="text-[9px] bg-amber-100 text-amber-800 border border-amber-300 font-semibold px-1.5 py-0.2 rounded">
-                                💳 Adiantamento
-                              </span>
-                            )}
                           </div>
                           {(med.concentracao || med.unidade_medida || med.apresentacao) && (
                             <div className="flex items-center gap-2 text-[10px] text-slate-400 mt-0.5 font-medium">
