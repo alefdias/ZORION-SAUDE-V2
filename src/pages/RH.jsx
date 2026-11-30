@@ -89,6 +89,7 @@ const PERFIS = [
       "enfermagem",
       "terapia_ocupacional",
       "servico_social",
+      "nir",
     ],
     niveis: "gerenciar",
   },
@@ -145,6 +146,24 @@ const PERFIS = [
       "Coordena a equipe de Serviço Social, indicadores, rede e relatórios.",
     modulos: ["servico_social"],
     niveis: { servico_social: "gerenciar" },
+  },
+  {
+    value: "regulador",
+    label: "Regulador (NIR)",
+    grupo: "ativo",
+    descricao:
+      "Opera o Núcleo Interno de Regulação: leitos, fila, transferências, altas e regulação externa.",
+    modulos: ["nir"],
+    niveis: { nir: "gerenciar" },
+  },
+  {
+    value: "coordenador_nir",
+    label: "Coordenador do NIR",
+    grupo: "ativo",
+    descricao:
+      "Coordena o NIR, acompanha indicadores, ocupação, fila e bloqueios de leito.",
+    modulos: ["nir"],
+    niveis: { nir: "gerenciar" },
   },
   {
     value: "farmaceutico",
@@ -260,6 +279,11 @@ const MODULOS = [
     label: "Serviço Social",
     disponivel: true,
   },
+  {
+    id: "nir",
+    label: "NIR — Núcleo Interno de Regulação",
+    disponivel: true,
+  },
   { id: "carrinho_parada", label: "Carrinho de Parada", disponivel: false },
 ];
 
@@ -304,6 +328,14 @@ function normalizarPerfil(valor) {
   if (raw.includes("coordenador_ss") || raw.includes("coordenador ss")) {
     return "coordenador_ss";
   }
+  if (
+    raw.includes("coordenador_nir") ||
+    raw.includes("coordenador nir") ||
+    raw.includes("coordenador do nir")
+  ) {
+    return "coordenador_nir";
+  }
+  if (raw.includes("regulador") || raw === "nir") return "regulador";
   if (raw.includes("tec")) return "tecnico_enfermagem";
   if (raw.includes("medic")) return "medico";
   if (raw.includes("recepc")) return "recepcionista";

@@ -683,12 +683,120 @@ const ensureTableQuery = {
       "created_at" TEXT NOT NULL,
       "deleted_at" TEXT
     );
+  `,
+  NIRSolicitacao: `
+    CREATE TABLE IF NOT EXISTS "NIRSolicitacao" (
+      "id" TEXT PRIMARY KEY,
+      "paciente_id" TEXT,
+      "paciente_nome" TEXT,
+      "prontuario" TEXT,
+      "origem" TEXT,
+      "tipo" TEXT,
+      "prioridade" TEXT DEFAULT 'Prioritária',
+      "especialidade" TEXT,
+      "ala_solicitada" TEXT,
+      "leito_sugerido" TEXT,
+      "status" TEXT DEFAULT 'Pendente',
+      "data_solicitacao" TEXT,
+      "motivo_negativa" TEXT,
+      "observacoes" TEXT,
+      "profissional" TEXT,
+      "created_at" TEXT NOT NULL,
+      "deleted_at" TEXT
+    );
+  `,
+  NIRFila: `
+    CREATE TABLE IF NOT EXISTS "NIRFila" (
+      "id" TEXT PRIMARY KEY,
+      "paciente_id" TEXT,
+      "paciente_nome" TEXT,
+      "prontuario" TEXT,
+      "tipo_vaga" TEXT DEFAULT 'Enfermaria',
+      "prioridade" TEXT DEFAULT 'Prioritária',
+      "status" TEXT DEFAULT 'Aguardando',
+      "data_entrada" TEXT,
+      "observacoes" TEXT,
+      "profissional" TEXT,
+      "created_at" TEXT NOT NULL,
+      "deleted_at" TEXT
+    );
+  `,
+  NIRTransferencia: `
+    CREATE TABLE IF NOT EXISTS "NIRTransferencia" (
+      "id" TEXT PRIMARY KEY,
+      "paciente_id" TEXT,
+      "paciente_nome" TEXT,
+      "prontuario" TEXT,
+      "tipo" TEXT DEFAULT 'Interna',
+      "origem" TEXT,
+      "destino" TEXT,
+      "motivo" TEXT,
+      "prioridade" TEXT DEFAULT 'Prioritária',
+      "status" TEXT DEFAULT 'Solicitada',
+      "data_solicitacao" TEXT,
+      "data_conclusao" TEXT,
+      "observacoes" TEXT,
+      "profissional" TEXT,
+      "created_at" TEXT NOT NULL,
+      "deleted_at" TEXT
+    );
+  `,
+  NIRAlta: `
+    CREATE TABLE IF NOT EXISTS "NIRAlta" (
+      "id" TEXT PRIMARY KEY,
+      "paciente_id" TEXT,
+      "paciente_nome" TEXT,
+      "prontuario" TEXT,
+      "tipo" TEXT DEFAULT 'Hospitalar',
+      "data_prevista" TEXT,
+      "status" TEXT DEFAULT 'Prevista',
+      "resumo" TEXT,
+      "observacoes" TEXT,
+      "profissional" TEXT,
+      "created_at" TEXT NOT NULL,
+      "deleted_at" TEXT
+    );
+  `,
+  NIRBloqueio: `
+    CREATE TABLE IF NOT EXISTS "NIRBloqueio" (
+      "id" TEXT PRIMARY KEY,
+      "ala_nome" TEXT,
+      "leito" TEXT,
+      "motivo" TEXT DEFAULT 'Limpeza',
+      "status" TEXT DEFAULT 'Ativo',
+      "data_inicio" TEXT,
+      "data_fim" TEXT,
+      "observacoes" TEXT,
+      "profissional" TEXT,
+      "created_at" TEXT NOT NULL,
+      "deleted_at" TEXT
+    );
+  `,
+  NIRRegulacaoExterna: `
+    CREATE TABLE IF NOT EXISTS "NIRRegulacaoExterna" (
+      "id" TEXT PRIMARY KEY,
+      "paciente_id" TEXT,
+      "paciente_nome" TEXT,
+      "prontuario" TEXT,
+      "tipo" TEXT DEFAULT 'Solicitação de vaga',
+      "destino" TEXT,
+      "origem" TEXT,
+      "prioridade" TEXT DEFAULT 'Prioritária',
+      "status" TEXT DEFAULT 'Pendente',
+      "data_solicitacao" TEXT,
+      "data_resposta" TEXT,
+      "justificativa" TEXT,
+      "observacoes" TEXT,
+      "profissional" TEXT,
+      "created_at" TEXT NOT NULL,
+      "deleted_at" TEXT
+    );
   `
 };
 
 // Versão do conjunto de colunas acima. Ao acrescentar colunas em
 // `ensureTableQuery`, troque a data: os terminais reaplicam o lote uma vez.
-const VERSAO_SCHEMA = "2026-11-30";
+const VERSAO_SCHEMA = "2026-11-30-nir";
 const schemaGarantido = new Set();
 
 /** O erro é "coluna/tabela não existe" (vale tentar corrigir o schema)? */
@@ -1252,7 +1360,13 @@ export const db = {
     SSVisita: createEntityProxy("SSVisita"),
     SSEncaminhamento: createEntityProxy("SSEncaminhamento"),
     SSBeneficio: createEntityProxy("SSBeneficio"),
-    SSAlta: createEntityProxy("SSAlta")
+    SSAlta: createEntityProxy("SSAlta"),
+    NIRSolicitacao: createEntityProxy("NIRSolicitacao"),
+    NIRFila: createEntityProxy("NIRFila"),
+    NIRTransferencia: createEntityProxy("NIRTransferencia"),
+    NIRAlta: createEntityProxy("NIRAlta"),
+    NIRBloqueio: createEntityProxy("NIRBloqueio"),
+    NIRRegulacaoExterna: createEntityProxy("NIRRegulacaoExterna")
   }
 };
 

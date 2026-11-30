@@ -175,6 +175,8 @@ export function NotificationBell({ activeSection }) {
     else if (path.includes("enfermagem")) moduleKey = "enfermagem";
     else if (path.includes("medico")) moduleKey = "medico";
     else if (path.includes("terapiaocupacional")) moduleKey = "terapia_ocupacional";
+    else if (path.includes("servicosocial")) moduleKey = "servico_social";
+    else if (path.includes("/nir")) moduleKey = "nir";
     else if (path.includes("recepcao")) moduleKey = "recepcao";
     else if (path.includes("rh")) moduleKey = "rh";
     else if (path.includes("diretoria")) moduleKey = "diretoria";

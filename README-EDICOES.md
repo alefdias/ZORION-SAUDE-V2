@@ -6,10 +6,11 @@
 > Enfermagem (checagem, sinais, balanço, cuidados e plantão): `docs/ENFERMAGEM.md`.
 > Terapia Ocupacional (implementação inicial): `docs/MODULO_TERAPIA_OCUPACIONAL.md`.
 > Serviço Social (implementação inicial): `docs/MODULO_SERVICO_SOCIAL.md`.
+> NIR (Núcleo Interno de Regulação): `docs/MODULO_NIR.md`.
 
 Repositório: `https://github.com/alefdias/ZORION-SAUDE-V2`
 
-Um código, um banco, **dez executáveis** separados.
+Um código, um banco, **onze executáveis** separados.
 
 ## Edições
 
@@ -25,6 +26,7 @@ Um código, um banco, **dez executáveis** separados.
 | `enfermagem` | Enfermagem | Checagem, sinais vitais, balanço, cuidados e plantão |
 | `terapia_ocupacional` | Terapia Ocupacional | Avaliação, plano, metas, atendimentos e alta |
 | `servico_social` | ServicoSocial | Estudo social, atendimentos, visitas, benefícios e alta |
+| `nir` | NIR | Núcleo Interno de Regulação: leitos, fila, transferências e altas |
 | `carrinho` | CarrinhoParada | Desativado até o módulo ficar pronto |
 
 A edição é definida por `VITE_ZORION_EDITION` no arquivo `.env.<edicao>`.
@@ -44,6 +46,7 @@ npm run tauri:dev:recepcao
 npm run tauri:dev:enfermagem
 npm run tauri:dev:to
 npm run tauri:dev:ss
+npm run tauri:dev:nir
 ```
 
 Ou pelo atalho:
@@ -59,6 +62,7 @@ Ou pelo atalho:
 /home/alef/zorion-v2-dev.sh enfermagem
 /home/alef/zorion-v2-dev.sh to
 /home/alef/zorion-v2-dev.sh ss
+/home/alef/zorion-v2-dev.sh nir
 ```
 
 > `tauri:dev` já inicia o Vite. Não rode `npm run dev:<edicao>` ao mesmo tempo.

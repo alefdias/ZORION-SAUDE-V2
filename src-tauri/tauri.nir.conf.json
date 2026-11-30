@@ -1,0 +1,22 @@
+{
+  "productName": "ZORION NIR",
+  "identifier": "com.zorion.nir",
+  "mainBinaryName": "zorion-nir",
+  "build": {
+    "beforeDevCommand": "npm run dev:nir",
+    "beforeBuildCommand": "npm run build:nir",
+    "devUrl": "http://localhost:5184"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ZORION NIR",
+        "width": 1360,
+        "height": 850,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  }
+}

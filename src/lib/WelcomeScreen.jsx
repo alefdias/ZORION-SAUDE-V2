@@ -26,6 +26,7 @@ import {
   Building2,
   HeartPulse,
   HeartHandshake,
+  BedDouble,
 } from "lucide-react";
 import { ZorionLogo } from "@/components/ZorionLogo";
 import { addLog } from "./logger";
@@ -162,6 +163,17 @@ const MODULES = [
     ],
     Icon: HeartHandshake,
   },
+  {
+    key: "nir",
+    label: "NIR",
+    sub: "Núcleo Interno de Regulação — leitos, fila, transferências e altas",
+    highlights: [
+      "Mapa de leitos com ocupação e bloqueios",
+      "Regulação de internações, fila e transferências",
+      "Altas com liberação de leito e indicadores",
+    ],
+    Icon: BedDouble,
+  },
 ];
 
 const ALL_MODULES_FALLBACK = [
@@ -176,6 +188,7 @@ const ALL_MODULES_FALLBACK = [
   "enfermagem",
   "terapia_ocupacional",
   "servico_social",
+  "nir",
 ];
 
 function mapDbUsers(data) {
@@ -239,6 +252,11 @@ function mapDbUsers(data) {
             role.includes("coordenador_ss") ||
             role === "ss"
           ? ["servico_social"]
+          : role.includes("regulador") ||
+            role.includes("coordenador_nir") ||
+            role.includes("coordenador nir") ||
+            role === "nir"
+          ? ["nir"]
           : [];
     }
 

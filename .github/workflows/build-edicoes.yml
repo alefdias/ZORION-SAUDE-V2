@@ -63,6 +63,8 @@ jobs:
             label: Terapia Ocupacional
           - edition: servico_social
             label: Servico Social
+          - edition: nir
+            label: NIR
 
     steps:
       - name: Checkout
@@ -146,6 +148,7 @@ jobs:
             "src-tauri/target/release/zorion-${{ matrix.edition }}.exe" \
             "src-tauri/target/release/zorion-to.exe" \
             "src-tauri/target/release/zorion-ss.exe" \
+            "src-tauri/target/release/zorion-nir.exe" \
             "src-tauri/target/release/zorion-terapia_ocupacional.exe" \
             "src-tauri/target/release/zorion-saude.exe" \
             "src-tauri/target/release/Zorion Saude.exe"; do
@@ -212,6 +215,7 @@ jobs:
             - **Enfermagem** — instalador, portátil e MSI (checagem, sinais, cuidados e plantão)
             - **Terapia Ocupacional** — instalador, portátil e MSI (avaliação, metas, atendimentos e alta)
             - **Serviço Social** — instalador, portátil e MSI (estudo social, atendimentos, visitas, encaminhamentos, benefícios e alta)
+            - **NIR** — instalador, portátil e MSI (mapa de leitos, solicitações, fila, transferências, altas, regulação externa e indicadores)
 
             O Carrinho de Parada permanece desativado até o módulo estar funcional.
           files: release-artifacts/*

@@ -416,7 +416,8 @@ export function AppInitializer({ children }) {
             recepcao: "#/Recepcao",
             enfermagem: "#/Enfermagem",
             terapia_ocupacional: "#/TerapiaOcupacional",
-            servico_social: "#/ServicoSocial"
+            servico_social: "#/ServicoSocial",
+            nir: "#/NIR"
           };
 
           const sectionMap = {
@@ -433,7 +434,8 @@ export function AppInitializer({ children }) {
             recepcao: "recepcao",
             enfermagem: "enfermagem",
             terapia_ocupacional: "terapia_ocupacional",
-            servico_social: "servico_social"
+            servico_social: "servico_social",
+            nir: "nir"
           };
           if (sectionMap[modKey]) {
             try {

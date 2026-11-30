@@ -45,7 +45,6 @@ export const EDITIONS = {
     pages: [
       "Satelite",
       "SateliteEvolucao",
-      "SateliteAdiantamento",
       "SateliteMovimentacoes",
       "SateliteEstoque",
       "SateliteInventario",
@@ -184,6 +183,21 @@ export const EDITIONS = {
     moduleKey: "servico_social",
     sections: ["servico_social"],
     pages: ["ServicoSocial"],
+  },
+
+  nir: {
+    id: "nir",
+    name: "ZORION NIR",
+    shortName: "NIR",
+    description:
+      "Núcleo Interno de Regulação — leitos, fila, transferências e altas",
+    defaultPage: "NIR",
+    readOnly: false,
+    enabled: true,
+    dbUser: "zorion_nir",
+    moduleKey: "nir",
+    sections: ["nir"],
+    pages: ["NIR"],
   },
 
   carrinho: {

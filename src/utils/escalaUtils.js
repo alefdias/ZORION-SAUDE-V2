@@ -24,6 +24,12 @@ export const EQUIPES = [
     perfis: ["assistente_social", "coordenador_ss"],
   },
   {
+    id: "regulacao",
+    label: "Regulação (NIR)",
+    descricao: "Regulador e Coordenador do NIR",
+    perfis: ["regulador", "coordenador_nir"],
+  },
+  {
     id: "administrativo",
     label: "Administrativo",
     descricao: "Gestor, Coordenador, RH, Diretoria e Recepção",

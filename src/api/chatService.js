@@ -23,6 +23,7 @@ export const HOSPITAL_MODULES = [
   "Enfermagem",
   "Terapia Ocupacional",
   "Serviço Social",
+  "NIR",
   "Recepção",
   "RT",
   "Diretoria",
@@ -111,6 +112,14 @@ export const CHAT_CHANNELS = [
     tag: "Serviço Social",
   },
   {
+    id: "modulo_nir",
+    nome: "NIR — Regulação",
+    descricao: "Núcleo Interno de Regulação: leitos, fila, transferências e altas",
+    categoria: "modulo",
+    cor: "sky",
+    tag: "NIR",
+  },
+  {
     id: "modulo_recepcao",
     nome: "Recepção / Internação",
     descricao: "Internações, leitos, altas e visitas",
@@ -137,6 +146,7 @@ export function normalizeModuleLabel(raw) {
   if (s.includes("enferm")) return "Enfermagem";
   if (s.includes("terapia") || s === "to") return "Terapia Ocupacional";
   if (s.includes("social") || s === "ss") return "Serviço Social";
+  if (s.includes("nir") || s.includes("regul")) return "NIR";
   if (s.includes("recep")) return "Recepção";
   if (s === "rt" || s.includes("responsavel") || s.includes("técnic")) return "RT";
   if (s.includes("diretor")) return "Diretoria";

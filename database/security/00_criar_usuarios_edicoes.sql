@@ -49,27 +49,31 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'zorion_ss') THEN
     CREATE ROLE zorion_ss LOGIN PASSWORD 'TROQUE_SENHA_SS';
   END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'zorion_nir') THEN
+    CREATE ROLE zorion_nir LOGIN PASSWORD 'TROQUE_SENHA_NIR';
+  END IF;
 END $$;
 
 -- Conexão com o banco atual
 DO $$
 BEGIN
   EXECUTE format(
-    'GRANT CONNECT ON DATABASE %I TO zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to, zorion_ss',
+    'GRANT CONNECT ON DATABASE %I TO zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to, zorion_ss, zorion_nir',
     current_database()
   );
 END $$;
 
 -- Acesso ao schema
 GRANT USAGE ON SCHEMA public TO
-  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to, zorion_ss;
+  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to, zorion_ss, zorion_nir;
 
 -- Leitura para todos
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO
-  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to, zorion_ss;
+  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to, zorion_ss, zorion_nir;
 
 GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO
-  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to, zorion_ss;
+  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to, zorion_ss, zorion_nir;
 
 -- Farmácia Central e Satélite: operação do dia a dia
 GRANT INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO
@@ -81,7 +85,7 @@ REVOKE INSERT, UPDATE, DELETE ON "Usuario" FROM
 
 -- Todos podem alterar apenas a própria senha no primeiro acesso
 GRANT UPDATE ("senha", "primeiro_acesso") ON "Usuario" TO
-  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to, zorion_ss;
+  zorion_central, zorion_satelite, zorion_rt, zorion_diretoria, zorion_rh, zorion_medico, zorion_recepcao, zorion_enfermagem, zorion_to, zorion_ss, zorion_nir;
 
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO
   zorion_central, zorion_satelite;

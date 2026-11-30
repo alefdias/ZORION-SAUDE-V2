@@ -68,7 +68,6 @@ import CarrinhoParada from './pages/CarrinhoParada';
 import PacientesMedicao from './pages/PacientesMedicao';
 import LivroRegistro from './pages/LivroRegistro';
 import SateliteEvolucao from './pages/SateliteEvolucao';
-import SateliteAdiantamento from './pages/SateliteAdiantamento';
 import Compras from './pages/Compras';
 import PassagemPlantao from './pages/PassagemPlantao';
 import SateliteInventario from './pages/SateliteInventario';
@@ -80,6 +79,7 @@ import Recepcao from './pages/Recepcao';
 import Enfermagem from './pages/Enfermagem';
 import TerapiaOcupacional from './pages/TerapiaOcupacional';
 import ServicoSocial from './pages/ServicoSocial';
+import NIR from './pages/NIR';
 import SateliteCarrinho from './pages/SateliteCarrinho';
 import EnfermagemCarrinho from './pages/EnfermagemCarrinho';
 import __Layout from './Layout.jsx';
@@ -108,7 +108,6 @@ export const PAGES = {
   "PacientesMedicao": PacientesMedicao,
   "LivroRegistro": LivroRegistro,
   "SateliteEvolucao": SateliteEvolucao,
-  "SateliteAdiantamento": SateliteAdiantamento,
   "PassagemPlantao": PassagemPlantao,
   "MapaDispensacao": MapaDispensacao,
   "RH": RH,
@@ -118,6 +117,7 @@ export const PAGES = {
   "Enfermagem": Enfermagem,
   "TerapiaOcupacional": TerapiaOcupacional,
   "ServicoSocial": ServicoSocial,
+  "NIR": NIR,
   "SateliteCarrinho": SateliteCarrinho,
   "EnfermagemCarrinho": EnfermagemCarrinho,
 }

@@ -67,6 +67,7 @@ O foco é a operação de uma clínica/hospital psiquiátrico:
 | **RH** | Funcionários, perfis, módulos, conselhos, escalas e permissões |
 | **Terapia Ocupacional** | Avaliação, escalas, plano, metas, atendimentos, grupos, visitas, adaptações, anexos e alta |
 | **Serviço Social** | Estudo social, atendimentos, visitas, encaminhamentos, benefícios, alta e relatório CRESS |
+| **NIR** | Núcleo Interno de Regulação: mapa de leitos, solicitações, fila, transferências, altas, regulação externa e indicadores |
 | **RT** | Responsabilidade técnica, Portaria 344, auditoria e relatórios |
 | **Diretoria** | Indicadores e relatórios somente leitura |
 | **Carrinho de Parada** | Em implantação; não liberado para produção |
@@ -88,6 +89,7 @@ O foco é a operação de uma clínica/hospital psiquiátrico:
 | Enfermagem | `zorion-enfermagem` | 5181 | `zorion_enfermagem` |
 | Terapia Ocupacional | `zorion-to` | 5182 | `zorion_to` |
 | Serviço Social | `zorion-ss` | 5183 | `zorion_ss` |
+| NIR | `zorion-nir` | 5184 | `zorion_nir` |
 
 O Carrinho está desativado em `src/config/editions.js` e não entra na matriz de
 build do GitHub Actions enquanto não estiver funcional.
@@ -135,6 +137,7 @@ npm run dev:recepcao
 npm run dev:enfermagem
 npm run dev:to
 npm run dev:ss
+npm run dev:nir
 ```
 
 Ou use o Tauri com a edição:
@@ -145,6 +148,7 @@ npm run tauri:dev:satelite
 npm run tauri:dev:medico
 npm run tauri:dev:to
 npm run tauri:dev:ss
+npm run tauri:dev:nir
 ```
 
 Também existe o atalho:
@@ -194,6 +198,9 @@ psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO \
 
 psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO \
   -f database/migrations/2026_11_30_servico_social.sql
+
+psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO \
+  -f database/migrations/2026_11_30_nir.sql
 ```
 
 ### Usuários por edição
@@ -216,6 +223,9 @@ psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO \
 
 psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO \
   -f database/security/verificar_permissoes_ss.sql
+
+psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO \
+  -f database/security/verificar_permissoes_nir.sql
 ```
 
 ### Backup
@@ -244,6 +254,7 @@ npm run build:recepcao
 npm run build:enfermagem
 npm run build:to
 npm run build:ss
+npm run build:nir
 ```
 
 Build Tauri (gera MSI, NSIS e portátil):
@@ -255,6 +266,7 @@ npm run tauri:build:medico
 npm run tauri:build:enfermagem
 npm run tauri:build:to
 npm run tauri:build:ss
+npm run tauri:build:nir
 ```
 
 Os artefatos ficam em:
@@ -373,6 +385,7 @@ Verificações atuais:
 - [`docs/MODULO_MEDICO_V2.md`](docs/MODULO_MEDICO_V2.md) — módulo médico.
 - [`docs/MODULO_TERAPIA_OCUPACIONAL.md`](docs/MODULO_TERAPIA_OCUPACIONAL.md) — módulo TO.
 - [`docs/MODULO_SERVICO_SOCIAL.md`](docs/MODULO_SERVICO_SOCIAL.md) — módulo Serviço Social.
+- [`docs/MODULO_NIR.md`](docs/MODULO_NIR.md) — módulo NIR (Núcleo Interno de Regulação).
 - [`docs/RH_COMPLETO.md`](docs/RH_COMPLETO.md) — RH, escalas e conselhos.
 - [`docs/pops/`](docs/pops/) — procedimentos operacionais padrão.
 - [`database/security/README.md`](database/security/README.md) — segurança do banco.

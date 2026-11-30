@@ -33,6 +33,11 @@ import {
   Droplets,
   FileText,
   SendHorizontal,
+  BedDouble,
+  ListOrdered,
+  DoorOpen,
+  Send,
+  Gauge,
 } from "lucide-react";
 
 export const THEMES_LIST = [
@@ -137,6 +142,11 @@ export const EDITION_BRANDING = {
   servico_social: {
     label: "Serviço Social",
     tagline: "Direitos, rede de apoio e proteção social",
+    ...DYNAMIC_THEME_BRANDING,
+  },
+  nir: {
+    label: "NIR",
+    tagline: "Núcleo Interno de Regulação",
     ...DYNAMIC_THEME_BRANDING,
   },
   carrinho: {
@@ -256,7 +266,6 @@ export const moduleSections = [
           },
         ],
       },
-      { name: "Adiantamento", icon: CreditCard, page: "SateliteAdiantamento" },
       {
         name: "Movimentações",
         icon: ArrowLeftRight,
@@ -591,6 +600,69 @@ export const moduleSections = [
     ],
   },
   {
+    id: "nir",
+    name: "Núcleo Interno de Regulação",
+    icon: BedDouble,
+    mainPage: "NIR",
+    menu: [
+      {
+        name: "Painel",
+        icon: Gauge,
+        page: "NIR",
+        tab: "painel",
+        defaultTab: true,
+      },
+      {
+        name: "Mapa de Leitos",
+        icon: BedDouble,
+        page: "NIR",
+        tab: "leitos",
+      },
+      {
+        name: "Solicitações",
+        icon: ClipboardList,
+        page: "NIR",
+        tab: "solicitacoes",
+      },
+      {
+        name: "Fila de Espera",
+        icon: ListOrdered,
+        page: "NIR",
+        tab: "fila",
+      },
+      {
+        name: "Transferências",
+        icon: ArrowLeftRight,
+        page: "NIR",
+        tab: "transferencias",
+      },
+      {
+        name: "Altas",
+        icon: DoorOpen,
+        page: "NIR",
+        tab: "altas",
+      },
+      {
+        name: "Regulação Externa",
+        icon: Send,
+        page: "NIR",
+        tab: "externa",
+      },
+      {
+        name: "Indicadores",
+        icon: TrendingUp,
+        page: "NIR",
+        tab: "indicadores",
+      },
+      {
+        name: "Configuração",
+        icon: Settings,
+        page: "NIR",
+        tab: "configuracao",
+      },
+    ],
+  },
+  {
     id: "carrinho",
     name: "Carrinho de Parada",
     icon: Activity,
@@ -666,6 +738,15 @@ export function getCurrentSection(pageName) {
     return moduleSections.find((sec) => sec.id === "servico_social");
   }
 
+  if (pageName === "NIR") {
+    try {
+      sessionStorage.setItem("zorion_active_section", "nir");
+    } catch {
+      // ignore
+    }
+    return moduleSections.find((sec) => sec.id === "nir");
+  }
+
   if (pageName === "Enfermagem" || pageName === "EnfermagemCarrinho") {
     try {
       sessionStorage.setItem("zorion_active_section", "enfermagem");
@@ -713,7 +794,6 @@ export function getCurrentSection(pageName) {
     pageName === "Satelite" ||
     pageName === "SateliteEvolucao" ||
     pageName === "PacientesMedicao" ||
-    pageName === "SateliteAdiantamento" ||
     pageName === "SateliteMovimentacoes" ||
     pageName === "PassagemPlantao" ||
     pageName === "SateliteEstoque" ||
