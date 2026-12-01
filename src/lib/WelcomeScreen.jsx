@@ -174,6 +174,17 @@ const MODULES = [
     ],
     Icon: BedDouble,
   },
+  {
+    key: "sentinela",
+    label: "Sentinela",
+    sub: "Painel TV e alertas sonoros de segurança e risco assistencial do paciente",
+    highlights: [
+      "Carrossel automático com foto e identificação do paciente",
+      "Alertas Vermelho e Laranja com aviso sonoro e narração por voz",
+      "Filtro por ala e confirmação de leitura pela enfermagem",
+    ],
+    Icon: ShieldCheck,
+  },
 ];
 
 const ALL_MODULES_FALLBACK = [
@@ -189,6 +200,7 @@ const ALL_MODULES_FALLBACK = [
   "terapia_ocupacional",
   "servico_social",
   "nir",
+  "sentinela",
 ];
 
 function mapDbUsers(data) {

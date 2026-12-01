@@ -253,7 +253,7 @@ export function SidebarV2({
         <nav className="flex-1 overflow-y-auto zorion-scrollbar py-3 px-2 space-y-1">
           {isExpanded && (
             <div className="px-2.5 pb-1.5 flex items-center justify-between whitespace-nowrap">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate">
+              <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-600 truncate">
                 {activeSection.name}
               </span>
               {edition.readOnly && (
@@ -286,7 +286,7 @@ export function SidebarV2({
                     "relative w-full h-10 rounded-xl flex items-center justify-center transition-all",
                     isActive
                       ? cn(branding.activeNav, "font-semibold shadow-2xs")
-                      : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                      : "text-slate-700 hover:bg-slate-100 hover:text-slate-950"
                   )}
                 >
                   {isActive && (
@@ -313,8 +313,8 @@ export function SidebarV2({
                   className={cn(
                     "relative group flex items-center rounded-xl transition-all",
                     isActive
-                      ? cn(branding.activeNav, "font-semibold")
-                      : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
+                      ? cn(branding.activeNav, "font-bold")
+                      : "text-slate-800 font-semibold hover:bg-slate-100 hover:text-slate-950"
                   )}
                 >
                   {isActive && (
@@ -338,7 +338,7 @@ export function SidebarV2({
                         "w-4 h-4 shrink-0 transition-colors",
                         isActive
                           ? branding.activeIcon
-                          : "text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-200"
+                          : "text-slate-600 group-hover:text-slate-900"
                       )}
                     />
                     <span className="truncate">{item.name}</span>
@@ -352,7 +352,7 @@ export function SidebarV2({
                         toggleSubmenu(item.page);
                       }}
                       aria-label={`Alternar subitens de ${item.name}`}
-                      className="p-2 mr-0.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                      className="p-2 mr-0.5 rounded-lg text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
                     >
                       <ChevronDown
                         className={cn(
@@ -385,14 +385,14 @@ export function SidebarV2({
                           className={cn(
                             "flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors whitespace-nowrap",
                             isSubActive
-                              ? cn(branding.activeNav, "font-semibold")
-                              : "text-slate-500 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100"
+                              ? cn(branding.activeNav, "font-bold")
+                              : "text-slate-700 font-medium hover:bg-slate-100 hover:text-slate-950"
                           )}
                         >
-                          <SubIcon className="w-3.5 h-3.5 shrink-0 opacity-75" />
+                          <SubIcon className="w-3.5 h-3.5 shrink-0 text-slate-600" />
                           <span className="truncate flex-1">{sub.name}</span>
                           {sub.badge && (
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200/80 dark:border-slate-700">
+                            <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-slate-100 text-slate-700 border border-slate-300/80">
                               {sub.badge}
                             </span>
                           )}

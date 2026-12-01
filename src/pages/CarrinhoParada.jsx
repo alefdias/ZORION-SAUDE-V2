@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useWelcome } from "@/lib/AppInitializer";
 import { useEdition } from "@/lib/EditionContext";
 import { Button } from "@/components/ui/button";
@@ -98,6 +98,13 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
     queryKey: ['medicamentos'],
     queryFn: () => db.entities.Medicamento.list(),
   });
+  const medicamentosSatelite = useMemo(
+    () =>
+      (medicamentos || []).filter(
+        (m) => !m?.deleted_at && (Number(m.estoque_satelite) || 0) > 0
+      ),
+    [medicamentos]
+  );
   const { data: padronizacao = [] } = useQuery({
     queryKey: ['carrinho_padronizacao'],
     queryFn: () => db.entities.CarrinhoPadronizacao.list(),
@@ -149,9 +156,50 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
   const [observacaoDiariaLacre, setObservacaoDiariaLacre] = useState('');
 
   // Form State para Abertura em Emergência (Atendimento a Paciente)
+  const [pacienteId, setPacienteId] = useState('');
   const [pacienteNome, setPacienteNome] = useState('');
+  const [buscaPacienteEmergencia, setBuscaPacienteEmergencia] = useState('');
   const [leito, setLeito] = useState('');
   const [prontuario, setProntuario] = useState('');
+
+  const { data: pacientesDb = [] } = useQuery({
+    queryKey: ['carrinho-pacientes'],
+    queryFn: async () => {
+      try {
+        const list = await db.entities.Paciente.list('nome');
+        return Array.isArray(list) ? list : [];
+      } catch {
+        return [];
+      }
+    },
+    refetchInterval: 15000,
+  });
+
+  const pacientesCadastrados = useMemo(() => {
+    const termo = buscaPacienteEmergencia.trim().toLowerCase();
+    return (pacientesDb || [])
+      .filter((p) => !p?.deleted_at && String(p?.status || 'Ativo').trim() !== 'Alta')
+      .filter((p) => {
+        if (!termo) return true;
+        const texto = `${p.nome || ''} ${p.prontuario || ''} ${p.alaNome || ''} ${p.leito || ''}`.toLowerCase();
+        return texto.includes(termo);
+      });
+  }, [pacientesDb, buscaPacienteEmergencia]);
+
+  const selecionarPacienteCadastrado = (idSelecionado) => {
+    setPacienteId(idSelecionado);
+    const pac = (pacientesDb || []).find((p) => String(p.id) === String(idSelecionado));
+    if (pac) {
+      setPacienteNome(pac.nome || '');
+      const leitoComp = [pac.alaNome, pac.leito ? `Leito ${pac.leito}` : ''].filter(Boolean).join(' - ');
+      setLeito(leitoComp || pac.leito || 'S/L');
+      setProntuario(pac.prontuario || '');
+    } else {
+      setPacienteNome('');
+      setLeito('');
+      setProntuario('');
+    }
+  };
   const [medicoResponsavel, setMedicoResponsavel] = useState('');
   const [motivoAbertura, setMotivoAbertura] = useState('Parada Cardiorrespiratória (PCR)');
   const [lacreRompidoEmergencia, setLacreRompidoEmergencia] = useState('');
@@ -441,8 +489,11 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
       return;
     }
     
-    const medSelecionado = medicamentos.find(m => m.id === novoItemMedicamentoId);
-    if (!medSelecionado) return;
+    const medSelecionado = medicamentosSatelite.find(m => m.id === novoItemMedicamentoId);
+    if (!medSelecionado) {
+      toast.error("Só é permitido adicionar medicamentos disponíveis no estoque da Farmácia Satélite.");
+      return;
+    }
 
     const dose = (medSelecionado.concentracao || (medSelecionado.unidade_medida && !["un", "unidade", "unid", "-", ""].includes(medSelecionado.unidade_medida.toLowerCase()) ? medSelecionado.unidade_medida : "")).trim();
     const apres = medSelecionado.apresentacao ? ` [${medSelecionado.apresentacao}]` : "";
@@ -526,8 +577,12 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
   // Enviar Chamado de Emergência para a Farmácia
   const salvarAberturaEmergencia = async (e) => {
     e.preventDefault();
-    if (!pacienteNome || !leito) {
-      toast.error("Preencha o Nome do Paciente e o Leito.");
+    if (!pacienteId || !pacienteNome) {
+      toast.error("Selecione um paciente cadastrado no sistema para abrir o carrinho.");
+      return;
+    }
+    if (!leito) {
+      toast.error("Informe o Leito / Ala do paciente.");
       return;
     }
     if (!enfermeiroNome || !coren) {
@@ -554,6 +609,7 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
     const novaSolicitacao = {
       id: Date.now().toString(),
       dataHora: new Date().toISOString(),
+      pacienteId,
       pacienteNome,
       leito,
       prontuario: prontuario || 'S/N',
@@ -1129,9 +1185,10 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
           {isAdicionandoItem && (
             <form onSubmit={adicionarNovoItemPadrao} className="p-4 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-7 gap-3 items-end">
               <div className="sm:col-span-3">
-                <label className="text-xs font-semibold block mb-1">Medicamento do Estoque *</label>
+                <label className="text-xs font-semibold block mb-1">Medicamento da Farmácia Satélite *</label>
                 <ComboboxMedicamento
-                  medicamentos={medicamentos}
+                  medicamentos={medicamentosSatelite}
+                  stockMode="satelite"
                   value={novoItemMedicamentoId}
                   onChange={(val) => setNovoItemMedicamentoId(val)}
                 />
@@ -2154,7 +2211,7 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
             variant="outline" 
             size="icon" 
             onClick={() => setNursingView('dashboard')}
-            className="rounded-full w-10 h-10 border-white/30 text-white hover:bg-white/20"
+            className="rounded-full w-10 h-10 bg-white/15 border-white/40 text-white hover:bg-white/25 hover:text-white"
           >
             <ArrowLeft size={18} />
           </Button>
@@ -2163,13 +2220,13 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
               <Siren className="w-6 h-6 animate-bounce" />
               Abertura do Carrinho em Emergência (Atendimento a Paciente)
             </h3>
-            <p className="text-white/80 text-sm">
-              Registre os dados do paciente e selecione as medicações consumidas para enviar notificação urgente à Farmácia
+            <p className="text-white/85 text-sm">
+              Selecione um paciente cadastrado e informe as medicações consumidas para notificar a Farmácia
             </p>
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <Button type="button" variant="outline" className="text-white border-white/30 hover:bg-white/10" onClick={() => setNursingView('dashboard')}>
+          <Button type="button" variant="outline" className="bg-white/15 text-white border-white/40 hover:bg-white/25 hover:text-white font-bold" onClick={() => setNursingView('dashboard')}>
             Cancelar
           </Button>
           <Button type="submit" className="bg-white text-red-600 hover:bg-slate-100 font-extrabold gap-2">
@@ -2178,43 +2235,58 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
         </div>
       </div>
 
-      <Card className="border-red-200 dark:border-red-900/50">
-        <CardHeader className="pb-3 bg-red-50/50 dark:bg-red-950/20">
-          <CardTitle className="text-base flex items-center gap-2 text-red-700 dark:text-red-400">
+      <Card className="border-red-200">
+        <CardHeader className="pb-3 bg-red-50/60">
+          <CardTitle className="text-base flex items-center gap-2 text-red-700">
             <User className="w-4 h-4" />
-            Identificação do Paciente e Atendimento
+            Identificação do Paciente Cadastrado e Atendimento
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 pt-4">
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Nome do Paciente *</label>
-              <Input 
-                required 
-                value={pacienteNome} 
-                onChange={e => setPacienteNome(e.target.value)} 
-                placeholder="Ex: João da Silva"
+            <div className="sm:col-span-2 space-y-2">
+              <label className="text-xs font-bold text-slate-800 block">
+                Paciente Cadastrado * <span className="font-normal text-slate-500">(obrigatório selecionar da lista)</span>
+              </label>
+              <Input
+                value={buscaPacienteEmergencia}
+                onChange={(e) => setBuscaPacienteEmergencia(e.target.value)}
+                placeholder="Filtrar paciente por nome, prontuário ou ala..."
+                className="h-9 bg-white text-xs"
               />
+              <select
+                required
+                value={pacienteId}
+                onChange={(e) => selecionarPacienteCadastrado(e.target.value)}
+                className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 focus:border-red-500 focus:outline-none"
+              >
+                <option value="">-- Selecione o paciente cadastrado --</option>
+                {pacientesCadastrados.map((p) => (
+                  <option key={p.id} value={String(p.id)}>
+                    {p.nome} · Pront. {p.prontuario || 'S/N'} · {p.alaNome || 'Sem ala'} / {p.leito || 'S/L'}
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Leito / Quarto *</label>
+              <label className="text-xs font-semibold text-slate-700 block mb-1">Leito / Ala *</label>
               <Input 
                 required 
                 value={leito} 
                 onChange={e => setLeito(e.target.value)} 
-                placeholder="Ex: Leito 04 - UTI"
+                placeholder="Preenchido automaticamente"
+                className="bg-slate-50"
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Nº Prontuário / CPF</label>
+              <label className="text-xs font-semibold text-slate-700 block mb-1">Nº Prontuário</label>
               <Input 
                 value={prontuario} 
-                onChange={e => setProntuario(e.target.value)} 
-                placeholder="Ex: 987456"
+                readOnly
+                placeholder="Automático do cadastro"
+                className="bg-slate-100 font-mono text-slate-700"
               />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Médico Responsável</label>
+              <label className="text-xs font-semibold text-slate-700 block mt-2 mb-1">Médico Responsável</label>
               <Input 
                 value={medicoResponsavel} 
                 onChange={e => setMedicoResponsavel(e.target.value)} 
@@ -2342,7 +2414,7 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
       </Card>
 
       <div className="flex justify-end gap-3 pt-4">
-        <Button type="button" variant="outline" onClick={() => setNursingView('dashboard')}>
+        <Button type="button" variant="outline" className="bg-white text-slate-800 border-slate-300 hover:bg-slate-100 font-bold" onClick={() => setNursingView('dashboard')}>
           Cancelar
         </Button>
         <Button type="submit" className="bg-red-600 hover:bg-red-700 text-white font-extrabold gap-2 px-8 py-3 rounded-xl shadow-xl shadow-red-600/30">

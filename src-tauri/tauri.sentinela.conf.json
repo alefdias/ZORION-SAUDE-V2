@@ -1,0 +1,23 @@
+{
+  "productName": "ZORION Sentinela",
+  "identifier": "com.zorion.sentinela",
+  "mainBinaryName": "zorion-sentinela",
+  "build": {
+    "beforeDevCommand": "npm run dev:sentinela",
+    "beforeBuildCommand": "npm run build:sentinela",
+    "devUrl": "http://localhost:5185"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ZORION Sentinela — Painel de Segurança do Paciente",
+        "width": 1360,
+        "height": 850,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  }
+}
+

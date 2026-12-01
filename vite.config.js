@@ -16,6 +16,7 @@ const PORTAS_POR_EDICAO = {
   terapia_ocupacional: 5182,
   servico_social: 5183,
   nir: 5184,
+  sentinela: 5185,
 }
 
 // https://vite.dev/config/

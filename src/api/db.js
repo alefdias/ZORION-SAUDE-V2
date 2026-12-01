@@ -80,6 +80,10 @@ const ensureTableQuery = {
     UPDATE "Medicamento" SET "apresentacao" = 'FRASCO 100 ML' WHERE UPPER("apresentacao") IN ('FRASCO 100ML', 'FRASCO 100 ML');
     UPDATE "Medicamento" SET "apresentacao" = 'FRASCO 5 ML' WHERE UPPER("apresentacao") IN ('FRASCO 5ML', 'FRASCO 5 ML');
     UPDATE "Medicamento" SET "apresentacao" = 'FRASCO 10 ML' WHERE UPPER("apresentacao") IN ('FRASCO 10ML', 'FRASCO 10 ML');
+    UPDATE "Medicamento" SET "concentracao" = TRIM("unidade_medida") WHERE ("concentracao" IS NULL OR TRIM("concentracao") = '') AND "unidade_medida" IS NOT NULL AND LOWER(TRIM("unidade_medida")) NOT IN ('', '-', 'un', 'unidade', 'unid');
+    UPDATE "Medicamento" SET "grupo_terapeutico" = TRIM("categoria") WHERE ("grupo_terapeutico" IS NULL OR TRIM("grupo_terapeutico") = '') AND "categoria" IS NOT NULL AND TRIM("categoria") != '';
+    UPDATE "Medicamento" SET "is_mav" = true WHERE "alto_risco_mav" = true AND ("is_mav" IS NULL OR "is_mav" = false);
+    UPDATE "Medicamento" SET "alto_risco_mav" = true WHERE "is_mav" = true AND ("alto_risco_mav" IS NULL OR "alto_risco_mav" = false);
     UPDATE "Medicamento" SET "apresentacao" = 'COMPRIMIDO' WHERE "apresentacao" IS NULL OR TRIM("apresentacao") = '';
   `,
   Entrada: `
@@ -791,12 +795,155 @@ const ensureTableQuery = {
       "created_at" TEXT NOT NULL,
       "deleted_at" TEXT
     );
+  `,
+  RecepcaoAtendimento: `
+    CREATE TABLE IF NOT EXISTS "RecepcaoAtendimento" (
+      "id" TEXT PRIMARY KEY,
+      "codigo_atendimento" TEXT,
+      "paciente_id" TEXT,
+      "paciente_nome" TEXT NOT NULL,
+      "cpf" TEXT,
+      "rg" TEXT,
+      "cns" TEXT,
+      "data_nascimento" TEXT,
+      "nome_mae" TEXT,
+      "telefone" TEXT,
+      "municipio" TEXT,
+      "acompanhante_nome" TEXT,
+      "acompanhante_telefone" TEXT,
+      "acompanhante_parentesco" TEXT,
+      "origem_chegada" TEXT DEFAULT 'Demanda espontânea',
+      "prioridade" TEXT DEFAULT 'Normal',
+      "motivo_chegada" TEXT,
+      "docs_json" TEXT,
+      "hora_chegada" TEXT,
+      "hora_encaminhado_nir" TEXT,
+      "hora_inicio_nir" TEXT,
+      "hora_fim_nir" TEXT,
+      "status" TEXT DEFAULT 'Na Recepção',
+      "equipe_nir_json" TEXT,
+      "prontuario_liberado" TEXT,
+      "ala_id" TEXT,
+      "ala_nome" TEXT,
+      "leito" TEXT,
+      "desfecho" TEXT,
+      "motivo_desfecho" TEXT,
+      "recepcionista_nome" TEXT,
+      "regulador_nir_nome" TEXT,
+      "observacoes" TEXT,
+      "foto" TEXT,
+      "created_at" TEXT NOT NULL,
+      "deleted_at" TEXT
+    );
+    ALTER TABLE "RecepcaoAtendimento" ADD COLUMN IF NOT EXISTS "foto" TEXT;
+    ALTER TABLE "Paciente" ADD COLUMN IF NOT EXISTS "foto" TEXT;
+    ALTER TABLE "Paciente" ADD COLUMN IF NOT EXISTS "cpf" TEXT;
+    ALTER TABLE "Paciente" ADD COLUMN IF NOT EXISTS "rg" TEXT;
+    ALTER TABLE "Paciente" ADD COLUMN IF NOT EXISTS "cns" TEXT;
+    ALTER TABLE "Paciente" ADD COLUMN IF NOT EXISTS "nome_mae" TEXT;
+    ALTER TABLE "Paciente" ADD COLUMN IF NOT EXISTS "telefone" TEXT;
+    ALTER TABLE "Paciente" ADD COLUMN IF NOT EXISTS "municipio" TEXT;
+    ALTER TABLE "Paciente" ADD COLUMN IF NOT EXISTS "dataNascimento" TEXT;
+  `,
+  AlertaRiscoPaciente: `
+    CREATE TABLE IF NOT EXISTS "AlertaRiscoPaciente" (
+      "id" TEXT PRIMARY KEY,
+      "paciente_id" TEXT NOT NULL,
+      "paciente_nome" TEXT NOT NULL,
+      "prontuario" TEXT,
+      "ala_id" TEXT,
+      "ala_nome" TEXT,
+      "leito" TEXT,
+      "sexo_ala" TEXT,
+      "foto" TEXT,
+      "nivel" TEXT NOT NULL DEFAULT 'vermelho',
+      "riscos_json" TEXT NOT NULL DEFAULT '[]',
+      "orientacao" TEXT,
+      "avaliado_por" TEXT,
+      "avaliado_em" TEXT,
+      "confirmacoes_json" TEXT DEFAULT '[]',
+      "ativo" BOOLEAN DEFAULT true,
+      "created_at" TEXT NOT NULL,
+      "updated_at" TEXT,
+      "deleted_at" TEXT
+    );
+  `,
+  ProtocoloContencao: `
+    CREATE TABLE IF NOT EXISTS "ProtocoloContencao" (
+      "id" TEXT PRIMARY KEY,
+      "paciente_id" TEXT NOT NULL,
+      "paciente_nome" TEXT NOT NULL,
+      "prontuario" TEXT,
+      "ala_nome" TEXT,
+      "leito" TEXT,
+      "medico_prescritor" TEXT,
+      "crm_medico" TEXT,
+      "tipo_contencao" TEXT DEFAULT 'Contenção Mecânica (4 pontos)',
+      "justificativa" TEXT NOT NULL,
+      "data_hora_inicio" TEXT NOT NULL,
+      "data_hora_fim" TEXT,
+      "status" TEXT DEFAULT 'Em Andamento',
+      "checagens_json" TEXT DEFAULT '[]',
+      "motivo_encerramento" TEXT,
+      "encerrado_por" TEXT,
+      "criado_por" TEXT,
+      "created_at" TEXT NOT NULL,
+      "updated_at" TEXT,
+      "deleted_at" TEXT
+    );
+    ALTER TABLE "Paciente" ADD COLUMN IF NOT EXISTS "alergias" TEXT;
+  `,
+  TermoPertences: `
+    CREATE TABLE IF NOT EXISTS "TermoPertences" (
+      "id" TEXT PRIMARY KEY,
+      "codigo_termo" TEXT,
+      "paciente_id" TEXT,
+      "paciente_nome" TEXT NOT NULL,
+      "prontuario" TEXT,
+      "cpf" TEXT,
+      "ala_nome" TEXT,
+      "leito" TEXT,
+      "itens_json" TEXT NOT NULL DEFAULT '[]',
+      "valor_dinheiro" TEXT,
+      "observacoes_entrada" TEXT,
+      "recebido_por" TEXT,
+      "data_hora_entrada" TEXT NOT NULL,
+      "status" TEXT DEFAULT 'Em Guarda',
+      "devolvido_para" TEXT,
+      "documento_recebedor" TEXT,
+      "parentesco_recebedor" TEXT,
+      "devolvido_por" TEXT,
+      "data_hora_devolucao" TEXT,
+      "observacoes_devolucao" TEXT,
+      "created_at" TEXT NOT NULL,
+      "updated_at" TEXT,
+      "deleted_at" TEXT
+    );
+  `,
+  RestricaoVisita: `
+    CREATE TABLE IF NOT EXISTS "RestricaoVisita" (
+      "id" TEXT PRIMARY KEY,
+      "paciente_id" TEXT NOT NULL,
+      "paciente_nome" TEXT NOT NULL,
+      "prontuario" TEXT,
+      "ala_nome" TEXT,
+      "tipo" TEXT NOT NULL DEFAULT 'Suspensão Total',
+      "visitante_restrito" TEXT,
+      "motivo" TEXT NOT NULL,
+      "data_validade" TEXT,
+      "registrado_por" TEXT,
+      "setor_origem" TEXT,
+      "ativo" BOOLEAN DEFAULT true,
+      "created_at" TEXT NOT NULL,
+      "updated_at" TEXT,
+      "deleted_at" TEXT
+    );
   `
 };
 
 // Versão do conjunto de colunas acima. Ao acrescentar colunas em
 // `ensureTableQuery`, troque a data: os terminais reaplicam o lote uma vez.
-const VERSAO_SCHEMA = "2026-11-30-nir";
+const VERSAO_SCHEMA = "2026-12-01-restricoes-alta-cobertura";
 const schemaGarantido = new Set();
 
 /** O erro é "coluna/tabela não existe" (vale tentar corrigir o schema)? */
@@ -837,6 +984,8 @@ async function autoEnsureTable(entityName) {
             // Ignora silenciosamente se a coluna/tabela já existir
           }
         }
+        schemaGarantido.add(entityName);
+        try { localStorage.setItem(chave, "ok"); } catch (e) {}
       } catch(e) {
         console.warn(`[db.js] autoEnsureTable falhou para ${entityName}:`, e);
       }
@@ -845,19 +994,62 @@ async function autoEnsureTable(entityName) {
 }
 
 export async function ensureAllCoreTables() {
-  const coreEntities = ["Saida", "Medicamento", "Lote", "Paciente", "PrescricaoPaciente", "Entrada", "TransferenciaPendente", "PedidoSatelite", "Auditoria", "HistoricoSeparacaoConsolidada"];
-  for (const ent of coreEntities) {
+  const chaveGlobal = `zorion_schema_all_${VERSAO_SCHEMA}`;
+  try {
+    if (localStorage.getItem(chaveGlobal) === "ok") return;
+  } catch (e) {}
+
+  const { ip, dbName } = getPgConfig();
+  if (!ip || !dbName) return;
+
+  // Cria todas as tabelas do sistema automaticamente apenas na 1ª instalação (ou ao atualizar VERSAO_SCHEMA)
+  const prioridade = [
+    "Usuario",
+    "Ala",
+    "Medicamento",
+    "Lote",
+    "Paciente",
+    "PrescricaoPaciente",
+    "Entrada",
+    "Saida",
+    "TransferenciaPendente",
+    "PedidoSatelite",
+    "Auditoria",
+    "HistoricoSeparacaoConsolidada",
+    "NotificacaoFarmacia",
+    "RecepcaoAtendimento",
+    "AlertaRiscoPaciente",
+    "ProtocoloContencao",
+    "TermoPertences",
+    "RestricaoVisita",
+  ];
+  const todas = [
+    ...prioridade.filter((k) => ensureTableQuery[k]),
+    ...Object.keys(ensureTableQuery).filter((k) => !prioridade.includes(k)),
+  ];
+
+  for (const ent of todas) {
     try {
       await autoEnsureTable(ent);
     } catch (e) {
       console.warn(`[db.js] Falha ao auto-assegurar tabela ${ent}:`, e);
     }
   }
+
+  try {
+    localStorage.setItem(chaveGlobal, "ok");
+  } catch (e) {}
 }
 
 let hasSanitizedMedicamentos = false;
 async function sanitizeMedicamentosDb(ip, dbName, password) {
-  if (hasSanitizedMedicamentos) return;
+  const chaveSan = `zorion_sanitized_meds_${VERSAO_SCHEMA}`;
+  try {
+    if (hasSanitizedMedicamentos || localStorage.getItem(chaveSan) === "ok") {
+      hasSanitizedMedicamentos = true;
+      return;
+    }
+  } catch (e) {}
   hasSanitizedMedicamentos = true;
   try {
     const stmts = [
@@ -877,6 +1069,7 @@ async function sanitizeMedicamentosDb(ip, dbName, password) {
     for (const q of stmts) {
       await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: q }).catch(() => {});
     }
+    try { localStorage.setItem(chaveSan, "ok"); } catch (e) {}
   } catch (err) {
     console.warn("Erro ao higienizar apresentações no Postgres:", err);
   }
@@ -884,7 +1077,13 @@ async function sanitizeMedicamentosDb(ip, dbName, password) {
 
 let hasSanitizedPrescricoes = false;
 async function sanitizePrescricoesDb(ip, dbName, password) {
-  if (hasSanitizedPrescricoes) return;
+  const chaveSan = `zorion_sanitized_presc_${VERSAO_SCHEMA}`;
+  try {
+    if (hasSanitizedPrescricoes || localStorage.getItem(chaveSan) === "ok") {
+      hasSanitizedPrescricoes = true;
+      return;
+    }
+  } catch (e) {}
   hasSanitizedPrescricoes = true;
   try {
     const stmts = [
@@ -909,6 +1108,7 @@ async function sanitizePrescricoesDb(ip, dbName, password) {
     for (const q of stmts) {
       await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: q }).catch(() => {});
     }
+    try { localStorage.setItem(chaveSan, "ok"); } catch (e) {}
   } catch (err) {
     console.warn("Erro ao higienizar prescrições no Postgres:", err);
   }
@@ -1366,7 +1566,12 @@ export const db = {
     NIRTransferencia: createEntityProxy("NIRTransferencia"),
     NIRAlta: createEntityProxy("NIRAlta"),
     NIRBloqueio: createEntityProxy("NIRBloqueio"),
-    NIRRegulacaoExterna: createEntityProxy("NIRRegulacaoExterna")
+    NIRRegulacaoExterna: createEntityProxy("NIRRegulacaoExterna"),
+    RecepcaoAtendimento: createEntityProxy("RecepcaoAtendimento"),
+    AlertaRiscoPaciente: createEntityProxy("AlertaRiscoPaciente"),
+    ProtocoloContencao: createEntityProxy("ProtocoloContencao"),
+    TermoPertences: createEntityProxy("TermoPertences"),
+    RestricaoVisita: createEntityProxy("RestricaoVisita")
   }
 };
 

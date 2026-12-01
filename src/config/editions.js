@@ -200,6 +200,21 @@ export const EDITIONS = {
     pages: ["NIR"],
   },
 
+  sentinela: {
+    id: "sentinela",
+    name: "ZORION Sentinela",
+    shortName: "Sentinela",
+    description:
+      "Painel TV e alertas sonoros de segurança e risco assistencial do paciente",
+    defaultPage: "Sentinela",
+    readOnly: false,
+    enabled: true,
+    dbUser: "zorion_sentinela",
+    moduleKey: "sentinela",
+    sections: ["sentinela"],
+    pages: ["Sentinela"],
+  },
+
   carrinho: {
     id: "carrinho",
     name: "ZORION Carrinho",

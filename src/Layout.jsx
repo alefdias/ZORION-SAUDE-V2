@@ -58,6 +58,23 @@ export default function Layout({ children, currentPageName }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [user, setUser] = useState(null);
+  const [tvFullscreen, setTvFullscreen] = useState(
+    () =>
+      typeof document !== "undefined" &&
+      document.body?.dataset?.sentinelaTv === "true"
+  );
+
+  useEffect(() => {
+    const syncTv = () => {
+      setTvFullscreen(document.body?.dataset?.sentinelaTv === "true");
+    };
+    window.addEventListener("zorion_tv_mode_change", syncTv);
+    document.addEventListener("fullscreenchange", syncTv);
+    return () => {
+      window.removeEventListener("zorion_tv_mode_change", syncTv);
+      document.removeEventListener("fullscreenchange", syncTv);
+    };
+  }, []);
 
   // Por padrão (false), o menu fica recolhido só em ícones e abre ao passar o mouse
   const [sidebarPinned, setSidebarPinned] = useState(() => {
@@ -341,44 +358,50 @@ export default function Layout({ children, currentPageName }) {
       />
 
       {/* DESKTOP SIDEBAR v2 (só ícones por padrão, expande ao passar o mouse) */}
-      <SidebarV2
-        edition={edition}
-        activeSection={safeActiveSection}
-        visibleSections={visibleSections}
-        currentPageName={currentPageName}
-        currentTab={currentTab}
-        currentAction={currentAction}
-        pinned={sidebarPinned}
-        onTogglePin={toggleSidebarPinned}
-      />
-
-      {/* MOBILE DRAWER v2 */}
-      <MobileDrawerV2
-        open={mobileMenuOpen}
-        onClose={() => setMobileMenuOpen(false)}
-        edition={edition}
-        activeSection={safeActiveSection}
-        visibleSections={visibleSections}
-        currentPageName={currentPageName}
-        currentTab={currentTab}
-        currentAction={currentAction}
-      />
-
-      {/* RIGHT SHELL COLUMN: TOPBAR + MAIN */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
-        <TopbarV2
+      {!tvFullscreen && (
+        <SidebarV2
           edition={edition}
           activeSection={safeActiveSection}
+          visibleSections={visibleSections}
           currentPageName={currentPageName}
           currentTab={currentTab}
           currentAction={currentAction}
-          user={user}
-          themeColor={themeColor}
-          onSetThemeColor={setThemeColor}
-          onLogout={handleLogout}
-          onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          onOpenCommandSearch={() => setCommandOpen(true)}
+          pinned={sidebarPinned}
+          onTogglePin={toggleSidebarPinned}
         />
+      )}
+
+      {/* MOBILE DRAWER v2 */}
+      {!tvFullscreen && (
+        <MobileDrawerV2
+          open={mobileMenuOpen}
+          onClose={() => setMobileMenuOpen(false)}
+          edition={edition}
+          activeSection={safeActiveSection}
+          visibleSections={visibleSections}
+          currentPageName={currentPageName}
+          currentTab={currentTab}
+          currentAction={currentAction}
+        />
+      )}
+
+      {/* RIGHT SHELL COLUMN: TOPBAR + MAIN */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+        {!tvFullscreen && (
+          <TopbarV2
+            edition={edition}
+            activeSection={safeActiveSection}
+            currentPageName={currentPageName}
+            currentTab={currentTab}
+            currentAction={currentAction}
+            user={user}
+            themeColor={themeColor}
+            onSetThemeColor={setThemeColor}
+            onLogout={handleLogout}
+            onOpenMobileMenu={() => setMobileMenuOpen(true)}
+            onOpenCommandSearch={() => setCommandOpen(true)}
+          />
+        )}
 
         <main className="flex-1 w-full p-4 md:p-6 print:p-0">
           {edition.readOnly && (
@@ -395,8 +418,10 @@ export default function Layout({ children, currentPageName }) {
         </main>
       </div>
 
-      {/* Chat Zorion Flutuante no Canto Inferior Direito */}
-      <ZorionChatWidget activeSection={safeActiveSection} currentUser={user} />
+      {/* Chat Zorion Flutuante no Canto Inferior Direito (oculto no ZORION Sentinela) */}
+      {edition?.id !== "sentinela" && currentPageName !== "Sentinela" && (
+        <ZorionChatWidget activeSection={safeActiveSection} currentUser={user} />
+      )}
     </div>
   );
 }

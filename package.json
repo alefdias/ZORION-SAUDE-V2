@@ -76,7 +76,11 @@
     "dev:nir": "vite --mode nir",
     "build:nir": "vite build --mode nir",
     "tauri:dev:nir": "tauri dev --config src-tauri/tauri.nir.conf.json",
-    "tauri:build:nir": "tauri build --config src-tauri/tauri.nir.conf.json"
+    "tauri:build:nir": "tauri build --config src-tauri/tauri.nir.conf.json",
+    "dev:sentinela": "vite --mode sentinela",
+    "build:sentinela": "vite build --mode sentinela",
+    "tauri:dev:sentinela": "tauri dev --config src-tauri/tauri.sentinela.conf.json",
+    "tauri:build:sentinela": "tauri build --config src-tauri/tauri.sentinela.conf.json"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^17.0.0",

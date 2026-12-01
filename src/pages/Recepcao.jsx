@@ -42,14 +42,24 @@ import {
   LogOut,
   Pencil,
   Plus,
+  Printer,
   Search,
   UserCheck,
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import RecepcaoAcolhimentoTab from "@/components/recepcao/RecepcaoAcolhimentoTab";
+import RecepcaoRelatorioTab from "@/components/recepcao/RecepcaoRelatorioTab";
+import TermoPertencesTab from "@/components/shared/TermoPertencesTab";
+import AltaSeguraTab from "@/components/shared/AltaSeguraTab";
+import EtiquetaVisitanteModal from "@/components/recepcao/EtiquetaVisitanteModal";
 
 const TABS = [
+  { id: "acolhimento", label: "Acolhimento / Chegada", icon: LogIn },
+  { id: "pertences", label: "Pertences & Valores", icon: Building2 },
+  { id: "alta_segura", label: "Alta Segura", icon: DoorOpen },
+  { id: "relatorio", label: "Relatório de Tempos", icon: Building2 },
   { id: "pacientes", label: "Pacientes", icon: Users },
   { id: "leitos", label: "Mapa de Leitos", icon: BedDouble },
   { id: "visitas", label: "Visitas", icon: UserCheck },
@@ -123,7 +133,7 @@ export default function Recepcao() {
   const [searchParams] = useSearchParams();
   const usuario = useMemo(() => getActiveUser() || {}, []);
   const tabParam = searchParams.get("tab");
-  const validTab = TABS.some((t) => t.id === tabParam) ? tabParam : "pacientes";
+  const validTab = TABS.some((t) => t.id === tabParam) ? tabParam : "acolhimento";
   const [tab, setTab] = useState(validTab);
 
   useEffect(() => {
@@ -144,6 +154,7 @@ export default function Recepcao() {
   const [transferLeito, setTransferLeito] = useState("");
 
   const [visitaModalOpen, setVisitaModalOpen] = useState(false);
+  const [etiquetaVisita, setEtiquetaVisita] = useState(null);
   const [visitaForm, setVisitaForm] = useState(VISITA_INICIAL);
   const [savingVisita, setSavingVisita] = useState(false);
 
@@ -163,6 +174,48 @@ export default function Recepcao() {
     queryFn: () => db.entities.Visita.list("-dataHoraEntrada"),
     refetchInterval: 10000,
   });
+
+  const { data: restricoesVisitaRaw = [] } = useQuery({
+    queryKey: ["restricoes_visita"],
+    queryFn: async () => {
+      try {
+        const list = await db.entities.RestricaoVisita.list();
+        return Array.isArray(list) ? list : [];
+      } catch {
+        return [];
+      }
+    },
+    refetchInterval: 15000,
+  });
+
+  // Restrições ativas para o paciente selecionado no modal de Visita
+  const restricoesPacienteVisita = useMemo(() => {
+    if (!visitaForm.pacienteId) return [];
+    const hoje = hojeISO();
+    return (restricoesVisitaRaw || []).filter((r) => {
+      if (r.deleted_at) return false;
+      if (r.ativo === false || r.ativo === 0 || r.ativo === "false") return false;
+      if (r.data_validade && r.data_validade < hoje) return false;
+      return String(r.paciente_id) === String(visitaForm.pacienteId);
+    });
+  }, [restricoesVisitaRaw, visitaForm.pacienteId]);
+
+  const visitaBloqueadaPorRestricao = useMemo(() => {
+    if (restricoesPacienteVisita.length === 0) return null;
+    const suspensaoTotal = restricoesPacienteVisita.find(
+      (r) => r.tipo === "Suspensão Total"
+    );
+    if (suspensaoTotal) return suspensaoTotal;
+    const nomeDig = normalizeSearch(visitaForm.visitanteNome);
+    if (nomeDig.length >= 3) {
+      const matchNome = restricoesPacienteVisita.find((r) => {
+        const restrNorm = normalizeSearch(r.visitante_restrito);
+        return restrNorm && (restrNorm.includes(nomeDig) || nomeDig.includes(restrNorm));
+      });
+      if (matchNome) return matchNome;
+    }
+    return null;
+  }, [restricoesPacienteVisita, visitaForm.visitanteNome]);
 
   const pacientesValidos = useMemo(
     () => (Array.isArray(pacientes) ? pacientes : []).filter((p) => !p.deleted_at),
@@ -402,7 +455,7 @@ export default function Recepcao() {
 
     setSavingVisita(true);
     try {
-      await db.entities.Visita.create({
+      const novaVisitaPayload = {
         pacienteId: paciente.id,
         pacienteNome: paciente.nome,
         prontuario: paciente.prontuario || "",
@@ -416,10 +469,12 @@ export default function Recepcao() {
         status: "Em Andamento",
         observacoes: visitaForm.observacoes.trim(),
         recepcionista: usuario.nome || "Recepção",
-      });
+      };
+      const criada = await db.entities.Visita.create(novaVisitaPayload);
       await queryClient.invalidateQueries({ queryKey: ["recepcao-visitas"] });
-      toast.success("Entrada de visitante registrada.");
+      toast.success("Entrada de visitante registrada! Etiqueta pronta para impressão.");
       setVisitaModalOpen(false);
+      setEtiquetaVisita({ ...novaVisitaPayload, id: criada?.id || Date.now() });
     } catch (error) {
       toast.error(`Erro ao registrar visita: ${error?.message || error}`);
     } finally {
@@ -445,15 +500,15 @@ export default function Recepcao() {
       <div className="mx-auto max-w-[1400px] space-y-5">
         <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-600 text-white shadow-sm">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
               <Building2 className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
                 Recepção
               </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                Admissão, alta, leitos, pacientes e visitas ·{" "}
+              <p className="text-sm text-slate-500">
+                Pré-cadastro de chegada, acompanhamento NIR, leitos e visitas ·{" "}
                 {usuario.nome || "Recepção"}
               </p>
             </div>
@@ -466,13 +521,6 @@ export default function Recepcao() {
             >
               <UserCheck className="h-4 w-4" />
               Nova visita
-            </Button>
-            <Button
-              onClick={() => abrirNovoPaciente()}
-              className="gap-1.5 bg-sky-600 text-white hover:bg-sky-700"
-            >
-              <Plus className="h-4 w-4" />
-              Novo paciente
             </Button>
           </div>
         </header>
@@ -523,6 +571,14 @@ export default function Recepcao() {
             );
           })}
         </div>
+
+        {tab === "acolhimento" && (
+          <RecepcaoAcolhimentoTab pacientes={pacientes} usuario={usuario} />
+        )}
+
+        {tab === "relatorio" && <RecepcaoRelatorioTab usuario={usuario} />}
+        {tab === "pertences" && <TermoPertencesTab origem="Recepção" />}
+        {tab === "alta_segura" && <AltaSeguraTab origem="Recepção" />}
 
         {tab === "pacientes" && (
           <Card className="rounded-2xl border-slate-200/80 p-5 dark:border-slate-800">
@@ -840,17 +896,29 @@ export default function Recepcao() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        {String(visita.status) === "Em Andamento" && (
+                        <div className="flex items-center justify-end gap-1.5">
                           <Button
                             size="sm"
                             variant="outline"
-                            className="border-emerald-200 text-emerald-700"
-                            onClick={() => finalizarVisita(visita)}
+                            className="border-blue-200 text-blue-700 hover:bg-blue-50"
+                            onClick={() => setEtiquetaVisita(visita)}
+                            title="Imprimir etiqueta adesiva do visitante"
                           >
-                            <LogOut className="mr-1 h-3.5 w-3.5" />
-                            Registrar saída
+                            <Printer className="mr-1 h-3.5 w-3.5" />
+                            Etiqueta
                           </Button>
-                        )}
+                          {String(visita.status) === "Em Andamento" && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="border-emerald-200 text-emerald-700"
+                              onClick={() => finalizarVisita(visita)}
+                            >
+                              <LogOut className="mr-1 h-3.5 w-3.5" />
+                              Registrar saída
+                            </Button>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -1111,6 +1179,24 @@ export default function Recepcao() {
               </Select>
             </div>
 
+            {restricoesPacienteVisita.length > 0 && (
+              <div className="rounded-xl border-2 border-rose-400 bg-rose-50 p-3 text-xs text-rose-950 space-y-1.5">
+                <p className="font-black uppercase tracking-wide text-rose-700">
+                  ⚠ ATENÇÃO: RESTRIÇÃO DE VISITA ATIVA PARA ESTE PACIENTE
+                </p>
+                {restricoesPacienteVisita.map((r) => (
+                  <div key={r.id} className="text-[11px] leading-snug">
+                    <strong>{r.tipo}</strong>
+                    {r.visitante_restrito ? ` (${r.visitante_restrito})` : ""}:{" "}
+                    {r.motivo} —{" "}
+                    <span className="text-rose-700 font-semibold">
+                      {r.setor_origem || "Equipe"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5 sm:col-span-2">
                 <Label className="text-xs">Visitante *</Label>
@@ -1198,15 +1284,24 @@ export default function Recepcao() {
               </Button>
               <Button
                 type="submit"
-                disabled={savingVisita}
-                className="bg-sky-600 text-white hover:bg-sky-700"
+                disabled={savingVisita || Boolean(visitaBloqueadaPorRestricao)}
+                className="bg-sky-600 text-white hover:bg-sky-700 disabled:opacity-50"
               >
-                {savingVisita ? "Salvando..." : "Registrar entrada"}
+                {visitaBloqueadaPorRestricao
+                  ? "Visita Bloqueada"
+                  : savingVisita
+                  ? "Salvando..."
+                  : "Registrar entrada"}
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
+
+      <EtiquetaVisitanteModal
+        visita={etiquetaVisita}
+        onClose={() => setEtiquetaVisita(null)}
+      />
     </div>
   );
 }

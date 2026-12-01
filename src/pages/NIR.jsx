@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { db } from "@/api/db";
 import { getActiveUser } from "@/utils/authUtils";
 import { normalizeSearch } from "@/utils/searchUtils";
+import PacienteFotoCapture from "@/components/shared/PacienteFotoCapture";
 import {
   getReceitaHeaderConfig,
   getReceitaLogoSrc,
@@ -56,14 +57,20 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import NIRAcolhimentoTab from "@/components/nir/NIRAcolhimentoTab";
+import TermoPertencesTab from "@/components/shared/TermoPertencesTab";
+import AltaSeguraTab from "@/components/shared/AltaSeguraTab";
 
 const VALID_TABS = [
   "painel",
+  "acolhimento",
+  "pertences",
   "leitos",
   "solicitacoes",
   "fila",
   "transferencias",
   "altas",
+  "alta_segura",
   "externa",
   "indicadores",
   "configuracao",
@@ -654,6 +661,7 @@ export default function NIR() {
       ala_id: alaSug?.id ? String(alaSug.id) : alas[0]?.id ? String(alas[0].id) : "",
       ala_nome: alaSug?.nome || item.ala_solicitada || alas[0]?.nome || "",
       leito: item.leito_sugerido || pac?.leito || "",
+      foto: pac?.foto || "",
     });
   };
 
@@ -683,6 +691,7 @@ export default function NIR() {
           alaNome: alaObj?.nome || formInternacao.ala_nome,
           leito: formInternacao.leito.trim() || null,
           prontuario: formInternacao.prontuario.trim() || undefined,
+          foto: formInternacao.foto || undefined,
           status: "Ativo",
         });
       } else {
@@ -692,6 +701,7 @@ export default function NIR() {
           alaId: alaObj?.id || null,
           alaNome: alaObj?.nome || formInternacao.ala_nome,
           leito: formInternacao.leito.trim() || null,
+          foto: formInternacao.foto || null,
           status: "Ativo",
           observacoes: `Internado via NIR (${origem === "fila" ? "Fila de Espera" : "Solicitação"}) por ${regulador.nome}.`,
           created_at: new Date().toISOString(),
@@ -991,6 +1001,18 @@ export default function NIR() {
             </Card>
           </div>
         )}
+
+        {tab === "acolhimento" && (
+          <NIRAcolhimentoTab
+            pacientes={pacientes}
+            alas={alas}
+            regulador={regulador}
+            onAfterChange={invalidateAll}
+          />
+        )}
+
+        {tab === "pertences" && <TermoPertencesTab origem="NIR" />}
+        {tab === "alta_segura" && <AltaSeguraTab origem="NIR" />}
 
         {tab === "leitos" && (
           <div className="space-y-4">
@@ -2851,6 +2873,14 @@ export default function NIR() {
                   </SelectContent>
                 </Select>
               </div>
+              <PacienteFotoCapture
+                compact
+                value={formInternacao.foto || ""}
+                onChange={(val) =>
+                  setFormInternacao((prev) => ({ ...prev, foto: val }))
+                }
+                label="Foto do Paciente (exibida no ZORION Sentinela)"
+              />
               <DialogFooter className="pt-2">
                 <Button
                   type="button"

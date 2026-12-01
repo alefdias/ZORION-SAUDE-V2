@@ -22,6 +22,7 @@ import {
   Building2,
 } from "lucide-react";
 import RelatorioConsolidadoEstoque from "@/components/estoque/RelatorioConsolidadoEstoque";
+import { PrevisaoRupturaCard } from "@/components/estoque/PrevisaoRupturaCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { differenceInDays, parseISO, isValid, format } from "date-fns";
 import { safeFormatDate, safeParseISO } from "@/utils/dateUtils";
@@ -384,6 +385,11 @@ export default function Estoque() {
           </Button>
         </div>
       </div>
+
+      <PrevisaoRupturaCard
+        mode="central"
+        itensEstoque={estoquePorMedicamento}
+      />
 
       <Card className="p-3 shadow-2xs border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl">
         <div className="flex flex-col sm:flex-row gap-3">

@@ -65,6 +65,8 @@ jobs:
             label: Servico Social
           - edition: nir
             label: NIR
+          - edition: sentinela
+            label: Sentinela
 
     steps:
       - name: Checkout
@@ -216,6 +218,7 @@ jobs:
             - **Terapia Ocupacional** — instalador, portátil e MSI (avaliação, metas, atendimentos e alta)
             - **Serviço Social** — instalador, portátil e MSI (estudo social, atendimentos, visitas, encaminhamentos, benefícios e alta)
             - **NIR** — instalador, portátil e MSI (mapa de leitos, solicitações, fila, transferências, altas, regulação externa e indicadores)
+            - **Sentinela** — instalador, portátil e MSI (painel TV de segurança do paciente e alertas em tempo real)
 
             O Carrinho de Parada permanece desativado até o módulo estar funcional.
           files: release-artifacts/*

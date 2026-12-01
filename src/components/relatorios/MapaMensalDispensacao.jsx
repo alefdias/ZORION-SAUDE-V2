@@ -42,7 +42,6 @@ import { isMav, isPsicotropico, getPortaria344List } from "@/utils/mavUtils";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import {
-  ALIASES_ALA,
   normalizarNomeAla,
   nomeCanonicoAla,
   nomeEhAlaValida,
@@ -302,16 +301,12 @@ export function MapaMensalDispensacao() {
     const mapAla = new Map();
     alas.forEach((a) => mapAla.set(String(a.id), a));
 
-    // Nome normalizado/apelido -> registro oficial da tabela "Ala"
+    // Nome normalizado -> registro oficial da tabela "Ala"
     const mapAlaPorNome = new Map();
     alas.forEach((a) => {
       if (!a?.deleted_at && a?.nome) {
         mapAlaPorNome.set(normalizarNomeAla(a.nome), a);
       }
-    });
-    Object.entries(ALIASES_ALA).forEach(([alias, nomeOficial]) => {
-      const alvo = mapAlaPorNome.get(normalizarNomeAla(nomeOficial));
-      if (alvo) mapAlaPorNome.set(alias, alvo);
     });
 
     return { mapPac, mapPr, mapAla, mapAlaPorNome };

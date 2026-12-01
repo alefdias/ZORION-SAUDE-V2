@@ -473,6 +473,30 @@ export function ZorionChatWidget({ activeSection, currentUser: propUser }) {
     return () => document.removeEventListener("mousedown", onDown);
   }, [moduloMenuOpen]);
 
+  const [isTvFullscreen, setIsTvFullscreen] = useState(
+    () =>
+      typeof document !== "undefined" &&
+      (Boolean(document.fullscreenElement) ||
+        document.body?.dataset?.sentinelaTv === "true")
+  );
+
+  useEffect(() => {
+    const syncTv = () => {
+      setIsTvFullscreen(
+        Boolean(document.fullscreenElement) ||
+          document.body?.dataset?.sentinelaTv === "true"
+      );
+    };
+    document.addEventListener("fullscreenchange", syncTv);
+    window.addEventListener("zorion_tv_mode_change", syncTv);
+    return () => {
+      document.removeEventListener("fullscreenchange", syncTv);
+      window.removeEventListener("zorion_tv_mode_change", syncTv);
+    };
+  }, []);
+
+  if (isTvFullscreen) return null;
+
   return (
     <div className="fixed bottom-5 right-5 z-50 print:hidden">
       {/* Botão flutuante redondo v2 com cor dinâmica do tema */}

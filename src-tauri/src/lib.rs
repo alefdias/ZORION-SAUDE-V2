@@ -1,5 +1,57 @@
 mod sync;
+use std::process::Command;
 use tauri::Manager;
+
+#[tauri::command]
+fn speak_pt_br(text: String) -> Result<(), String> {
+  let clean = text.trim().to_string();
+  if clean.is_empty() {
+    return Ok(());
+  }
+
+  #[cfg(target_os = "linux")]
+  {
+    // Encerra eventual narração anterior para não sobrepor vozes
+    let _ = Command::new("pkill").arg("-x").arg("espeak-ng").status();
+    // Usa espeak-ng diretamente com voz pt-br (evita bug do WebKitGTK/speech-dispatcher que cai em Afrikaans)
+    if Command::new("espeak-ng")
+      .args(["-v", "pt-br", "-s", "145", &clean])
+      .spawn()
+      .is_ok()
+    {
+      return Ok(());
+    }
+    if Command::new("spd-say")
+      .args(["-C"])
+      .status()
+      .is_ok()
+    {}
+    if Command::new("spd-say")
+      .args(["-l", "pt", &clean])
+      .spawn()
+      .is_ok()
+    {
+      return Ok(());
+    }
+    return Err("tts_linux_unavailable".to_string());
+  }
+
+  #[cfg(not(target_os = "linux"))]
+  {
+    // No Windows/macOS o WebView2/WKWebView possui vozes nativas pt-BR de alta qualidade
+    Err("use_browser_tts".to_string())
+  }
+}
+
+#[tauri::command]
+fn stop_speak_pt_br() -> Result<(), String> {
+  #[cfg(target_os = "linux")]
+  {
+    let _ = Command::new("pkill").arg("-x").arg("espeak-ng").status();
+    let _ = Command::new("spd-say").arg("-C").status();
+  }
+  Ok(())
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -19,7 +71,9 @@ pub fn run() {
       sync::test_postgres_connection,
       sync::query_postgres,
       sync::execute_postgres,
-      sync::start_db_listener
+      sync::start_db_listener,
+      speak_pt_br,
+      stop_speak_pt_br
     ])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");

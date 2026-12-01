@@ -29,7 +29,7 @@ export function ServerConnectionBadge() {
     const saved = localStorage.getItem("pg_ip");
     return (saved && saved !== "localhost") ? saved : "127.0.0.1";
   });
-  const [dbName, setDbName] = useState(localStorage.getItem("pg_db") || "axion");
+  const [dbName, setDbName] = useState(localStorage.getItem("pg_db") || "zorionv2");
   const [dbUser, setDbUser] = useState(localStorage.getItem("pg_user") || "postgres");
   const [password, setPassword] = useState(localStorage.getItem("pg_pass") || "");
 
@@ -174,7 +174,7 @@ export function ServerConnectionBadge() {
             </div>
             <div className="space-y-2">
               <Label>Nome do Banco de Dados</Label>
-              <Input value={dbName} onChange={(e) => setDbName(e.target.value)} placeholder="Ex: axion" />
+              <Input value={dbName} onChange={(e) => setDbName(e.target.value)} placeholder="Ex: zorionv2" />
             </div>
             <div className="space-y-2">
               <Label>Usuário do Postgres</Label>

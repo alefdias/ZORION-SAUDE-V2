@@ -188,8 +188,9 @@ export function NotificationBell({ activeSection }) {
   const isCentral = moduleKey === "estoque";
   const isEnfermagem = moduleKey === "enfermagem";
   const isMedico = moduleKey === "medico";
+  const isNir = moduleKey === "nir";
   const receivesPrescNotifs = isSatelite || isEnfermagem || isMedico;
-  const shouldPlaySound = !muted && (isSatelite || isCentral || isEnfermagem);
+  const shouldPlaySound = !muted && (isSatelite || isCentral || isEnfermagem || isNir);
 
   // Pedidos cancelados dispensados pela farmácia satélite
   const [dismissedCancelled, setDismissedCancelled] = useState(() => {
@@ -235,6 +236,9 @@ export function NotificationBell({ activeSection }) {
       if (receivesPrescNotifs) {
         queryClient.invalidateQueries({ queryKey: ["notificacoes_farmacia_bell"] });
       }
+      if (isNir) {
+        queryClient.invalidateQueries({ queryKey: ["recepcao-atendimentos-bell"] });
+      }
     };
 
     (async () => {
@@ -249,7 +253,7 @@ export function NotificationBell({ activeSection }) {
       mounted = false;
       if (typeof unlistenDb === "function") unlistenDb();
     };
-  }, [queryClient, isSatelite, isCentral, receivesPrescNotifs]);
+  }, [queryClient, isSatelite, isCentral, receivesPrescNotifs, isNir]);
 
   // Pedidos Satélite <-> Central (polling 2s + LISTEN/NOTIFY)
   const { data: pedidos = [] } = useQuery({
@@ -391,15 +395,47 @@ export function NotificationBell({ activeSection }) {
     };
   }, [pedidos, isCentral, isSatelite, dismissedCancelled]);
 
+  // Notificações de pacientes encaminhados pela Recepção para o NIR
+  const { data: recepcaoAtendimentos = [] } = useQuery({
+    queryKey: ["recepcao-atendimentos-bell"],
+    enabled: isNir,
+    queryFn: async () => {
+      try {
+        const all = await db.entities.RecepcaoAtendimento.list("-hora_chegada");
+        return Array.isArray(all) ? all : [];
+      } catch {
+        return [];
+      }
+    },
+    refetchInterval: 2500,
+  });
+
+  const pendingRecepcaoNir = useMemo(() => {
+    if (!isNir) return [];
+    return (recepcaoAtendimentos || []).filter(
+      (a) => !a.deleted_at && a.status === "Aguardando NIR"
+    );
+  }, [recepcaoAtendimentos, isNir]);
+
   const count =
     pendingPedidos.length +
     readyPedidos.length +
     cancelledPedidos.length +
-    pendingNotificacoesMedico.length;
+    pendingNotificacoesMedico.length +
+    pendingRecepcaoNir.length;
 
   // Lista estruturada de alertas ativos para detecção precisa de NOVOS alertas (sem tocar ao dispensar!)
   const activeAlertItems = useMemo(() => {
     const items = [];
+    pendingRecepcaoNir.forEach((a) => {
+      items.push({
+        key: `rec-nir:${a.id}:${a.status}`,
+        urgent: a.prioridade === "Urgente",
+        title: `Novo paciente da Recepção — ${a.paciente_nome || "Paciente"}`,
+        description: `${a.origem_chegada || "Chegada"}${a.prioridade ? ` · ${a.prioridade}` : ""}`,
+        route: "#/NIR?tab=acolhimento",
+      });
+    });
     pendingNotificacoesMedico.forEach((n) => {
       const classe = classeDoTipo(n.tipo);
       items.push({
@@ -442,7 +478,7 @@ export function NotificationBell({ activeSection }) {
       });
     });
     return items;
-  }, [pendingNotificacoesMedico, pendingPedidos, readyPedidos, cancelledPedidos, isEnfermagem]);
+  }, [pendingRecepcaoNir, pendingNotificacoesMedico, pendingPedidos, readyPedidos, cancelledPedidos, isEnfermagem, isMedico]);
 
   // Toca som e exibe toast SOMENTE quando chegam itens realmente NOVOS (ou 1x ao logar se houver pendentes)
   useEffect(() => {
@@ -513,6 +549,8 @@ export function NotificationBell({ activeSection }) {
     ? "Notificações da Farmácia Satélite"
     : isEnfermagem
     ? "Notificações da Enfermagem"
+    : isNir
+    ? "Notificações do NIR"
     : "Notificações";
 
   return (
@@ -548,7 +586,7 @@ export function NotificationBell({ activeSection }) {
             </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            {(isSatelite || isCentral || isEnfermagem) && (
+            {(isSatelite || isCentral || isEnfermagem || isNir) && (
               <button
                 type="button"
                 onClick={toggleMute}
@@ -576,10 +614,54 @@ export function NotificationBell({ activeSection }) {
                 ? "Nenhuma prescrição médica pendente ou pedido aguardando conferência."
                 : isEnfermagem
                 ? "Nenhuma prescrição médica pendente."
+                : isNir
+                ? "Nenhum paciente da Recepção aguardando acolhimento."
                 : "Nenhuma notificação para este módulo."}
             </div>
           ) : (
             <>
+              {/* NIR: Pacientes encaminhados pela Recepção */}
+              {pendingRecepcaoNir.length > 0 && (
+                <div className="px-3 py-2 bg-amber-50 text-[11px] font-bold text-amber-900 flex items-center justify-between border-b border-amber-100">
+                  <span>Aguardando Acolhimento no NIR ({pendingRecepcaoNir.length})</span>
+                  <span className="text-[10px] font-mono text-amber-700">Recepção</span>
+                </div>
+              )}
+              {pendingRecepcaoNir.map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => {
+                    window.location.hash = "#/NIR?tab=acolhimento";
+                  }}
+                  className="p-3 bg-white hover:bg-amber-50/60 transition-colors cursor-pointer group"
+                >
+                  <div className="flex justify-between items-start gap-2 mb-0.5">
+                    <span className="text-xs font-extrabold text-slate-900 group-hover:underline truncate">
+                      {item.paciente_nome || "Paciente"}
+                    </span>
+                    <Badge
+                      className={`text-[10px] font-bold text-white border-0 ${
+                        item.prioridade === "Urgente" ? "bg-rose-600" : "bg-blue-600"
+                      }`}
+                    >
+                      {item.prioridade || "Normal"}
+                    </Badge>
+                  </div>
+                  <p className="text-[11px] text-slate-600">
+                    {item.origem_chegada || "Recepção"} · {item.codigo_atendimento || ""}
+                  </p>
+                  <div className="flex justify-between items-center text-[10px] text-slate-400 mt-1">
+                    <span>Recepção: {item.recepcionista_nome || "—"}</span>
+                    <span>
+                      {item.hora_encaminhado_nir
+                        ? format(new Date(item.hora_encaminhado_nir), "HH:mm 'hs'", {
+                            locale: ptBR,
+                          })
+                        : ""}
+                    </span>
+                  </div>
+                </div>
+              ))}
               {/* PRESCRIÇÕES MÉDICAS */}
               {pendingNotificacoesMedico.length > 0 && (
                 <div className="px-3 py-2 bg-blue-50/90 text-[11px] font-bold text-blue-900 flex items-center justify-between border-b border-blue-100">

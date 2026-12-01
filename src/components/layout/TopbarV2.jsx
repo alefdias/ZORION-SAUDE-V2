@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ServerConnectionBadge } from "@/components/ServerConnectionBadge";
 import { NotificationBell } from "@/components/NotificationBell";
+import { PlantaoHojePopover } from "./PlantaoHojePopover";
 import {
   THEMES_LIST,
   getEditionBranding,
@@ -149,6 +150,7 @@ export function TopbarV2({
           </DropdownMenuContent>
         </DropdownMenu>
 
+        <PlantaoHojePopover edition={edition} />
         <NotificationBell activeSection={activeSection} />
         <ServerConnectionBadge />
 

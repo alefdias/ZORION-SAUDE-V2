@@ -1881,22 +1881,13 @@ export default function PacientesMedicao() {
             Troca por Validade (344)
           </Button>
 
-          <Button 
-            onClick={() => handleOpenNewPatient()} 
-            variant="outline" 
-            className="h-9 text-xs font-semibold border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-xs gap-1.5"
-          >
-            <Users className="w-3.5 h-3.5 text-blue-600" />
-            Novo Paciente
-          </Button>
-
           <Badge
             variant="outline"
-            className="h-9 gap-1.5 border-teal-200 bg-teal-50 px-3 text-[11px] font-semibold text-teal-700 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-300"
-            title="Prescrições são criadas e alteradas exclusivamente pelo médico"
+            className="h-9 gap-1.5 border-blue-200 bg-blue-50 px-3 text-[11px] font-semibold text-blue-700"
+            title="Admissão de pacientes é feita pelo NIR e prescrições exclusivamente pelo médico"
           >
             <Lock className="w-3.5 h-3.5" />
-            Prescrição: somente médico
+            Admissão: NIR · Prescrição: Médico
           </Badge>
         </div>
       </div>

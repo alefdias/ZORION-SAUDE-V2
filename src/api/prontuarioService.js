@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 
 function getPgConfig() {
   const ip = localStorage.getItem("pg_ip");
-  const dbName = localStorage.getItem("pg_db") || "axion";
+  const dbName = localStorage.getItem("pg_db") || "zorionv2";
   const password = localStorage.getItem("pg_pass");
   if (!ip || !password) {
     throw new Error("PostgreSQL não configurado.");

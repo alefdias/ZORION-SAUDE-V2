@@ -39,6 +39,7 @@ import { safeFormatDate, safeParseISO } from "@/utils/dateUtils";
 import { isMav, isPsicotropico } from "@/utils/mavUtils";
 import { calcularLotesSatelite } from "@/utils/sateliteLoteUtils";
 import { RelatorioEstoqueSatelite } from "@/components/relatorios/RelatorioEstoqueSatelite";
+import { PrevisaoRupturaCard } from "@/components/estoque/PrevisaoRupturaCard";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -763,6 +764,12 @@ export default function SateliteEstoque() {
       </div>
 
       {/* KPI Stats Cards */}
+      <PrevisaoRupturaCard
+        mode="satelite"
+        itensEstoque={estoqueSatelite}
+        saidasProp={saidas}
+      />
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         
         {/* Card 1: Total Catálogo */}

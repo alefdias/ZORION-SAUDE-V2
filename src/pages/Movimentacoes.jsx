@@ -2,9 +2,7 @@ import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { db } from "@/api/db";
 import { useQuery } from "@tanstack/react-query";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
-import { PackagePlus, ShoppingCart, ArrowLeftRight } from "lucide-react";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import Entradas from "./Entradas";
 import { PedidosSateliteManager } from "@/components/PedidosSateliteManager";
 import TransferenciaEstoque from "@/components/movimentacoes/TransferenciaEstoque";
@@ -46,50 +44,25 @@ export default function Movimentacoes() {
       {/* Header v2 */}
       <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/60 border border-sky-200/80 dark:border-sky-800 text-sky-700 dark:text-sky-300 text-[11px] font-bold mb-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
+          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200/80 text-blue-700 text-[11px] font-bold mb-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
             Farmácia Central · Operações
           </div>
-          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100">
-            Movimentações do Estoque Central
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
+            {activeTab === "pedidos_satelite"
+              ? "Pedidos da Farmácia Satélite"
+              : activeTab === "transferencia"
+              ? "Transferência entre Estoques"
+              : "Entradas de Medicamentos"}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Gerencie entradas de notas fiscais, separação de pedidos da satélite e transferências
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            {activeTab === "pedidos_satelite"
+              ? "Separação e atendimento de solicitações da Farmácia Satélite"
+              : activeTab === "transferencia"
+              ? "Transferência direta entre Estoque Central e Farmácia Satélite"
+              : "Gerencie entradas de notas fiscais e lotes no Estoque Central"}
           </p>
         </div>
-
-        <Tabs value={activeTab} onValueChange={handleTabChange}>
-          <TabsList className="bg-slate-100/90 dark:bg-slate-800 p-1 rounded-xl border border-slate-200/70 dark:border-slate-700/70 h-auto flex-wrap">
-            <TabsTrigger
-              value="entradas"
-              className="rounded-lg px-3 py-2 text-xs font-bold data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:shadow-2xs flex items-center gap-2"
-            >
-              <PackagePlus className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              Entradas
-            </TabsTrigger>
-
-            <TabsTrigger
-              value="pedidos_satelite"
-              className="rounded-lg px-3 py-2 text-xs font-bold data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:shadow-2xs flex items-center gap-2 text-indigo-700 dark:text-indigo-400"
-            >
-              <ShoppingCart className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-              Pedidos Satélite
-              {pendingPedidosCount > 0 && (
-                <Badge className="ml-0.5 bg-rose-600 text-white px-1.5 py-0 text-[10px] animate-pulse">
-                  {pendingPedidosCount}
-                </Badge>
-              )}
-            </TabsTrigger>
-
-            <TabsTrigger
-              value="transferencia"
-              className="rounded-lg px-3 py-2 text-xs font-bold data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:shadow-2xs flex items-center gap-2"
-            >
-              <ArrowLeftRight className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-              Transferência
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
       </div>
 
       <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-4">

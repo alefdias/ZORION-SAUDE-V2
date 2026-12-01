@@ -63,6 +63,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { FolhaAprazamentoEnfermagem } from "@/components/enfermagem/FolhaAprazamentoEnfermagem";
+import MemorandoAltaFarmaciaModal from "@/components/enfermagem/MemorandoAltaFarmaciaModal";
+import MemorandosEnfermagemTab from "@/components/enfermagem/MemorandosEnfermagemTab";
+import SentinelaGestaoTab from "@/components/shared/SentinelaGestaoTab";
+import ProtocoloContencaoTab from "@/components/shared/ProtocoloContencaoTab";
+import { isPrescricaoRecemAlterada } from "@/utils/prescricaoSegurancaUtils";
 import {
   getReceitaHeaderConfig,
   saveReceitaHeaderConfig,
@@ -80,6 +85,7 @@ const TABS = [
   { id: "cuidados", label: "Cuidados", icon: ClipboardCheck },
   { id: "anotacoes", label: "Anotações", icon: FileText },
   { id: "plantao", label: "Passagem de Plantão", icon: SendHorizontal },
+  { id: "memorandos", label: "Memorandos", icon: FileText },
   { id: "configuracao", label: "Configuração", icon: Settings },
 ];
 
@@ -195,6 +201,7 @@ export default function Enfermagem() {
   const [selectedPatientId, setSelectedPatientId] = useState("");
   const [busca, setBusca] = useState("");
   const [saving, setSaving] = useState(false);
+  const [memoAltaModal, setMemoAltaModal] = useState(null);
   const [configFolha, setConfigFolha] = useState(() => getReceitaHeaderConfig());
   const [configFolhaVersion, setConfigFolhaVersion] = useState(0);
 
@@ -307,6 +314,33 @@ export default function Enfermagem() {
     queryFn: () => db.entities.EnfermagemSinalVital.list("-data_hora"),
     refetchInterval: 15000,
   });
+
+  const { data: altasMedicasRaw = [] } = useQuery({
+    queryKey: ["enf-altas-medicas"],
+    queryFn: async () => {
+      try {
+        const list = await db.entities.NIRAlta.list();
+        return Array.isArray(list) ? list : [];
+      } catch {
+        return [];
+      }
+    },
+    refetchInterval: 8000,
+  });
+
+  const altasMedicasPendentes = useMemo(
+    () =>
+      (altasMedicasRaw || [])
+        .filter(
+          (a) =>
+            !a.deleted_at &&
+            (a.status === "Confirmada" || a.status === "Prevista")
+        )
+        .sort((a, b) =>
+          String(b.created_at || "").localeCompare(String(a.created_at || ""))
+        ),
+    [altasMedicasRaw]
+  );
 
   const { data: balancos = [] } = useQuery({
     queryKey: ["enf-balancos"],
@@ -819,7 +853,7 @@ export default function Enfermagem() {
               </p>
             </div>
           </div>
-          {!["painel", "pacientes", "aprazamento", "plantao", "configuracao"].includes(tab) && (
+          {!["painel", "pacientes", "aprazamento", "plantao", "memorandos", "sentinela", "contencao", "configuracao"].includes(tab) && (
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5">
                 <Users className="h-4 w-4 text-slate-400" />
@@ -873,6 +907,56 @@ export default function Enfermagem() {
                 );
               })}
             </div>
+
+            {altasMedicasPendentes.length > 0 && (
+              <Card className="rounded-2xl border-emerald-200 bg-emerald-50/60 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="flex items-center gap-2 text-sm font-black text-emerald-900">
+                      <FileText className="h-4 w-4 text-emerald-700" />
+                      Pacientes com Alta Médica — Memorando de Alta para Farmácia ({altasMedicasPendentes.length})
+                    </h2>
+                    <p className="text-xs text-emerald-800/80">
+                      O médico autorizou alta para os pacientes abaixo. Gere e imprima o memorando de alta para levar na Farmácia.
+                    </p>
+                  </div>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {altasMedicasPendentes.map((alta) => {
+                    const pac = pacientes.find(
+                      (p) => String(p.id) === String(alta.paciente_id)
+                    );
+                    return (
+                      <div
+                        key={alta.id}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-white p-3"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-extrabold text-slate-900">
+                            {pac?.nome || alta.paciente_nome}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            Pront. {pac?.prontuario || alta.prontuario || "S/N"} ·{" "}
+                            {pac?.alaNome || "—"} / Leito {pac?.leito || "S/L"}
+                          </p>
+                          <p className="text-[10.5px] text-emerald-700 font-semibold">
+                            Alta {alta.tipo || "Hospitalar"} · {alta.profissional || "Médico"}
+                          </p>
+                        </div>
+                        <Button
+                          size="sm"
+                          onClick={() => setMemoAltaModal({ alta, paciente: pac })}
+                          className="shrink-0 h-8 gap-1.5 rounded-xl bg-blue-600 text-xs font-bold text-white hover:bg-blue-700"
+                        >
+                          <FileText className="h-3.5 w-3.5" />
+                          Memorando de Alta
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Card>
+            )}
 
             <div className="grid gap-4 lg:grid-cols-2">
               <Card className="rounded-2xl border-slate-200/80 p-5 dark:border-slate-800">
@@ -1112,8 +1196,15 @@ export default function Enfermagem() {
                     className="flex flex-col gap-2 rounded-lg border border-slate-200 px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div>
-                      <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                        {item.hora} · {item.prescricao.medicamentoNome}
+                      <p className="text-xs font-semibold text-slate-800 flex items-center gap-1.5 flex-wrap">
+                        <span>
+                          {item.hora} · {item.prescricao.medicamentoNome}
+                        </span>
+                        {isPrescricaoRecemAlterada(item.prescricao, 6) && (
+                          <Badge className="bg-amber-500 text-white text-[9.5px] font-black uppercase py-0 h-4">
+                            NOVO / ALTERADO
+                          </Badge>
+                        )}
                       </p>
                       <p className="text-[10px] text-slate-500">
                         Dose {item.dose || "—"} · {item.prescricao.viaAdministracao || "—"} ·{" "}
@@ -1853,6 +1944,21 @@ export default function Enfermagem() {
           />
         )}
 
+        {tab === "memorandos" && (
+          <MemorandosEnfermagemTab
+            altasMedicasPendentes={altasMedicasPendentes}
+            pacientes={pacientes}
+            usuario={profissional}
+            onAbrirMemorandoAlta={(alta, pac) =>
+              setMemoAltaModal({ alta, paciente: pac })
+            }
+          />
+        )}
+
+        {tab === "sentinela" && <SentinelaGestaoTab origem="Enfermagem" />}
+
+        {tab === "contencao" && <ProtocoloContencaoTab origem="Enfermagem" />}
+
         {tab === "configuracao" && (
           <div className="grid gap-5 lg:grid-cols-12">
             <Card className="lg:col-span-7 rounded-2xl border-slate-200/80 bg-white p-5 shadow-2xs">
@@ -2100,16 +2206,6 @@ export default function Enfermagem() {
               </div>
             )}
             <div className="space-y-1">
-              <Label className="text-xs">Lote utilizado</Label>
-              <Input
-                value={medForm.lote}
-                onChange={(e) =>
-                  setMedForm((prev) => ({ ...prev, lote: e.target.value }))
-                }
-                className="h-9 text-xs"
-              />
-            </div>
-            <div className="space-y-1">
               <Label className="text-xs">Observações</Label>
               <Textarea
                 value={medForm.observacoes}
@@ -2139,6 +2235,28 @@ export default function Enfermagem() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <MemorandoAltaFarmaciaModal
+        open={Boolean(memoAltaModal)}
+        onClose={() => setMemoAltaModal(null)}
+        alta={memoAltaModal?.alta}
+        paciente={memoAltaModal?.paciente}
+        prescricoes={
+          memoAltaModal
+            ? (prescricoes || []).filter(
+                (pr) =>
+                  String(pr.pacienteId) ===
+                    String(
+                      memoAltaModal?.paciente?.id ||
+                        memoAltaModal?.alta?.paciente_id
+                    ) &&
+                  !pr.deleted_at &&
+                  String(pr.status || "Ativa").toLowerCase() === "ativa"
+              )
+            : []
+        }
+        enfermeiro={usuario}
+      />
     </div>
   );
 }

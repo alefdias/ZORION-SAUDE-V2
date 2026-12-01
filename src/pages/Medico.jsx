@@ -74,6 +74,10 @@ import {
 import { ProntuarioMedicoModal } from "@/components/medico/ProntuarioMedicoModal";
 import { ReceitaUnificadaModal } from "@/components/medico/ReceitaUnificadaModal";
 import { MemorandoCompraPanel } from "@/components/medico/MemorandoCompraPanel";
+import SentinelaGestaoTab from "@/components/shared/SentinelaGestaoTab";
+import ProtocoloContencaoTab from "@/components/shared/ProtocoloContencaoTab";
+import RestricaoVisitaTab from "@/components/shared/RestricaoVisitaTab";
+import { avaliarSegurancaPrescricao } from "@/utils/prescricaoSegurancaUtils";
 import {
   getReceitaHeaderConfig,
   saveReceitaHeaderConfig,
@@ -225,6 +229,10 @@ export default function Medico() {
   const [alterReason, setAlterReason] = useState("");
   const [suspendTarget, setSuspendTarget] = useState(null);
   const [suspendReason, setSuspendReason] = useState("");
+  const [altaTarget, setAltaTarget] = useState(null);
+  const [altaTipo, setAltaTipo] = useState("Hospitalar");
+  const [altaObs, setAltaObs] = useState("");
+  const [salvandoAlta, setSalvandoAlta] = useState(false);
   const [saving, setSaving] = useState(false);
   const [medSearch, setMedSearch] = useState("");
   const [alergiasPacienteForm, setAlergiasPacienteForm] = useState([]);
@@ -502,6 +510,21 @@ export default function Medico() {
       }) || null
     );
   }, [selectedMedObj, alergiasPacienteForm]);
+
+  // Verifica interações psiquiátricas / duplicidade de classe de alto risco
+  const alertasInteracaoForm = useMemo(() => {
+    if (!form.pacienteId || !selectedMedObj) return [];
+    const pac = patientById.get(form.pacienteId) || { id: form.pacienteId };
+    const prescsPac = prescricoesAtivas.filter((p) =>
+      isPrescricaoDoPaciente(p, pac)
+    );
+    return avaliarSegurancaPrescricao({
+      medicamentoNome: `${selectedMedObj.nome || ""} ${selectedMedObj.principio_ativo || ""}`,
+      paciente: pac,
+      prescricoesAtivasPaciente: prescsPac,
+      editingPrescricaoId: editingPresc?.id || null,
+    }).filter((al) => al.tipo !== "DUPLICIDADE"); // duplicidade exata já exibida acima
+  }, [form.pacienteId, selectedMedObj, prescricoesAtivas, patientById, editingPresc]);
 
   const formResumoPosologia = useMemo(() => {
     const dosesAtivas = HORARIOS.map((h) => ({
@@ -1185,6 +1208,18 @@ export default function Medico() {
                           </Button>
                           <Button
                             size="sm"
+                            variant="outline"
+                            className="rounded-lg h-8 text-xs font-bold border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                            onClick={() => {
+                              setAltaTarget(p);
+                              setAltaTipo("Hospitalar");
+                              setAltaObs("");
+                            }}
+                          >
+                            Dar Alta
+                          </Button>
+                          <Button
+                            size="sm"
                             className="rounded-lg h-8 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white"
                             onClick={() => abrirNovaPrescricao(p)}
                           >
@@ -1364,8 +1399,18 @@ export default function Medico() {
       )}
 
       {tab === "memorandos" && (
-        <MemorandoCompraPanel pacientes={pacientesAtivos} doctor={doctor} />
+        <MemorandoCompraPanel
+          pacientes={pacientesAtivos}
+          doctor={doctor}
+          medicamentos={medicamentos}
+        />
       )}
+
+      {tab === "sentinela" && <SentinelaGestaoTab origem="Médico" />}
+
+      {tab === "contencao" && <ProtocoloContencaoTab origem="Médico" />}
+
+      {tab === "restricoes" && <RestricaoVisitaTab origem="Médico" />}
 
       {tab === "notificacoes" && (
         <Card className="rounded-2xl border-slate-200/80 bg-white p-5 shadow-2xs">
@@ -2051,6 +2096,33 @@ export default function Medico() {
               </div>
             )}
 
+            {alertasInteracaoForm.length > 0 && (
+              <div className="space-y-2">
+                {alertasInteracaoForm.map((al, idx) => (
+                  <div
+                    key={`${al.tipo}-${idx}`}
+                    className={
+                      al.nivel === "critico"
+                        ? "rounded-xl border-2 border-rose-400 bg-rose-50 p-3 text-xs text-rose-950 flex items-start gap-2"
+                        : "rounded-xl border border-amber-300 bg-amber-50/90 p-3 text-xs text-amber-950 flex items-start gap-2"
+                    }
+                  >
+                    <AlertTriangle
+                      className={
+                        al.nivel === "critico"
+                          ? "w-4 h-4 text-rose-600 shrink-0 mt-0.5"
+                          : "w-4 h-4 text-amber-600 shrink-0 mt-0.5"
+                      }
+                    />
+                    <div>
+                      <p className="font-black">{al.titulo}</p>
+                      <p className="text-[11px] mt-0.5 opacity-90">{al.detalhe}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {/* PAINEL DE GOTAS / MEDICAMENTO LÍQUIDO / FRASCO */}
             <div className="rounded-2xl border border-sky-200 bg-sky-50/50 p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2511,6 +2583,110 @@ export default function Medico() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Alta Médica -> libera Memorando de Alta na Enfermagem e notifica Farmácia/NIR */}
+      <Dialog open={!!altaTarget} onOpenChange={(v) => !v && setAltaTarget(null)}>
+        <DialogContent className="max-w-lg rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-black text-emerald-800">
+              Conceder Alta Médica
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-600">
+              {altaTarget?.nome} · Prontuário {altaTarget?.prontuario || "S/N"} ·{" "}
+              {altaTarget?.alaNome || "Sem ala"} / Leito {altaTarget?.leito || "S/L"}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Tipo de alta</Label>
+              <Select value={altaTipo} onValueChange={setAltaTipo}>
+                <SelectTrigger className="h-9 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Hospitalar">Alta Hospitalar</SelectItem>
+                  <SelectItem value="Transferência">Alta por Transferência</SelectItem>
+                  <SelectItem value="Administrativa">Alta Administrativa</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">
+                Orientações de alta / medicações para a Enfermagem e Farmácia
+              </Label>
+              <Textarea
+                value={altaObs}
+                onChange={(e) => setAltaObs(e.target.value)}
+                placeholder="Ex: Entregar medicação de uso contínuo para 7 dias, orientar retorno ambulatorial..."
+                rows={4}
+                className="text-xs"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setAltaTarget(null)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              disabled={salvandoAlta}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              onClick={async () => {
+                if (!altaTarget) return;
+                setSalvandoAlta(true);
+                try {
+                  const agora = new Date().toISOString();
+                  await db.entities.NIRAlta.create({
+                    paciente_id: String(altaTarget.id),
+                    paciente_nome: altaTarget.nome,
+                    prontuario: altaTarget.prontuario || "",
+                    tipo: altaTipo,
+                    data_prevista: new Date().toISOString().slice(0, 10),
+                    status: "Confirmada",
+                    observacoes: altaObs.trim() || "Alta médica autorizada.",
+                    profissional: `${doctor.nome || "Médico"}${doctor.crm ? ` (CRM ${doctor.crm})` : ""}`,
+                    created_at: agora,
+                  });
+                  await db.entities.NotificacaoFarmacia.create({
+                    tipo: "Alta médica",
+                    pacienteId: String(altaTarget.id),
+                    pacienteNome: altaTarget.nome,
+                    prontuario: altaTarget.prontuario || "",
+                    alaNome: altaTarget.alaNome || "",
+                    leito: altaTarget.leito || "",
+                    medicamentoNome: `Alta ${altaTipo}`,
+                    motivo:
+                      altaObs.trim() ||
+                      "Alta médica concedida — Enfermagem emitirá Memorando de Alta para Farmácia.",
+                    medicoNome: doctor.nome || "Médico",
+                    crm: doctor.crm || "",
+                    status: "Pendente",
+                    prioridade: "Alta",
+                    created_at: agora,
+                  });
+                  queryClient.invalidateQueries({ queryKey: ["nir-altas"] });
+                  queryClient.invalidateQueries({ queryKey: ["enf-altas-medicas"] });
+                  queryClient.invalidateQueries({ queryKey: ["medico-notificacoes"] });
+                  setAltaTarget(null);
+                  toast.success(
+                    `Alta médica registrada para ${altaTarget.nome}! A Enfermagem já pode gerar o Memorando de Alta para a Farmácia.`
+                  );
+                } catch (err) {
+                  toast.error(`Erro ao registrar alta: ${err?.message || err}`);
+                } finally {
+                  setSalvandoAlta(false);
+                }
+              }}
+            >
+              {salvandoAlta ? "Registrando..." : "Confirmar Alta Médica"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

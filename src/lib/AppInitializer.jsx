@@ -330,7 +330,31 @@ export function AppInitializer({ children }) {
         setTimeout(() => {
           if (cancelled) return;
           setLoading(false);
-          setShowWelcome(true);
+          if (getEdition().id === "sentinela") {
+            try {
+              sessionStorage.setItem("zorion_active_section", "sentinela");
+              sessionStorage.setItem("zorion_selected_module", "sentinela");
+              if (!sessionStorage.getItem("axion_active_user")) {
+                sessionStorage.setItem(
+                  "axion_active_user",
+                  JSON.stringify({
+                    id: "sentinela-tv",
+                    full_name: "Painel TV Sentinela",
+                    nome: "Painel TV Sentinela",
+                    role: "visualizador",
+                    modulos: ["sentinela"],
+                  })
+                );
+              }
+            } catch {
+              // ignore
+            }
+            window.location.hash = "#/Sentinela";
+            setShowWelcome(false);
+            setReady(true);
+          } else {
+            setShowWelcome(true);
+          }
         }, 380);
       }, wait);
     };
@@ -417,7 +441,8 @@ export function AppInitializer({ children }) {
             enfermagem: "#/Enfermagem",
             terapia_ocupacional: "#/TerapiaOcupacional",
             servico_social: "#/ServicoSocial",
-            nir: "#/NIR"
+            nir: "#/NIR",
+            sentinela: "#/Sentinela"
           };
 
           const sectionMap = {
@@ -435,7 +460,8 @@ export function AppInitializer({ children }) {
             enfermagem: "enfermagem",
             terapia_ocupacional: "terapia_ocupacional",
             servico_social: "servico_social",
-            nir: "nir"
+            nir: "nir",
+            sentinela: "sentinela"
           };
           if (sectionMap[modKey]) {
             try {

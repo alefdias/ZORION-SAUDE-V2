@@ -7,7 +7,11 @@ import {
   Save,
   History,
   AlertCircle,
+  Search,
+  Database,
 } from "lucide-react";
+import catalogoAnvisa from "@/data/catalogoAnvisa.json";
+import { normalizeSearch } from "@/utils/searchUtils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -68,11 +72,17 @@ const URGENCIAS = [
   { id: "urgencia", label: "Urgência Clínica" },
 ];
 
-export function MemorandoCompraPanel({ pacientes = [], doctor = {} }) {
+export function MemorandoCompraPanel({
+  pacientes = [],
+  doctor = {},
+  medicamentos = [],
+}) {
   const [historico, setHistorico] = useState(() => loadMemorandos());
   const [saving, setSaving] = useState(false);
+  const [buscaAnvisa, setBuscaAnvisa] = useState("");
 
   const [form, setForm] = useState(() => ({
+    tipoMemo: "compra",
     numero: gerarNumeroMemo(loadMemorandos()),
     data: new Date().toISOString().slice(0, 10),
     pacienteId: "",
@@ -92,6 +102,70 @@ export function MemorandoCompraPanel({ pacientes = [], doctor = {} }) {
       },
     ],
   }));
+
+  const statusNoHospitalMap = useMemo(() => {
+    const map = new Map();
+    (medicamentos || []).forEach((m) => {
+      if (m?.deleted_at) return;
+      const chave = [
+        m.nome,
+        m.concentracao || m.unidade_medida,
+        m.apresentacao,
+      ]
+        .map((v) => normalizeSearch(v).replace(/\s+/g, " "))
+        .join("|");
+      map.set(chave, m.padronizado ? "Padronizado" : "Não Padronizado");
+    });
+    return map;
+  }, [medicamentos]);
+
+  const resultadosAnvisa = useMemo(() => {
+    const termos = normalizeSearch(buscaAnvisa).split(/\s+/).filter(Boolean);
+    if (termos.length === 0) return [];
+    return catalogoAnvisa
+      .filter((item) => {
+        const texto = normalizeSearch(
+          `${item.n} ${item.mc || ""} ${item.c} ${item.a} ${item.g} ${item.v}`
+        );
+        return termos.every((t) => texto.includes(t));
+      })
+      .slice(0, 10);
+  }, [buscaAnvisa]);
+
+  const adicionarDoAnvisa = (item) => {
+    const concStr = [item.c, item.a, item.v].filter(Boolean).join(" · ");
+    setForm((prev) => {
+      const temLinhaVazia =
+        prev.itens.length === 1 && !prev.itens[0].medicamento.trim();
+      const novo = {
+        medicamento: item.n,
+        concentracao: concStr,
+        posologia: "",
+        quantidade: "",
+      };
+      return {
+        ...prev,
+        itens: temLinhaVazia ? [novo] : [...prev.itens, novo],
+      };
+    });
+    setBuscaAnvisa("");
+    toast.success(`${item.n} (${item.c}) adicionado ao memorando!`);
+  };
+
+  const trocarTipoMemo = (tipoMemo) => {
+    setForm((prev) => ({
+      ...prev,
+      tipoMemo,
+      destinatario:
+        tipoMemo === "padronizacao"
+          ? "Comissão de Farmácia e Terapêutica (CFT) / Farmácia Central / Diretoria Técnica"
+          : "Diretoria Técnica / Setor de Compras / Farmácia Central",
+      assunto:
+        tipoMemo === "padronizacao"
+          ? "Solicitação de Inclusão / Padronização de Medicamento no Hospital"
+          : "Solicitação de Compra de Medicamento Não Padronizado / Indisponível",
+    }));
+  };
 
   const headerConfig = useMemo(() => getReceitaHeaderConfig(), []);
   const logoSrc = getReceitaLogoSrc(headerConfig);
@@ -138,8 +212,8 @@ export function MemorandoCompraPanel({ pacientes = [], doctor = {} }) {
   const itensValidos = form.itens.filter((i) => i.medicamento.trim());
 
   const handleSalvarMemorando = async () => {
-    if (!pacienteSelecionado) {
-      toast.error("Selecione o paciente para o memorando.");
+    if (form.tipoMemo !== "padronizacao" && !pacienteSelecionado) {
+      toast.error("Selecione o paciente para o memorando de compra.");
       return;
     }
     if (itensValidos.length === 0) {
@@ -147,7 +221,7 @@ export function MemorandoCompraPanel({ pacientes = [], doctor = {} }) {
       return;
     }
     if (!form.justificativa.trim()) {
-      toast.error("Descreva a justificativa clínica para a aquisição do medicamento.");
+      toast.error("Descreva a justificativa clínica para a solicitação.");
       return;
     }
 
@@ -157,10 +231,10 @@ export function MemorandoCompraPanel({ pacientes = [], doctor = {} }) {
         id: `memo_${Date.now()}`,
         ...form,
         itens: itensValidos,
-        pacienteNome: pacienteSelecionado.nome,
-        prontuario: pacienteSelecionado.prontuario || "",
-        alaNome: pacienteSelecionado.alaNome || "",
-        leito: pacienteSelecionado.leito || "",
+        pacienteNome: pacienteSelecionado?.nome || "",
+        prontuario: pacienteSelecionado?.prontuario || "",
+        alaNome: pacienteSelecionado?.alaNome || "",
+        leito: pacienteSelecionado?.leito || "",
         medicoNome: doctor?.nome || "Médico Solicitante",
         medicoCrm: doctor?.crm || "",
         medicoEspecialidade: doctor?.especialidade || "",
@@ -172,43 +246,52 @@ export function MemorandoCompraPanel({ pacientes = [], doctor = {} }) {
       setHistorico(novaLista);
       saveMemorandos(novaLista);
 
-      // Também registra automaticamente no prontuário eletrônico do paciente (Documentos)
-      const resumoItens = itensValidos
-        .map(
-          (it, idx) =>
-            `${idx + 1}. ${it.medicamento} ${it.concentracao ? `(${it.concentracao})` : ""} — Posologia: ${it.posologia || "—"} — Qtd.: ${it.quantidade || "—"}`
-        )
-        .join("\n");
-      const conteudoDoc = [
-        `MEMORANDO EXPLICATIVO ${registro.numero}`,
-        `Destinatário: ${registro.destinatario}`,
-        `Urgência: ${URGENCIAS.find((u) => u.id === registro.urgencia)?.label || registro.urgencia}`,
-        registro.cid ? `CID-10: ${registro.cid}` : "",
-        registro.diagnostico ? `Diagnóstico: ${registro.diagnostico}` : "",
-        "",
-        "MEDICAMENTOS SOLICITADOS:",
-        resumoItens,
-        "",
-        "JUSTIFICATIVA CLÍNICA:",
-        registro.justificativa,
-        registro.alternativasTentadas
-          ? `\nALTERNATIVAS PADRONIZADAS / TERAPIAS PRÉVIAS:\n${registro.alternativasTentadas}`
-          : "",
-      ]
-        .filter((l) => l !== "")
-        .join("\n");
+      // Também registra automaticamente no prontuário eletrônico se houver paciente vinculado
+      if (pacienteSelecionado?.id) {
+        const resumoItens = itensValidos
+          .map(
+            (it, idx) =>
+              `${idx + 1}. ${it.medicamento} ${it.concentracao ? `(${it.concentracao})` : ""} — Posologia: ${it.posologia || "—"} — Qtd.: ${it.quantidade || "—"}`
+          )
+          .join("\n");
+        const conteudoDoc = [
+          `MEMORANDO EXPLICATIVO ${registro.numero}`,
+          `Destinatário: ${registro.destinatario}`,
+          `Urgência: ${URGENCIAS.find((u) => u.id === registro.urgencia)?.label || registro.urgencia}`,
+          registro.cid ? `CID-10: ${registro.cid}` : "",
+          registro.diagnostico ? `Diagnóstico: ${registro.diagnostico}` : "",
+          "",
+          "MEDICAMENTOS SOLICITADOS:",
+          resumoItens,
+          "",
+          "JUSTIFICATIVA CLÍNICA:",
+          registro.justificativa,
+          registro.alternativasTentadas
+            ? `\nALTERNATIVAS PADRONIZADAS / TERAPIAS PRÉVIAS:\n${registro.alternativasTentadas}`
+            : "",
+        ]
+          .filter((l) => l !== "")
+          .join("\n");
 
-      await Prontuario.createDocumento(
-        pacienteSelecionado.id,
-        {
-          titulo: `Memorando de Compra (${registro.numero})`,
-          categoria: "Memorando de Compra",
-          conteudo: conteudoDoc,
-        },
-        doctor
-      ).catch(() => {});
+        await Prontuario.createDocumento(
+          pacienteSelecionado.id,
+          {
+            titulo: `${form.tipoMemo === "padronizacao" ? "Memorando de Padronização" : "Memorando de Compra"} (${registro.numero})`,
+            categoria:
+              form.tipoMemo === "padronizacao"
+                ? "Memorando de Padronização"
+                : "Memorando de Compra",
+            conteudo: conteudoDoc,
+          },
+          doctor
+        ).catch(() => {});
+      }
 
-      toast.success("Memorando salvo e registrado no prontuário do paciente!");
+      toast.success(
+        pacienteSelecionado
+          ? "Memorando salvo e registrado no prontuário do paciente!"
+          : "Memorando de padronização salvo e pronto para impressão A4!"
+      );
     } catch (err) {
       toast.error(`Erro ao salvar memorando: ${err?.message || err}`);
     } finally {
@@ -310,6 +393,27 @@ export function MemorandoCompraPanel({ pacientes = [], doctor = {} }) {
             </Button>
           </div>
 
+          {/* Seletor de Tipo de Memorando (Compra Pontual x Padronização CFT) */}
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { id: "compra", label: "Compra Pontual (p/ Paciente)" },
+              { id: "padronizacao", label: "Solicitar Padronização (CFT)" },
+            ].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => trocarTipoMemo(t.id)}
+                className={
+                  form.tipoMemo === t.id
+                    ? "rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white cursor-pointer"
+                    : "rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                }
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1">
               <Label className="text-xs font-bold text-slate-700">Nº do Memorando</Label>
@@ -404,11 +508,13 @@ export function MemorandoCompraPanel({ pacientes = [], doctor = {} }) {
             </div>
           </div>
 
-          {/* Lista de Medicamentos Solicitados para Compra */}
-          <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+          {/* Lista de Medicamentos Solicitados (com consulta ao Catálogo Nacional ANVISA) */}
+          <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
             <div className="flex items-center justify-between">
               <Label className="text-xs font-black uppercase tracking-wider text-slate-700">
-                Medicamento(s) para Aquisição *
+                {form.tipoMemo === "padronizacao"
+                  ? "Medicamento(s) para Padronização *"
+                  : "Medicamento(s) para Aquisição *"}
               </Label>
               <Button
                 type="button"
@@ -418,8 +524,68 @@ export function MemorandoCompraPanel({ pacientes = [], doctor = {} }) {
                 className="h-7 rounded-lg text-[11px] font-bold bg-white gap-1"
               >
                 <Plus className="w-3 h-3" />
-                Adicionar item
+                Adicionar manual
               </Button>
+            </div>
+
+            {/* Buscador rápido no Catálogo Nacional ANVISA (4.690 itens) */}
+            <div className="space-y-1.5 rounded-xl border border-blue-200/80 bg-blue-50/50 p-2.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-blue-900">
+                <Database className="w-3.5 h-3.5 text-blue-600" />
+                Consultar Catálogo Nacional ANVISA (clique para preencher)
+              </div>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <Input
+                  value={buscaAnvisa}
+                  onChange={(e) => setBuscaAnvisa(e.target.value)}
+                  placeholder="Buscar por princípio ativo, marca (Haldol, Quetiapina), ampola, mg..."
+                  className="h-8 bg-white pl-8 text-xs"
+                />
+              </div>
+              {resultadosAnvisa.length > 0 && (
+                <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-white divide-y divide-slate-100 shadow-sm">
+                  {resultadosAnvisa.map((item) => {
+                    const chave = [item.n, item.c, item.a]
+                      .map((v) => normalizeSearch(v).replace(/\s+/g, " "))
+                      .join("|");
+                    const stHosp = statusNoHospitalMap.get(chave);
+                    return (
+                      <button
+                        key={chave}
+                        type="button"
+                        onClick={() => adicionarDoAnvisa(item)}
+                        className="w-full px-2.5 py-2 text-left hover:bg-blue-50 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold text-slate-900">
+                            {item.n}{" "}
+                            <span className="font-mono text-[11px] text-blue-700">
+                              {item.c}
+                            </span>
+                          </p>
+                          <p className="truncate text-[10.5px] text-slate-500">
+                            {item.a} · {item.v}
+                            {item.mc ? ` · Marcas: ${item.mc}` : ""}
+                          </p>
+                        </div>
+                        <Badge
+                          variant="outline"
+                          className={
+                            stHosp === "Padronizado"
+                              ? "shrink-0 bg-emerald-50 text-emerald-700 border-emerald-200 text-[9.5px]"
+                              : stHosp === "Não Padronizado"
+                              ? "shrink-0 bg-amber-50 text-amber-800 border-amber-200 text-[9.5px]"
+                              : "shrink-0 bg-slate-100 text-slate-700 border-slate-200 text-[9.5px]"
+                          }
+                        >
+                          {stHosp || "Fora do hospital"}
+                        </Badge>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div className="space-y-2">

@@ -22,7 +22,6 @@ import {
   RotateCcw,
   PackageMinus,
   UserPlus,
-  Plus,
   Printer,
   RefreshCw,
   ShieldCheck,
@@ -149,6 +148,11 @@ export const EDITION_BRANDING = {
     tagline: "Núcleo Interno de Regulação",
     ...DYNAMIC_THEME_BRANDING,
   },
+  sentinela: {
+    label: "Sentinela",
+    tagline: "Painel de Segurança do Paciente",
+    ...DYNAMIC_THEME_BRANDING,
+  },
   carrinho: {
     label: "Carrinho",
     tagline: "Carrinho de Parada",
@@ -220,20 +224,6 @@ export const moduleSections = [
             action: "lista",
             icon: Users,
             color: "text-blue-600 bg-blue-50 dark:bg-blue-950/40",
-          },
-          {
-            name: "Novo Paciente",
-            desc: "Cadastrar paciente internado e leito",
-            action: "novo_paciente",
-            icon: UserPlus,
-            color: "text-indigo-600 bg-indigo-50 dark:bg-indigo-950/40",
-          },
-          {
-            name: "Nova Prescrição Fixa",
-            desc: "Prescrever aprazamento contínuo de 24h",
-            action: "nova_presc",
-            icon: Plus,
-            color: "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40",
           },
           {
             name: "Transferir de Ala",
@@ -364,6 +354,9 @@ export const moduleSections = [
       { name: "Pacientes Internados", icon: Users, page: "Medico", tab: "pacientes" },
       { name: "Prescrições", icon: ClipboardList, page: "Medico", tab: "prescricoes" },
       { name: "Memorandos", icon: FileText, page: "Medico", tab: "memorandos" },
+      { name: "Alertas Sentinela", icon: ShieldCheck, page: "Medico", tab: "sentinela" },
+      { name: "Contenção / Intercorrência", icon: HeartPulse, page: "Medico", tab: "contencao" },
+      { name: "Restrição de Visitas", icon: ShieldCheck, page: "Medico", tab: "restricoes" },
       { name: "Notificações", icon: Bell, page: "Medico", tab: "notificacoes" },
       { name: "Configuração", icon: Settings, page: "Medico", tab: "configuracao" },
     ],
@@ -374,7 +367,11 @@ export const moduleSections = [
     icon: Building2,
     mainPage: "Recepcao",
     menu: [
-      { name: "Pacientes", icon: Users, page: "Recepcao", tab: "pacientes", defaultTab: true },
+      { name: "Acolhimento / Chegada", icon: ClipboardList, page: "Recepcao", tab: "acolhimento", defaultTab: true },
+      { name: "Pertences & Valores", icon: Package, page: "Recepcao", tab: "pertences" },
+      { name: "Alta Segura", icon: ClipboardCheck, page: "Recepcao", tab: "alta_segura" },
+      { name: "Relatório de Tempos", icon: TrendingUp, page: "Recepcao", tab: "relatorio" },
+      { name: "Pacientes", icon: Users, page: "Recepcao", tab: "pacientes" },
       { name: "Mapa de Leitos", icon: Building2, page: "Recepcao", tab: "leitos" },
       { name: "Visitas", icon: UserPlus, page: "Recepcao", tab: "visitas" },
     ],
@@ -429,6 +426,24 @@ export const moduleSections = [
         icon: SendHorizontal,
         page: "Enfermagem",
         tab: "plantao",
+      },
+      {
+        name: "Memorandos",
+        icon: FileText,
+        page: "Enfermagem",
+        tab: "memorandos",
+      },
+      {
+        name: "Alertas Sentinela",
+        icon: ShieldCheck,
+        page: "Enfermagem",
+        tab: "sentinela",
+      },
+      {
+        name: "Contenção / Intercorrência",
+        icon: HeartPulse,
+        page: "Enfermagem",
+        tab: "contencao",
       },
       {
         name: "Carrinho de Parada",
@@ -568,6 +583,12 @@ export const moduleSections = [
         tab: "visitas",
       },
       {
+        name: "Restrição de Visitas",
+        icon: ShieldCheck,
+        page: "ServicoSocial",
+        tab: "restricoes",
+      },
+      {
         name: "Encaminhamentos",
         icon: SendHorizontal,
         page: "ServicoSocial",
@@ -613,6 +634,18 @@ export const moduleSections = [
         defaultTab: true,
       },
       {
+        name: "Acolhimento (Recepção)",
+        icon: UserPlus,
+        page: "NIR",
+        tab: "acolhimento",
+      },
+      {
+        name: "Pertences & Valores",
+        icon: Package,
+        page: "NIR",
+        tab: "pertences",
+      },
+      {
         name: "Mapa de Leitos",
         icon: BedDouble,
         page: "NIR",
@@ -643,6 +676,12 @@ export const moduleSections = [
         tab: "altas",
       },
       {
+        name: "Alta Segura",
+        icon: ClipboardCheck,
+        page: "NIR",
+        tab: "alta_segura",
+      },
+      {
         name: "Regulação Externa",
         icon: Send,
         page: "NIR",
@@ -659,6 +698,21 @@ export const moduleSections = [
         icon: Settings,
         page: "NIR",
         tab: "configuracao",
+      },
+    ],
+  },
+  {
+    id: "sentinela",
+    name: "Sentinela",
+    icon: ShieldCheck,
+    mainPage: "Sentinela",
+    menu: [
+      {
+        name: "Painel de Alertas",
+        icon: Bell,
+        page: "Sentinela",
+        tab: "painel",
+        defaultTab: true,
       },
     ],
   },
@@ -745,6 +799,15 @@ export function getCurrentSection(pageName) {
       // ignore
     }
     return moduleSections.find((sec) => sec.id === "nir");
+  }
+
+  if (pageName === "Sentinela") {
+    try {
+      sessionStorage.setItem("zorion_active_section", "sentinela");
+    } catch {
+      // ignore
+    }
+    return moduleSections.find((sec) => sec.id === "sentinela");
   }
 
   if (pageName === "Enfermagem" || pageName === "EnfermagemCarrinho") {

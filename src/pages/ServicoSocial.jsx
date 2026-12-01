@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { db } from "@/api/db";
+import RestricaoVisitaTab from "@/components/shared/RestricaoVisitaTab";
 import { getActiveUser } from "@/utils/authUtils";
 import { normalizeSearch } from "@/utils/searchUtils";
 import {
@@ -1303,6 +1304,8 @@ export default function ServicoSocial() {
             </div>
           </Card>
         )}
+
+        {tab === "restricoes" && <RestricaoVisitaTab origem="Serviço Social" />}
 
         {tab === "configuracao" && (
           <Card className="rounded-2xl border-slate-200/80 p-5 dark:border-slate-800">

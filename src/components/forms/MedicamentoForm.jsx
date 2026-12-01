@@ -189,12 +189,21 @@ export default function MedicamentoForm({ open, onClose, onSave, medicamento, is
 
         // Garante que a apresentação nunca fique vazia nem repetida de forma divergente
         const apresentacaoFinal = normalizeApresentacao(form.apresentacao) || "COMPRIMIDO";
+        const concentracaoFinal = (form.concentracao || "").trim();
+        const grupoFinal = (form.grupo_terapeutico || "").trim().toUpperCase();
+        const mavFinal = Boolean(form.is_mav);
         const medIsLiq = Boolean(form.is_liquido || isLiquido({ ...form, apresentacao: apresentacaoFinal }));
         const volMl = medIsLiq ? (Number(form.volume_frasco_ml) || extrairVolumeMl({ ...form, apresentacao: apresentacaoFinal })) : null;
 
         onSave({
             ...form,
             apresentacao: apresentacaoFinal,
+            concentracao: concentracaoFinal,
+            unidade_medida: concentracaoFinal || form.unidade_medida || "",
+            grupo_terapeutico: grupoFinal,
+            categoria: grupoFinal,
+            is_mav: mavFinal,
+            alto_risco_mav: mavFinal,
             is_liquido: medIsLiq,
             volume_frasco_ml: volMl
         });

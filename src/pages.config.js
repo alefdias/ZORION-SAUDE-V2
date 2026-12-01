@@ -80,6 +80,7 @@ import Enfermagem from './pages/Enfermagem';
 import TerapiaOcupacional from './pages/TerapiaOcupacional';
 import ServicoSocial from './pages/ServicoSocial';
 import NIR from './pages/NIR';
+import Sentinela from './pages/Sentinela';
 import SateliteCarrinho from './pages/SateliteCarrinho';
 import EnfermagemCarrinho from './pages/EnfermagemCarrinho';
 import __Layout from './Layout.jsx';
@@ -118,6 +119,7 @@ export const PAGES = {
   "TerapiaOcupacional": TerapiaOcupacional,
   "ServicoSocial": ServicoSocial,
   "NIR": NIR,
+  "Sentinela": Sentinela,
   "SateliteCarrinho": SateliteCarrinho,
   "EnfermagemCarrinho": EnfermagemCarrinho,
 }
