@@ -317,6 +317,18 @@ export function AppInitializer({ children }) {
   const [mode, setMode] = useState(null);
 
   useEffect(() => {
+    // Modo somente DEV usado pelo gerador automatizado de POP (scripts/gerar-pop.mjs)
+    if (
+      import.meta.env.DEV &&
+      typeof window !== "undefined" &&
+      window.location.search.includes("pop_capture=1")
+    ) {
+      setLoading(false);
+      setShowWelcome(false);
+      setReady(true);
+      return;
+    }
+
     let cancelled = false;
     const startedAt = Date.now();
     const MIN_SPLASH_MS = 1350;

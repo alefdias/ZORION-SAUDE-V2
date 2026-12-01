@@ -62,6 +62,7 @@ const TABS = [
   { id: "estudo", label: "Estudo Social", icon: ClipboardList },
   { id: "atendimentos", label: "Atendimentos", icon: HeartHandshake },
   { id: "visitas", label: "Visitas", icon: Home },
+  { id: "restricoes", label: "Restrição de Visitas", icon: ShieldCheck },
   { id: "encaminhamentos", label: "Encaminhamentos", icon: Send },
   { id: "beneficios", label: "Benefícios", icon: Wallet },
   { id: "relatorios", label: "Relatórios", icon: TrendingUp },
@@ -517,7 +518,7 @@ export default function ServicoSocial() {
       <div className="mx-auto max-w-[1400px] space-y-5">
         <header className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-600 text-white shadow-sm">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
               <HeartHandshake className="h-6 w-6" />
             </div>
             <div>
@@ -556,7 +557,7 @@ export default function ServicoSocial() {
                 onClick={() => setTab(item.id)}
                 className={
                   ativo
-                    ? "flex items-center gap-1.5 rounded-xl bg-teal-600 px-3 py-1.5 text-[11px] font-bold text-white"
+                    ? "flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-1.5 text-[11px] font-bold text-white"
                     : "flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                 }
               >
@@ -591,7 +592,7 @@ export default function ServicoSocial() {
                         {card.value}
                       </p>
                     </div>
-                    <Icon className="h-6 w-6 text-teal-600" />
+                    <Icon className="h-6 w-6 text-blue-600" />
                   </Card>
                 );
               })}
@@ -600,7 +601,7 @@ export default function ServicoSocial() {
             <div className="grid gap-4 lg:grid-cols-2">
               <Card className="rounded-2xl border-slate-200/80 p-5 dark:border-slate-800">
                 <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-                  <HeartHandshake className="h-4 w-4 text-teal-600" />
+                  <HeartHandshake className="h-4 w-4 text-blue-600" />
                   Últimos atendimentos
                 </h2>
                 <div className="space-y-2">
@@ -630,7 +631,7 @@ export default function ServicoSocial() {
 
               <Card className="rounded-2xl border-slate-200/80 p-5 dark:border-slate-800">
                 <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-                  <Send className="h-4 w-4 text-teal-600" />
+                  <Send className="h-4 w-4 text-blue-600" />
                   Encaminhamentos pendentes
                 </h2>
                 <div className="space-y-2">
@@ -672,7 +673,7 @@ export default function ServicoSocial() {
                 <Button
                   size="sm"
                   onClick={() => abrirModal("alta")}
-                  className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
+                  className="gap-1.5 bg-blue-600 text-white hover:bg-blue-700"
                 >
                   <Plus className="h-4 w-4" /> Nova alta
                 </Button>
@@ -722,7 +723,7 @@ export default function ServicoSocial() {
                 <Button
                   size="sm"
                   onClick={() => abrirModal("estudo")}
-                  className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
+                  className="gap-1.5 bg-blue-600 text-white hover:bg-blue-700"
                 >
                   <Plus className="h-4 w-4" /> Estudo social
                 </Button>
@@ -817,7 +818,7 @@ export default function ServicoSocial() {
               <Button
                 size="sm"
                 onClick={() => abrirModal("estudo")}
-                className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
+                className="gap-1.5 bg-blue-600 text-white hover:bg-blue-700"
               >
                 <Plus className="h-4 w-4" /> Novo estudo
               </Button>
@@ -876,7 +877,7 @@ export default function ServicoSocial() {
               <Button
                 size="sm"
                 onClick={() => abrirModal("atendimento")}
-                className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
+                className="gap-1.5 bg-blue-600 text-white hover:bg-blue-700"
               >
                 <Plus className="h-4 w-4" /> Novo atendimento
               </Button>
@@ -939,7 +940,7 @@ export default function ServicoSocial() {
               <Button
                 size="sm"
                 onClick={() => abrirModal("visita")}
-                className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
+                className="gap-1.5 bg-blue-600 text-white hover:bg-blue-700"
               >
                 <Plus className="h-4 w-4" /> Nova visita
               </Button>
@@ -997,7 +998,7 @@ export default function ServicoSocial() {
               <Button
                 size="sm"
                 onClick={() => abrirModal("encaminhamento")}
-                className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
+                className="gap-1.5 bg-blue-600 text-white hover:bg-blue-700"
               >
                 <Plus className="h-4 w-4" /> Novo encaminhamento
               </Button>
@@ -1084,7 +1085,7 @@ export default function ServicoSocial() {
               <Button
                 size="sm"
                 onClick={() => abrirModal("beneficio")}
-                className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
+                className="gap-1.5 bg-blue-600 text-white hover:bg-blue-700"
               >
                 <Plus className="h-4 w-4" /> Novo benefício
               </Button>
@@ -1186,7 +1187,7 @@ export default function ServicoSocial() {
               </div>
               <Button
                 onClick={abrirRelatorio}
-                className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
+                className="gap-1.5 bg-blue-600 text-white hover:bg-blue-700"
               >
                 <Printer className="h-4 w-4" /> Gerar relatório A4
               </Button>
@@ -1246,7 +1247,7 @@ export default function ServicoSocial() {
               <Button
                 size="sm"
                 onClick={() => abrirModal("alta")}
-                className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
+                className="gap-1.5 bg-blue-600 text-white hover:bg-blue-700"
               >
                 <Plus className="h-4 w-4" /> Nova alta
               </Button>
@@ -1310,7 +1311,7 @@ export default function ServicoSocial() {
         {tab === "configuracao" && (
           <Card className="rounded-2xl border-slate-200/80 p-5 dark:border-slate-800">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-teal-600" />
+              <ShieldCheck className="h-5 w-5 text-blue-600" />
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
                 Configuração do Serviço Social
               </h2>
@@ -1343,7 +1344,7 @@ export default function ServicoSocial() {
                 />
               </div>
               <div className="sm:col-span-2">
-                <Button type="submit" className="bg-teal-600 text-white hover:bg-teal-700">
+                <Button type="submit" className="bg-blue-600 text-white hover:bg-blue-700">
                   Salvar configuração
                 </Button>
               </div>
@@ -1906,7 +1907,7 @@ export default function ServicoSocial() {
                 <Button
                   type="submit"
                   disabled={saving}
-                  className="bg-teal-600 text-white hover:bg-teal-700"
+                  className="bg-blue-600 text-white hover:bg-blue-700"
                 >
                   {saving ? "Salvando..." : "Salvar"}
                 </Button>
@@ -1943,7 +1944,7 @@ export default function ServicoSocial() {
                 <Button
                   type="button"
                   onClick={() => window.print()}
-                  className="h-9 gap-1.5 rounded-xl bg-teal-600 text-xs font-bold text-white hover:bg-teal-700"
+                  className="h-9 gap-1.5 rounded-xl bg-blue-600 text-xs font-bold text-white hover:bg-blue-700"
                 >
                   <Printer className="h-4 w-4" /> Imprimir (A4)
                 </Button>
