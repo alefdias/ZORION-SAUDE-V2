@@ -503,9 +503,8 @@ function loadLogoDataUri() {
 const LOGO_DATA_URI = loadLogoDataUri();
 
 function buildSinglePopHtml(pop, shotsBase64) {
-  const agora = new Date();
-  const dataHoje = agora.toLocaleDateString("pt-BR");
-  const proxRevisao = new Date(agora.getFullYear() + 1, agora.getMonth(), agora.getDate()).toLocaleDateString("pt-BR");
+  const dataHoje = process.env.POP_DATA_EMISSAO || "01/12/2026";
+  const proxRevisao = process.env.POP_PROX_REVISAO || "01/12/2027";
 
   const passosHtml = pop.passos
     .map((passo) => {

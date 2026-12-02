@@ -37,13 +37,8 @@ const GRUPOS_SUMARIO = [
 
 function buildManualCompletoHtml(popsList, shotsBase64) {
   const logoUri = loadLogoDataUri();
-  const agora = new Date();
-  const dataHoje = agora.toLocaleDateString("pt-BR");
-  const proxRevisao = new Date(
-    agora.getFullYear() + 1,
-    agora.getMonth(),
-    agora.getDate()
-  ).toLocaleDateString("pt-BR");
+  const dataHoje = process.env.POP_DATA_EMISSAO || "01/12/2026";
+  const proxRevisao = process.env.POP_PROX_REVISAO || "01/12/2027";
 
   // Calcula paginação exata:
   // Pág 1 = Capa Geral | Pág 2 = Sumário Geral
