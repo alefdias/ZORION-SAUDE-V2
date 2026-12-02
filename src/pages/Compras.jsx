@@ -418,8 +418,8 @@ export default function Compras() {
       {/* ─── HEADER DE TELA v2 (No-Print) ─── */}
       <div className="no-print bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/80 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold mb-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
+          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 border border-blue-300 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-[11px] font-bold mb-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
             Farmácia Central · Análise MMC
           </div>
           <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100">
@@ -450,38 +450,38 @@ export default function Compras() {
       </div>
 
       {/* ─── BARRA SELETORA DE HORIZONTE DE COMPRA (O QUE O USUÁRIO PEDIU) ─── */}
-      <Card className="no-print p-4 bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 text-white shadow-md border-0">
+      <Card className="no-print p-4 bg-gradient-to-r from-blue-900 via-blue-800 to-slate-900 text-white shadow-md border-0">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-indigo-300" />
+              <Calendar className="w-5 h-5 text-blue-300" />
               <h3 className="font-bold text-base text-white">
                 Para qual período você deseja planejar as compras?
               </h3>
             </div>
-            <p className="text-xs text-indigo-200">
+            <p className="text-xs text-blue-200">
               Cálculo inteligente: desconta lotes vencidos, ignora perdas/estornos, usa {mesesHistorico} mês(es) real(is) de consumo e aplica +{margemSeguranca}% de margem de segurança.
             </p>
           </div>
 
           <div className="flex items-center flex-wrap gap-2">
             {/* Base histórica + Margem de segurança */}
-            <div className="flex items-center gap-1.5 bg-indigo-950/60 px-2 py-1 rounded-lg border border-indigo-600/40">
-              <span className="text-[11px] text-indigo-200 font-medium">Base MMC:</span>
+            <div className="flex items-center gap-1.5 bg-blue-950 px-2 py-1 rounded-lg border border-blue-300">
+              <span className="text-[11px] text-blue-200 font-medium">Base MMC:</span>
               <select
                 value={baseHistoricoMeses}
                 onChange={(e) => setBaseHistoricoMeses(Number(e.target.value))}
-                className="bg-white text-indigo-950 text-xs font-bold rounded px-1.5 py-0.5 outline-none"
+                className="bg-white text-blue-950 text-xs font-bold rounded px-1.5 py-0.5 outline-none"
               >
                 <option value={3}>3M</option>
                 <option value={4}>4M</option>
                 <option value={6}>6M</option>
               </select>
-              <span className="text-[11px] text-indigo-200 font-medium pl-1">Margem:</span>
+              <span className="text-[11px] text-blue-200 font-medium pl-1">Margem:</span>
               <select
                 value={margemSeguranca}
                 onChange={(e) => setMargemSeguranca(Number(e.target.value))}
-                className="bg-white text-indigo-950 text-xs font-bold rounded px-1.5 py-0.5 outline-none"
+                className="bg-white text-blue-950 text-xs font-bold rounded px-1.5 py-0.5 outline-none"
               >
                 <option value={0}>0%</option>
                 <option value={15}>+15%</option>
@@ -496,8 +496,8 @@ export default function Compras() {
               className={cn(
                 "font-semibold text-xs transition-all",
                 periodoMeses === 3
-                  ? "bg-white text-indigo-900 hover:bg-indigo-50 shadow-md font-bold scale-105"
-                  : "bg-indigo-700/60 hover:bg-indigo-700 text-white border border-indigo-500/50"
+                  ? "bg-white text-blue-900 hover:bg-blue-50 shadow-md font-bold scale-105"
+                  : "bg-blue-700 hover:bg-blue-700 text-white border border-blue-300"
               )}
             >
               3 Meses
@@ -509,8 +509,8 @@ export default function Compras() {
               className={cn(
                 "font-semibold text-xs transition-all",
                 periodoMeses === 6
-                  ? "bg-white text-indigo-900 hover:bg-indigo-50 shadow-md font-bold scale-105"
-                  : "bg-indigo-700/60 hover:bg-indigo-700 text-white border border-indigo-500/50"
+                  ? "bg-white text-blue-900 hover:bg-blue-50 shadow-md font-bold scale-105"
+                  : "bg-blue-700 hover:bg-blue-700 text-white border border-blue-300"
               )}
             >
               6 Meses
@@ -522,8 +522,8 @@ export default function Compras() {
               className={cn(
                 "font-semibold text-xs transition-all",
                 periodoMeses === 12
-                  ? "bg-white text-indigo-900 hover:bg-indigo-50 shadow-md font-bold scale-105"
-                  : "bg-indigo-700/60 hover:bg-indigo-700 text-white border border-indigo-500/50"
+                  ? "bg-white text-blue-900 hover:bg-blue-50 shadow-md font-bold scale-105"
+                  : "bg-blue-700 hover:bg-blue-700 text-white border border-blue-300"
               )}
             >
               1 Ano
@@ -535,16 +535,16 @@ export default function Compras() {
               className={cn(
                 "font-semibold text-xs transition-all",
                 periodoMeses === 24
-                  ? "bg-white text-indigo-900 hover:bg-indigo-50 shadow-md font-bold scale-105"
-                  : "bg-indigo-700/60 hover:bg-indigo-700 text-white border border-indigo-500/50"
+                  ? "bg-white text-blue-900 hover:bg-blue-50 shadow-md font-bold scale-105"
+                  : "bg-blue-700 hover:bg-blue-700 text-white border border-blue-300"
               )}
             >
               2 Anos
             </Button>
 
             {/* Período Personalizado */}
-            <div className="flex items-center gap-1.5 bg-indigo-950/60 p-1 rounded-lg border border-indigo-600/40">
-              <span className="text-xs text-indigo-200 px-1 font-medium">Personalizado:</span>
+            <div className="flex items-center gap-1.5 bg-blue-950 p-1 rounded-lg border border-blue-300">
+              <span className="text-xs text-blue-200 px-1 font-medium">Personalizado:</span>
               <Input
                 type="number"
                 min="1"
@@ -555,9 +555,9 @@ export default function Compras() {
                   setCustomMeses(val);
                   setPeriodoMeses(val);
                 }}
-                className="w-16 h-8 text-xs font-bold text-center bg-white text-indigo-950"
+                className="w-16 h-8 text-xs font-bold text-center bg-white text-blue-950"
               />
-              <span className="text-xs text-indigo-200 pr-1">meses</span>
+              <span className="text-xs text-blue-200 pr-1">meses</span>
             </div>
           </div>
         </div>
@@ -651,7 +651,7 @@ export default function Compras() {
           className={cn(
             "p-4 border-l-4 cursor-pointer transition-all shadow-sm",
             selectedTab === "top"
-              ? "border-l-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/30 ring-2 ring-indigo-500"
+              ? "border-l-blue-600 bg-blue-50 dark:bg-blue-950 ring-2 ring-blue-500"
               : "border-l-indigo-500 bg-white dark:bg-slate-900 hover:shadow-md"
           )}
         >
@@ -660,12 +660,12 @@ export default function Compras() {
               <p className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
                 Itens com Giro (MMC Ativo)
               </p>
-              <h3 className="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">
+              <h3 className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">
                 {isLoading ? <Skeleton className="h-8 w-16" /> : `${topConsumoCount} itens`}
               </h3>
             </div>
-            <div className="p-2.5 bg-indigo-50 dark:bg-indigo-950/50 rounded-lg">
-              <Sparkles className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+            <div className="p-2.5 bg-blue-50 dark:bg-blue-950 rounded-lg">
+              <Sparkles className="w-5 h-5 text-blue-600 dark:text-blue-400" />
             </div>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">
@@ -710,7 +710,7 @@ export default function Compras() {
             onClick={() => setSelectedTab("top")}
             className={
               selectedTab === "top"
-                ? "bg-indigo-600 hover:bg-indigo-700 text-white font-bold"
+                ? "bg-blue-600 hover:bg-blue-700 text-white font-bold"
                 : "text-slate-600"
             }
           >
@@ -765,7 +765,7 @@ export default function Compras() {
                 type="checkbox"
                 checked={usarEstoqueMinimoComoFallback}
                 onChange={(e) => setUsarEstoqueMinimoComoFallback(e.target.checked)}
-                className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 h-4 w-4"
+                className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
               />
               <span>Usar Estoque Mínimo se não houver saídas</span>
             </label>
@@ -892,7 +892,7 @@ export default function Compras() {
                     <TableCell className="text-right">
                       {item.mmc > 0 ? (
                         <div>
-                          <span className="font-mono font-bold text-indigo-700 dark:text-indigo-400">
+                          <span className="font-mono font-bold text-blue-700 dark:text-blue-400">
                             {item.mmc.toLocaleString("pt-BR")}/mês
                           </span>
                           {item.usouFallback && (

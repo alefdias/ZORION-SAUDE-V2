@@ -833,7 +833,7 @@ export default function SateliteInventario() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
           <div>
             <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
                 <ClipboardCheck className="w-6 h-6" />
               </div>
               <div>
@@ -851,7 +851,7 @@ export default function SateliteInventario() {
           <div className="flex flex-wrap items-center gap-2">
             <Button
               onClick={() => handlePrint(false)}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2 font-bold shadow-sm rounded-xl h-10 px-4 cursor-pointer"
+              className="bg-blue-600 hover:bg-blue-700 text-white gap-2 font-bold shadow-sm rounded-xl h-10 px-4 cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               Imprimir Folha de Contagem
@@ -886,12 +886,12 @@ export default function SateliteInventario() {
           <Card className="p-4 rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs flex items-center justify-between">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Unidades Físicas</p>
-              <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400 font-mono mt-0.5">
+              <div className="text-2xl font-black text-blue-600 dark:text-blue-400 font-mono mt-0.5">
                 {stats.totalUnidades.toLocaleString("pt-BR")}
               </div>
               <p className="text-[11px] text-slate-500 font-medium">Soma total de unidades</p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center">
               <Layers className="w-5 h-5" />
             </div>
           </Card>
@@ -946,7 +946,7 @@ export default function SateliteInventario() {
                   className={cn(
                     "px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5",
                     filterType === "todos"
-                      ? "bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs font-bold"
+                      ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs font-bold"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
                   )}
                 >
@@ -968,7 +968,7 @@ export default function SateliteInventario() {
                   <span className={cn(
                     "px-1.5 py-0.5 rounded-full text-[10px] font-mono",
                     filterType === "clinicos"
-                      ? "bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-bold"
+                      ? "bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 font-bold"
                       : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
                   )}>
                     {stats.clinicos}
@@ -1014,7 +1014,7 @@ export default function SateliteInventario() {
                   className={cn(
                     "px-3 py-1.5 rounded-lg transition-all cursor-pointer",
                     filterType === "padronizados"
-                      ? "bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs font-bold"
+                      ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs font-bold"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
                   )}
                 >
@@ -1049,7 +1049,7 @@ export default function SateliteInventario() {
                 {filterType === "todos" && `${processedItems.length} Medicamentos (Catálogo completo) selecionados`}
               </span>
               {filterType === "clinicos" && (
-                <Badge variant="outline" className="text-[10px] bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200">
+                <Badge variant="outline" className="text-[10px] bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border-blue-200">
                   Uso Geral / Sem Livro Especial
                 </Badge>
               )}
@@ -1103,7 +1103,7 @@ export default function SateliteInventario() {
                           <div className="font-bold text-slate-800 dark:text-slate-200 text-sm flex items-center gap-1.5 flex-wrap">
                             <span>{med.nome}</span>
                             {med.concentracao && (
-                              <Badge variant="secondary" className="font-mono font-bold text-[11px] bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 border border-indigo-200/80 px-1.5 py-0 h-5">
+                              <Badge variant="secondary" className="font-mono font-bold text-[11px] bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border border-blue-300 px-1.5 py-0 h-5">
                                 {med.concentracao}
                               </Badge>
                             )}
@@ -1132,7 +1132,7 @@ export default function SateliteInventario() {
                           <span className={cn(
                             "font-mono font-bold text-sm px-2.5 py-1 rounded-lg",
                             saldo > 0
-                              ? "bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300"
+                              ? "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300"
                               : "bg-slate-100 dark:bg-slate-800 text-slate-400"
                           )}>
                             {saldo}
@@ -1161,7 +1161,7 @@ export default function SateliteInventario() {
                               onClick={() => handleOpenAjuste(med)}
                               className="h-8 px-2.5 text-xs font-semibold rounded-lg gap-1.5 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-100 cursor-pointer"
                             >
-                              <Sliders className="w-3.5 h-3.5 text-indigo-600" />
+                              <Sliders className="w-3.5 h-3.5 text-blue-600" />
                               Ajustar Saldo
                             </Button>
                           )}
@@ -1186,7 +1186,7 @@ export default function SateliteInventario() {
         <DialogContent className="sm:max-w-3xl max-h-[92vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-slate-900 text-lg">
-              <Sliders className="w-5 h-5 text-indigo-600" />
+              <Sliders className="w-5 h-5 text-blue-600" />
               Balanço Físico Satélite • Contagem por Lote
             </DialogTitle>
             <DialogDescription className="text-xs">
@@ -1212,7 +1212,7 @@ export default function SateliteInventario() {
                       <div className="font-bold text-slate-900 text-sm flex items-center gap-2 flex-wrap">
                         <span>{med.nome}</span>
                         {med.concentracao && (
-                          <Badge className="bg-indigo-600 text-white font-mono font-bold text-xs px-2 py-0.5 shadow-xs">
+                          <Badge className="bg-blue-600 text-white font-mono font-bold text-xs px-2 py-0.5 shadow-xs">
                             {med.concentracao}
                           </Badge>
                         )}
@@ -1241,7 +1241,7 @@ export default function SateliteInventario() {
                   </div>
 
                   {/* Banner de Proteção da Central */}
-                  <div className="flex items-center gap-2 p-2.5 bg-blue-50/80 border border-blue-200 rounded-lg text-xs text-blue-900">
+                  <div className="flex items-center gap-2 p-2.5 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-900">
                     <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
                     <span>
                       <strong>Estoque da Central Intacto:</strong> Os lotes da Farmácia Central são exibidos apenas para consulta/visualização. Qualquer ajuste (para mais ou para menos) afeta exclusivamente a Farmácia Satélite.
@@ -1253,7 +1253,7 @@ export default function SateliteInventario() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                      <Layers className="w-4 h-4 text-indigo-600" />
+                      <Layers className="w-4 h-4 text-blue-600" />
                       Lotes Cadastrados e Contagem Física na Satélite:
                     </Label>
                     <Button
@@ -1261,7 +1261,7 @@ export default function SateliteInventario() {
                       size="sm"
                       variant="outline"
                       onClick={handleAddLoteLinha}
-                      className="h-7 text-xs px-2.5 gap-1 border-dashed border-indigo-300 text-indigo-700 hover:bg-indigo-50"
+                      className="h-7 text-xs px-2.5 gap-1 border-dashed border-blue-300 text-blue-700 hover:bg-blue-50"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       Adicionar outro lote físico
@@ -1278,7 +1278,7 @@ export default function SateliteInventario() {
                             Central (Visualizar)
                           </TableHead>
                           <TableHead className="py-2 text-center">Saldo Atual Satélite</TableHead>
-                          <TableHead className="py-2 text-center bg-indigo-50/60 text-indigo-900">
+                          <TableHead className="py-2 text-center bg-blue-50 text-blue-900">
                             Sua Contagem Satélite
                           </TableHead>
                           <TableHead className="py-2 text-center w-12"></TableHead>
@@ -1336,14 +1336,14 @@ export default function SateliteInventario() {
                             </TableCell>
 
                             {/* Quantidade Contada Satélite (Campo Editável) */}
-                            <TableCell className="py-2 text-center bg-indigo-50/30">
+                            <TableCell className="py-2 text-center bg-blue-50">
                               <Input
                                 type="number"
                                 min="0"
                                 required
                                 value={item.quantidade_satelite}
                                 onChange={(e) => handleLoteFieldChange(idx, "quantidade_satelite", e.target.value)}
-                                className="h-8 w-24 mx-auto text-center font-mono font-bold text-sm bg-white border-indigo-200 text-indigo-700 focus:border-indigo-600"
+                                className="h-8 w-24 mx-auto text-center font-mono font-bold text-sm bg-white border-blue-200 text-blue-700 focus:border-blue-600"
                                 placeholder="0"
                               />
                             </TableCell>
@@ -1377,9 +1377,9 @@ export default function SateliteInventario() {
                     <strong className="text-base font-mono text-slate-700">{saldoAnteriorSat} un</strong>
                   </div>
 
-                  <div className="p-2 bg-indigo-50/70 rounded-lg border border-indigo-200 text-center">
-                    <span className="text-indigo-800 block text-[11px] font-semibold">Nova Contagem Física Satélite</span>
-                    <strong className="text-base font-mono text-indigo-700">{totalContadoSat} un</strong>
+                  <div className="p-2 bg-blue-50 rounded-lg border border-blue-200 text-center">
+                    <span className="text-blue-800 block text-[11px] font-semibold">Nova Contagem Física Satélite</span>
+                    <strong className="text-base font-mono text-blue-700">{totalContadoSat} un</strong>
                   </div>
 
                   <div className={cn(
@@ -1412,12 +1412,12 @@ export default function SateliteInventario() {
                         className={cn(
                           "p-2.5 rounded-xl border text-left transition-all cursor-pointer",
                           ajusteModal.tipoResolucao === "paciente"
-                            ? "border-indigo-600 bg-indigo-50/90 text-indigo-900 font-bold shadow-xs"
+                            ? "border-blue-600 bg-blue-50 text-blue-900 font-bold shadow-xs"
                             : "border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
                         )}
                       >
                         <div className="flex items-center gap-1.5 text-xs font-bold">
-                          <HeartPulse className="w-4 h-4 text-indigo-600" />
+                          <HeartPulse className="w-4 h-4 text-blue-600" />
                           Uso em Paciente(s)
                         </div>
                         <p className="text-[10px] text-slate-500 mt-1 font-normal leading-tight">
@@ -1454,7 +1454,7 @@ export default function SateliteInventario() {
                           </Label>
                           <Badge
                             variant="outline"
-                            className="text-[10px] bg-indigo-50 text-indigo-700 border-indigo-200 font-bold shrink-0"
+                            className="text-[10px] bg-blue-50 text-blue-700 border-blue-200 font-bold shrink-0"
                           >
                             {resumoDistribuicao.selecionados.length} selecionado(s)
                           </Badge>
@@ -1529,14 +1529,14 @@ export default function SateliteInventario() {
                                   onClick={() => togglePaciente(p.id)}
                                   className={cn(
                                     "w-full flex items-center gap-2.5 px-3 py-2 text-left transition-colors cursor-pointer",
-                                    selecionado ? "bg-indigo-50/80" : "hover:bg-slate-50"
+                                    selecionado ? "bg-blue-50" : "hover:bg-slate-50"
                                   )}
                                 >
                                   <span
                                     className={cn(
                                       "w-4 h-4 rounded border flex items-center justify-center shrink-0",
                                       selecionado
-                                        ? "bg-indigo-600 border-indigo-600 text-white"
+                                        ? "bg-blue-600 border-blue-600 text-white"
                                         : "border-slate-300 bg-white"
                                     )}
                                   >
@@ -1575,9 +1575,9 @@ export default function SateliteInventario() {
                         )}
 
                         {resumoDistribuicao.selecionados.length > 0 && (
-                          <div className="rounded-xl border border-indigo-200 bg-white overflow-hidden">
-                            <div className="flex items-center justify-between gap-2 px-3 py-2 bg-indigo-50/70 border-b border-indigo-100">
-                              <div className="text-[11px] font-bold text-indigo-900 flex items-center gap-1.5">
+                          <div className="rounded-xl border border-blue-200 bg-white overflow-hidden">
+                            <div className="flex items-center justify-between gap-2 px-3 py-2 bg-blue-50 border-b border-blue-100">
+                              <div className="text-[11px] font-bold text-blue-900 flex items-center gap-1.5">
                                 <Calculator className="w-3.5 h-3.5" />
                                 {resumoDistribuicao.totalFalta} un ÷{" "}
                                 {resumoDistribuicao.selecionados.length} paciente(s)
@@ -1587,7 +1587,7 @@ export default function SateliteInventario() {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => setDistribuicaoManual({})}
-                                className="h-6 text-[10px] font-bold text-indigo-700"
+                                className="h-6 text-[10px] font-bold text-blue-700"
                               >
                                 <RotateCcw className="w-3 h-3 mr-1" />
                                 Recalcular
@@ -1717,7 +1717,7 @@ export default function SateliteInventario() {
                   >
                     Cancelar
                   </Button>
-                  <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold gap-1.5">
+                  <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white font-bold gap-1.5">
                     <FileCheck2 className="w-4 h-4" />
                     Confirmar Balanço Satélite
                   </Button>

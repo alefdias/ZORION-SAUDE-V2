@@ -375,7 +375,7 @@ export default function SateliteEstoque() {
     if (items.length === 0) {
       return (
         <Card className="p-12 text-center bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-blue-50 dark:bg-blue-950 flex items-center justify-center text-blue-600 dark:text-blue-400">
             <Boxes className="w-8 h-8" />
           </div>
           <h4 className="text-base font-bold text-slate-800 dark:text-slate-200">Nenhum medicamento encontrado</h4>
@@ -444,7 +444,7 @@ export default function SateliteEstoque() {
                 key={med.id} 
                 value={med.id} 
                 className={cn(
-                  "bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs hover:shadow-md hover:border-indigo-200 dark:hover:border-indigo-900/60 transition-all duration-200 overflow-hidden",
+                  "bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs hover:shadow-md hover:border-blue-200 dark:hover:border-blue-300 transition-all duration-200 overflow-hidden",
                   borderAccentClass
                 )}
               >
@@ -458,7 +458,7 @@ export default function SateliteEstoque() {
                         type="button"
                         onClick={(e) => handleCopyCode(med.codigo, e)}
                         title="Clique para copiar código"
-                        className="group/code relative font-mono text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-300 dark:hover:bg-indigo-950/50 transition-colors shrink-0 flex items-center gap-1.5 mt-0.5"
+                        className="group/code relative font-mono text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300 dark:hover:bg-blue-950 transition-colors shrink-0 flex items-center gap-1.5 mt-0.5"
                       >
                         <span>{med.codigo || "S/C"}</span>
                         {copiedCode === med.codigo ? (
@@ -486,7 +486,7 @@ export default function SateliteEstoque() {
                           )}
 
                           {isPsicotropico(med.grupo_terapeutico) && (
-                            <Badge className="bg-indigo-100 text-indigo-800 dark:bg-indigo-950/80 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-800 text-[10px] px-2 py-0.5 rounded-lg flex items-center gap-1 font-semibold">
+                            <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border border-blue-300 dark:border-blue-800 text-[10px] px-2 py-0.5 rounded-lg flex items-center gap-1 font-semibold">
                               <User className="w-3 h-3" />
                               Portaria 344
                             </Badge>
@@ -543,10 +543,10 @@ export default function SateliteEstoque() {
                       <div className={cn(
                         "text-right px-4 py-2 rounded-xl min-w-[125px] transition-all",
                         hasSatelite
-                          ? "bg-gradient-to-br from-indigo-50 via-indigo-50/60 to-purple-50/40 dark:from-indigo-950/40 dark:to-purple-950/20 border border-indigo-200/80 dark:border-indigo-800/50"
+                          ? "bg-gradient-to-br from-blue-50 via-blue-50/60 to-blue-50/40 dark:from-blue-950/40 dark:to-blue-950/20 border border-blue-300 dark:border-blue-300"
                           : "bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800"
                       )}>
-                        <div className="text-[10px] uppercase font-black text-indigo-700 dark:text-indigo-400 flex items-center justify-end gap-1">
+                        <div className="text-[10px] uppercase font-black text-blue-700 dark:text-blue-400 flex items-center justify-end gap-1">
                           <Sparkles className="w-3 h-3" />
                           Satélite
                         </div>
@@ -555,7 +555,7 @@ export default function SateliteEstoque() {
                           med.temAlerta 
                             ? "text-amber-600 dark:text-amber-400" 
                             : hasSatelite 
-                              ? "text-indigo-600 dark:text-indigo-400" 
+                              ? "text-blue-600 dark:text-blue-400" 
                               : "text-slate-400 dark:text-slate-600"
                         )}>
                           {med.saldoSat}
@@ -563,7 +563,7 @@ export default function SateliteEstoque() {
                         </div>
                       </div>
 
-                      <div className="p-1 rounded-lg text-slate-400 group-hover:text-indigo-600 transition-colors hidden sm:block">
+                      <div className="p-1 rounded-lg text-slate-400 group-hover:text-blue-600 transition-colors hidden sm:block">
                         <ChevronRight className="w-5 h-5 group-data-[state=open]:rotate-90 transition-transform duration-200" />
                       </div>
                     </div>
@@ -578,7 +578,7 @@ export default function SateliteEstoque() {
                     {/* Header da Seção de Lotes */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2">
                       <div className="flex items-center gap-2">
-                        <div className="p-1.5 bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 rounded-lg">
+                        <div className="p-1.5 bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 rounded-lg">
                           <Package className="w-4 h-4" />
                         </div>
                         <div>
@@ -676,7 +676,7 @@ export default function SateliteEstoque() {
                                   </TableCell>
 
                                   {/* Qtd Atual na Satélite */}
-                                  <TableCell className="py-2.5 text-center font-mono font-black text-xs text-indigo-700 dark:text-indigo-400">
+                                  <TableCell className="py-2.5 text-center font-mono font-black text-xs text-blue-700 dark:text-blue-400">
                                     {lote.saldoSatelite || 0} un
                                   </TableCell>
 
@@ -713,13 +713,13 @@ export default function SateliteEstoque() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/60">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-300">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               Farmácia Satélite • Tempo Real
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
-            <div className="p-2 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-purple-600 text-white shadow-md shadow-indigo-600/25">
+            <div className="p-2 rounded-2xl bg-blue-600 text-white shadow-md shadow-sm">
               <Package className="w-6 h-6" />
             </div>
             Estoque Atual (Satélite)
@@ -737,7 +737,7 @@ export default function SateliteEstoque() {
             disabled={isRefetching}
             className="rounded-xl h-10 px-3.5 text-xs font-bold text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 gap-2 cursor-pointer"
           >
-            <RefreshCw className={cn("w-4 h-4 text-indigo-600", isRefetching && "animate-spin")} />
+            <RefreshCw className={cn("w-4 h-4 text-blue-600", isRefetching && "animate-spin")} />
             Atualizar
           </Button>
 
@@ -783,7 +783,7 @@ export default function SateliteEstoque() {
               <span className="text-emerald-600 dark:text-emerald-400 font-bold">{stats.padronizadosCount}</span> padronizados no posto
             </p>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
             <Boxes className="w-6 h-6" />
           </div>
         </Card>
@@ -792,7 +792,7 @@ export default function SateliteEstoque() {
         <Card className="p-4 sm:p-5 rounded-2xl border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs flex items-center justify-between">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Unidades na Satélite</p>
-            <div className="text-2xl sm:text-3xl font-black text-indigo-600 dark:text-indigo-400 font-mono mt-0.5">
+            <div className="text-2xl sm:text-3xl font-black text-blue-600 dark:text-blue-400 font-mono mt-0.5">
               {stats.totalUnidadesSatelite.toLocaleString("pt-BR")}
             </div>
             <p className="text-[11px] text-slate-500 mt-1 flex items-center gap-1 font-medium">
@@ -801,7 +801,7 @@ export default function SateliteEstoque() {
               <span>na Central</span>
             </p>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
             <Layers className="w-6 h-6" />
           </div>
         </Card>
@@ -867,7 +867,7 @@ export default function SateliteEstoque() {
           {/* Seletor de Ordenação */}
           <div className="flex items-center gap-2 self-end md:self-auto w-full md:w-auto">
             <div className="flex items-center gap-1.5 px-3 h-11 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-xs font-semibold text-slate-600 dark:text-slate-300 shrink-0">
-              <ArrowUpDown className="w-3.5 h-3.5 text-indigo-600" />
+              <ArrowUpDown className="w-3.5 h-3.5 text-blue-600" />
               <span className="hidden sm:inline">Ordenar:</span>
               <select
                 value={sortBy}
@@ -894,7 +894,7 @@ export default function SateliteEstoque() {
             className={cn(
               "h-8 text-xs font-bold rounded-xl px-3 whitespace-nowrap transition-all cursor-pointer",
               statusFilter === "todos"
-                ? "bg-indigo-600 text-white shadow-xs hover:bg-indigo-700 hover:text-white"
+                ? "bg-blue-600 text-white shadow-xs hover:bg-blue-700 hover:text-white"
                 : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
             )}
           >
@@ -972,11 +972,11 @@ export default function SateliteEstoque() {
             className={cn(
               "h-8 text-xs font-bold rounded-xl px-3 whitespace-nowrap transition-all cursor-pointer gap-1.5",
               statusFilter === "psico"
-                ? "bg-purple-600 text-white shadow-xs hover:bg-purple-700 hover:text-white"
+                ? "bg-blue-600 text-white shadow-xs hover:bg-blue-700 hover:text-white"
                 : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
             )}
           >
-            <User className="w-3.5 h-3.5 text-purple-500" />
+            <User className="w-3.5 h-3.5 text-blue-500" />
             Portaria 344
           </Button>
 
@@ -1004,7 +1004,7 @@ export default function SateliteEstoque() {
         <TabsList className="h-11 bg-slate-200/70 dark:bg-slate-800/80 p-1 rounded-2xl mb-4 w-full sm:w-auto">
           <TabsTrigger 
             value="todos" 
-            className="rounded-xl font-bold text-xs data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-indigo-600 data-[state=active]:shadow-xs px-4 cursor-pointer"
+            className="rounded-xl font-bold text-xs data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-blue-600 data-[state=active]:shadow-xs px-4 cursor-pointer"
           >
             Todos os Itens ({filteredEstoque.length})
           </TabsTrigger>
@@ -1016,7 +1016,7 @@ export default function SateliteEstoque() {
           </TabsTrigger>
           <TabsTrigger 
             value="nao_padronizados" 
-            className="rounded-xl font-bold text-xs data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-purple-600 data-[state=active]:shadow-xs px-4 cursor-pointer"
+            className="rounded-xl font-bold text-xs data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-blue-600 data-[state=active]:shadow-xs px-4 cursor-pointer"
           >
             Não Padronizados ({naoPadronizados.length})
           </TabsTrigger>
@@ -1086,7 +1086,7 @@ export default function SateliteEstoque() {
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] text-slate-500 font-medium">
                 {itensFiltradosDialogoImpressao.length} item(ns) •{" "}
-                <strong className="text-indigo-700">{printSelectedIds.length} selecionado(s)</strong>
+                <strong className="text-blue-700">{printSelectedIds.length} selecionado(s)</strong>
               </span>
               <div className="flex items-center gap-1.5">
                 <Button
@@ -1149,7 +1149,7 @@ export default function SateliteEstoque() {
                         </span>
                       </span>
                       <span className="text-right shrink-0">
-                        <span className="block text-xs font-black text-indigo-700 dark:text-indigo-400 font-mono">
+                        <span className="block text-xs font-black text-blue-700 dark:text-blue-400 font-mono">
                           {med.saldoSat} un
                         </span>
                         <span className="block text-[9px] text-slate-400">saldo satélite</span>

@@ -800,7 +800,7 @@ export default function LivroRegistro() {
       {/* Top Action Bar v2 (No-Print) */}
       <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 no-print">
         <div>
-          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-violet-50 border border-violet-200/80 text-violet-700 text-[11px] font-bold mb-1.5">
+          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-300 text-blue-700 text-[11px] font-bold mb-1.5">
             <ShieldCheck className="w-3.5 h-3.5" />
             Anvisa · Portaria 344/98
           </div>
@@ -826,7 +826,7 @@ export default function LivroRegistro() {
 
           <Button
             onClick={handlePrint}
-            className="gap-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white shadow-xs font-bold text-xs h-9"
+            className="gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-xs font-bold text-xs h-9"
           >
             <Printer className="w-4 h-4" />
             Imprimir Documento Oficial (A4)
@@ -838,8 +838,8 @@ export default function LivroRegistro() {
       <div className="no-print">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid grid-cols-1 md:grid-cols-3 bg-slate-100 border border-slate-200/80 p-1 rounded-xl h-auto gap-1">
-            <TabsTrigger value="livro_diario" className="gap-2 font-bold py-2.5 text-xs rounded-lg data-[state=active]:bg-white data-[state=active]:text-violet-700 data-[state=active]:shadow-2xs">
-              <Book className="w-4 h-4 text-violet-600" />
+            <TabsTrigger value="livro_diario" className="gap-2 font-bold py-2.5 text-xs rounded-lg data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-2xs">
+              <Book className="w-4 h-4 text-blue-600" />
               1. Folha Diária de Registro Específico
             </TabsTrigger>
             <TabsTrigger value="bmpo_bspo" className="gap-2 font-bold py-2.5 text-xs rounded-lg data-[state=active]:bg-white data-[state=active]:text-emerald-700 data-[state=active]:shadow-2xs">
@@ -861,7 +861,7 @@ export default function LivroRegistro() {
           <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm no-print">
             <div className="flex items-center justify-between gap-2 mb-2.5">
               <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5 uppercase tracking-wider">
-                <Filter className="w-3.5 h-3.5 text-indigo-600" />
+                <Filter className="w-3.5 h-3.5 text-blue-600" />
                 Filtrar Livro por Categoria Portaria 344/98:
               </span>
               <span className="text-[11px] text-slate-400 font-medium">
@@ -875,8 +875,8 @@ export default function LivroRegistro() {
                 size="sm"
                 onClick={() => setFiltroCategoria344("psicotropicos")}
                 className={`h-8 text-xs font-bold gap-1.5 transition-all ${filtroCategoria344 === "psicotropicos"
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                  ? "bg-blue-600 text-white shadow-sm"
+                  : "text-slate-700 hover:bg-blue-50 hover:text-blue-700"
                   }`}
               >
                 🧠 Psicotrópicos (B1, B2, A3)
@@ -995,9 +995,9 @@ export default function LivroRegistro() {
                   {formatQtd(selectedMed?.estoque_satelite || 0)} {selectedMed?.unidade_medida || "UN"}
                 </span>
               </div>
-              <div className="text-right border-l-2 border-indigo-200 pl-3">
-                <span className="text-[10px] text-indigo-700 font-black uppercase tracking-wider block">Total Geral</span>
-                <span className="text-lg font-black text-indigo-700">
+              <div className="text-right border-l-2 border-blue-200 pl-3">
+                <span className="text-[10px] text-blue-700 font-black uppercase tracking-wider block">Total Geral</span>
+                <span className="text-lg font-black text-blue-700">
                   {formatQtd((Number(selectedMed?.estoque_atual) || 0) + (Number(selectedMed?.estoque_satelite) || 0))} {selectedMed?.unidade_medida || "UN"}
                 </span>
               </div>
@@ -1133,7 +1133,7 @@ export default function LivroRegistro() {
                         <TableCell className="text-center font-bold text-emerald-700 bg-emerald-50/50 px-1 border border-slate-300">
                           {(mov.tipo === 'ENTRADA' || mov.tipo === 'ENTRADA_TRANSFERENCIA') ? formatQtd(mov.quantidade) : '-'}
                         </TableCell>
-                        <TableCell className="text-center font-bold text-blue-700 bg-blue-50/50 px-1 border border-slate-300">
+                        <TableCell className="text-center font-bold text-blue-700 bg-blue-50 px-1 border border-slate-300">
                           {(mov.tipo === 'SAIDA' || mov.tipo === 'SAIDA_TRANSFERENCIA') ? formatQtd(mov.quantidade) : '-'}
                         </TableCell>
                         <TableCell className="text-center font-bold text-red-700 bg-red-50/50 px-1 border border-slate-300">
@@ -1382,7 +1382,7 @@ export default function LivroRegistro() {
                       <TableCell className="text-center text-[11px] border border-slate-400">{item.apresentacao}</TableCell>
                       <TableCell className="text-center font-bold border border-slate-400">{formatQtd(item.estoqueInicial)}</TableCell>
                       <TableCell className="text-center font-bold text-emerald-700 bg-emerald-50/30 border border-slate-400">{formatQtd(item.entradas)}</TableCell>
-                      <TableCell className="text-center font-bold text-blue-700 bg-blue-50/30 border border-slate-400">{formatQtd(item.saidas)}</TableCell>
+                      <TableCell className="text-center font-bold text-blue-700 bg-blue-50 border border-slate-400">{formatQtd(item.saidas)}</TableCell>
                       <TableCell className="text-center font-bold text-red-700 bg-red-50/30 border border-slate-400">{formatQtd(item.perdas)}</TableCell>
                       <TableCell className="text-center font-black text-slate-900 bg-slate-100 border border-slate-400 text-sm">{formatQtd(item.estoqueFinal)}</TableCell>
                     </TableRow>
@@ -1490,10 +1490,10 @@ export default function LivroRegistro() {
           {loteTraceData ? (
             <div className="space-y-6">
               {/* Batch Metadata Header */}
-              <div className="bg-gradient-to-r from-slate-900 to-indigo-950 text-white p-6 rounded-2xl shadow-lg">
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-indigo-900/60 pb-4 mb-4">
+              <div className="bg-gradient-to-r from-slate-900 to-blue-950 text-white p-6 rounded-2xl shadow-lg">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-blue-300 pb-4 mb-4">
                   <div>
-                    <span className="text-indigo-400 text-xs font-bold tracking-widest uppercase block mb-1">
+                    <span className="text-blue-400 text-xs font-bold tracking-widest uppercase block mb-1">
                       DOSSIÊ DE RASTREABILIDADE REVERSA
                     </span>
                     <h2 className="text-2xl font-black tracking-tight flex items-center gap-3">
@@ -1508,7 +1508,7 @@ export default function LivroRegistro() {
                     <Badge className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs px-3 py-1 font-bold">
                       Validade: {loteTraceData.data_validade || "Sem data"}
                     </Badge>
-                    <Badge className="bg-blue-500/20 text-blue-300 border border-blue-500/40 text-xs px-3 py-1 font-bold">
+                    <Badge className="bg-blue-500 text-blue-300 border border-blue-500/40 text-xs px-3 py-1 font-bold">
                       NF: {loteTraceData.nota_fiscal || "-"}
                     </Badge>
                   </div>
@@ -1526,13 +1526,13 @@ export default function LivroRegistro() {
                   </div>
                   <div className="bg-white/5 p-3 rounded-xl border border-white/10">
                     <span className="text-[10px] text-slate-400 uppercase font-bold block">3. Ministrado a Pacientes</span>
-                    <span className="text-xl font-black text-indigo-300">{formatQtd(loteTraceData.totalDispensado)} un</span>
+                    <span className="text-xl font-black text-blue-300">{formatQtd(loteTraceData.totalDispensado)} un</span>
                   </div>
                   <div className="bg-white/5 p-3 rounded-xl border border-white/10">
                     <span className="text-[10px] text-slate-400 uppercase font-bold block">4. Perdas / Descartes</span>
                     <span className="text-xl font-black text-red-400">{formatQtd(loteTraceData.totalPerdas)} un</span>
                   </div>
-                  <div className="bg-white/10 p-3 rounded-xl border border-indigo-400/40 col-span-2 sm:col-span-1">
+                  <div className="bg-white/10 p-3 rounded-xl border border-blue-300 col-span-2 sm:col-span-1">
                     <span className="text-[10px] text-amber-300 uppercase font-bold block">Saldo Remanescente</span>
                     <span className="text-xl font-black text-amber-300">{formatQtd(loteTraceData.saldoAtual)} un</span>
                     <span className="text-[9px] text-slate-300 block mt-0.5">
@@ -1617,14 +1617,14 @@ export default function LivroRegistro() {
                 </Card>
 
                 {/* 3. Pacientes que Receberam Doses Deste Lote */}
-                <Card className="border-l-4 border-l-indigo-600 shadow-sm">
+                <Card className="border-l-4 border-l-blue-600 shadow-sm">
                   <CardContent className="p-4 sm:p-5">
                     <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-2 text-indigo-700 font-bold text-sm uppercase">
+                      <div className="flex items-center gap-2 text-blue-700 font-bold text-sm uppercase">
                         <User className="w-5 h-5" />
                         Etapa 3: Pacientes que Receberam Doses Deste Lote Exato ({loteTraceData.dispensacoesPacientes.length})
                       </div>
-                      <Badge className="bg-indigo-100 text-indigo-800 border-none font-bold text-xs">
+                      <Badge className="bg-blue-100 text-blue-800 border-none font-bold text-xs">
                         Total Ministrado: {formatQtd(loteTraceData.totalDispensado)} un
                       </Badge>
                     </div>
@@ -1656,7 +1656,7 @@ export default function LivroRegistro() {
                                 <TableCell className="font-semibold text-slate-700">
                                   {disp.ala_nome || "Ala Geral"}
                                 </TableCell>
-                                <TableCell className="text-center font-bold text-indigo-700 bg-indigo-50/50">
+                                <TableCell className="text-center font-bold text-blue-700 bg-blue-50">
                                   {formatQtd(disp.quantidade)} un
                                 </TableCell>
                                 <TableCell className="text-slate-600 max-w-xs truncate" title={disp.motivo || disp.observacao}>

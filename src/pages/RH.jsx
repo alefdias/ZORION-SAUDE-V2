@@ -822,13 +822,13 @@ export default function RH() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/60">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-300">
               <Users className="w-3 h-3" />
               {edition.name}
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
-            <span className="p-2 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-purple-600 text-white shadow-md shadow-indigo-600/25">
+            <span className="p-2 rounded-2xl bg-blue-600 text-white shadow-md shadow-sm">
               <Users className="w-6 h-6" />
             </span>
             {tabAtual === "escalas"
@@ -855,7 +855,7 @@ export default function RH() {
           {podeGerenciarFuncionarios && (
             <Button
               onClick={abrirNovo}
-              className="h-10 text-xs font-bold gap-2 bg-indigo-600 hover:bg-indigo-700 text-white"
+              className="h-10 text-xs font-bold gap-2 bg-blue-600 hover:bg-blue-700 text-white"
             >
               <UserPlus className="w-4 h-4" />
               Novo Funcionário
@@ -872,8 +872,8 @@ export default function RH() {
             className={cn(
               "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition-colors",
               tabAtual === "funcionarios"
-                ? "border-indigo-600 bg-indigo-600 text-white"
-                : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                ? "border-blue-600 bg-blue-600 text-white"
+                : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
             )}
           >
             <Users className="h-4 w-4" />
@@ -886,8 +886,8 @@ export default function RH() {
           className={cn(
             "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition-colors",
             tabAtual === "escalas"
-              ? "border-indigo-600 bg-indigo-600 text-white"
-              : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+              ? "border-blue-600 bg-blue-600 text-white"
+              : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
           )}
         >
           <CalendarDays className="h-4 w-4" />
@@ -903,7 +903,7 @@ export default function RH() {
         </Card>
         <Card className="p-4 rounded-2xl border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Farmacêuticos</p>
-          <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1">{stats.farmaceuticos}</p>
+          <p className="text-2xl font-black text-blue-600 dark:text-blue-400 mt-1">{stats.farmaceuticos}</p>
           <p className="text-[10px] text-slate-500 mt-1">Perfil farmacêutico</p>
         </Card>
         <Card className="p-4 rounded-2xl border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
@@ -977,7 +977,7 @@ export default function RH() {
                     <TableRow key={usuario.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                       <TableCell>
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-400 flex items-center justify-center text-xs font-black shrink-0">
+                          <div className="w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-400 flex items-center justify-center text-xs font-black shrink-0">
                             {String(usuario.nome || "?").slice(0, 2).toUpperCase()}
                           </div>
                           <div className="min-w-0">
@@ -1040,7 +1040,7 @@ export default function RH() {
                             modulos.slice(0, 3).map((modulo) => (
                               <span
                                 key={modulo}
-                                className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-900"
+                                className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-100 dark:border-blue-900"
                               >
                                 {MODULOS.find((m) => m.id === modulo)?.label || modulo}
                               </span>
@@ -1070,7 +1070,7 @@ export default function RH() {
                             variant="ghost"
                             size="icon"
                             onClick={() => abrirEdicao(usuario)}
-                            className="h-7 w-7 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
+                            className="h-7 w-7 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
                             title="Editar funcionário"
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -1108,7 +1108,7 @@ export default function RH() {
         <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              {editingId ? <Pencil className="w-5 h-5 text-indigo-600" /> : <UserPlus className="w-5 h-5 text-indigo-600" />}
+              {editingId ? <Pencil className="w-5 h-5 text-blue-600" /> : <UserPlus className="w-5 h-5 text-blue-600" />}
               {editingId ? "Editar Funcionário" : "Novo Funcionário"}
             </DialogTitle>
             <DialogDescription className="text-xs">
@@ -1445,14 +1445,14 @@ export default function RH() {
                 "rounded-xl border p-3.5",
                 perfilAtual.grupo === "adiado"
                   ? "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30"
-                  : "border-indigo-200 bg-indigo-50/60 dark:border-indigo-900 dark:bg-indigo-950/30"
+                  : "border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950"
               )}
             >
               <div className="flex items-start gap-2.5">
                 {perfilAtual.grupo === "adiado" ? (
                   <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 ) : (
-                  <Info className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                  <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                 )}
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
@@ -1472,7 +1472,7 @@ export default function RH() {
                         <Badge
                           key={moduloId}
                           variant="outline"
-                          className="border-indigo-200 bg-white text-[10px] font-semibold text-indigo-700 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-300"
+                          className="border-blue-200 bg-white text-[10px] font-semibold text-blue-700 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300"
                         >
                           {MODULOS.find((modulo) => modulo.id === moduloId)?.label ||
                             moduloId}
@@ -1514,7 +1514,7 @@ export default function RH() {
                           className={cn(
                             "flex items-center gap-2 px-3 py-2 rounded-lg border text-left text-xs font-semibold transition-colors",
                             ativo
-                              ? "bg-indigo-50 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-800 text-indigo-800 dark:text-indigo-200"
+                              ? "bg-blue-50 dark:bg-blue-950 border-blue-300 dark:border-blue-800 text-blue-800 dark:text-blue-200"
                               : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300",
                             !permitido &&
                               "cursor-not-allowed border-dashed opacity-45 bg-slate-50 dark:bg-slate-900"
@@ -1524,7 +1524,7 @@ export default function RH() {
                             className={cn(
                               "w-4 h-4 rounded border flex items-center justify-center shrink-0",
                               ativo
-                                ? "bg-indigo-600 border-indigo-600 text-white"
+                                ? "bg-blue-600 border-blue-600 text-white"
                                 : "border-slate-300 dark:border-slate-600"
                             )}
                           >
@@ -1619,7 +1619,7 @@ export default function RH() {
               <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>
                 Cancelar
               </Button>
-              <Button type="submit" disabled={saving} className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold">
+              <Button type="submit" disabled={saving} className="bg-blue-600 hover:bg-blue-700 text-white font-bold">
                 {saving ? "Salvando..." : editingId ? "Salvar Alterações" : "Cadastrar Funcionário"}
               </Button>
             </DialogFooter>

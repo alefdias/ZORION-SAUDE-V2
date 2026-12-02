@@ -1840,10 +1840,10 @@ export default function PacientesMedicao() {
           <Button 
             onClick={() => handleOpenTransferModal()} 
             variant="outline" 
-            className="h-9 text-xs font-semibold border-indigo-200 bg-indigo-50/80 hover:bg-indigo-100 text-indigo-900 shadow-xs gap-1.5"
+            className="h-9 text-xs font-semibold border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-900 shadow-xs gap-1.5"
             title="Transferir pacientes da Ala X para Ala Y"
           >
-            <ArrowLeftRight className="w-3.5 h-3.5 text-indigo-600" />
+            <ArrowLeftRight className="w-3.5 h-3.5 text-blue-600" />
             Transferir Ala
           </Button>
 
@@ -1903,7 +1903,7 @@ export default function PacientesMedicao() {
               <span className="text-[10px] text-slate-400 font-medium">({patientCounts.alasDistintas} alas / setores)</span>
             </div>
           </div>
-          <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/50 flex items-center justify-center text-blue-600">
+          <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950 flex items-center justify-center text-blue-600">
             <Users className="w-4 h-4" />
           </div>
         </div>
@@ -1927,11 +1927,11 @@ export default function PacientesMedicao() {
           <div className="space-y-0.5">
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Prescrições Fixas</p>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-lg font-extrabold text-indigo-600 dark:text-indigo-400">{patientCounts.totalPrescricoes}</span>
+              <span className="text-lg font-extrabold text-blue-600 dark:text-blue-400">{patientCounts.totalPrescricoes}</span>
               <span className="text-[10px] text-slate-400 font-medium">({patientCounts.totalDosesDiarias} doses/dia)</span>
             </div>
           </div>
-          <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 flex items-center justify-center text-indigo-600">
+          <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950 flex items-center justify-center text-blue-600">
             <CalendarCheck className="w-4 h-4" />
           </div>
         </div>
@@ -2033,15 +2033,15 @@ export default function PacientesMedicao() {
             className={cn(
               "h-8 rounded-lg text-xs font-bold gap-2 transition-all",
               activeCategory === "sem_prescricao" 
-                ? "bg-indigo-600 text-white shadow-xs" 
+                ? "bg-blue-600 text-white shadow-xs" 
                 : "text-slate-600 dark:text-slate-400 hover:bg-white/50"
             )}
           >
-            <User className="w-3.5 h-3.5 text-indigo-300" />
+            <User className="w-3.5 h-3.5 text-blue-300" />
             Sem Medicação
             <span className={cn(
               "text-[10px] px-1.5 py-0.2 rounded-full font-bold",
-              activeCategory === "sem_prescricao" ? "bg-indigo-700 text-indigo-100" : "bg-slate-200 text-slate-600"
+              activeCategory === "sem_prescricao" ? "bg-blue-700 text-blue-100" : "bg-slate-200 text-slate-600"
             )}>
               {patientCounts.semPrescricao}
             </span>
@@ -2105,7 +2105,7 @@ export default function PacientesMedicao() {
                   variant="outline"
                   className={cn(
                     "h-9.5 px-3 text-xs justify-between gap-2 rounded-lg font-medium border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 w-full sm:w-auto min-w-[200px] max-w-[320px]",
-                    !filterAlas.includes("all") && "border-blue-300 dark:border-blue-700 bg-blue-50/50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 font-semibold"
+                    !filterAlas.includes("all") && "border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-semibold"
                   )}
                 >
                   <div className="flex items-center gap-1.5 truncate">
@@ -2161,7 +2161,7 @@ export default function PacientesMedicao() {
                     className={cn(
                       "w-full flex items-center justify-between p-2 rounded-lg text-xs transition-colors text-left",
                       filterAlas.includes("all")
-                        ? "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-bold"
+                        ? "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-bold"
                         : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium"
                     )}
                   >
@@ -2197,7 +2197,7 @@ export default function PacientesMedicao() {
                         className={cn(
                           "w-full flex items-center justify-between p-2 rounded-lg text-xs transition-colors text-left",
                           isChecked
-                            ? "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-bold"
+                            ? "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-bold"
                             : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium"
                         )}
                       >
@@ -2250,7 +2250,7 @@ export default function PacientesMedicao() {
               return (
                 <Badge
                   key={aId}
-                  className="bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800 text-[11px] font-semibold flex items-center gap-1 pl-2 pr-1 py-0.5 shadow-2xs"
+                  className="bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800 text-[11px] font-semibold flex items-center gap-1 pl-2 pr-1 py-0.5 shadow-2xs"
                 >
                   <span>{nome}</span>
                   <button
@@ -2259,7 +2259,7 @@ export default function PacientesMedicao() {
                       e.stopPropagation();
                       toggleAlaFilter(aId);
                     }}
-                    className="hover:bg-blue-200/80 dark:hover:bg-blue-800 p-0.5 rounded-full transition-colors cursor-pointer"
+                    className="hover:bg-blue-200 dark:hover:bg-blue-800 p-0.5 rounded-full transition-colors cursor-pointer"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -2306,9 +2306,9 @@ export default function PacientesMedicao() {
               onClick={() => handleOpenTransferModal(selectedPatientIds)}
               variant="outline"
               size="sm"
-              className="h-8 text-xs border-indigo-200 bg-indigo-50/80 text-indigo-900 hover:bg-indigo-100 font-bold gap-1.5 shadow-xs"
+              className="h-8 text-xs border-blue-200 bg-blue-50 text-blue-900 hover:bg-blue-100 font-bold gap-1.5 shadow-xs"
             >
-              <ArrowLeftRight className="w-3.5 h-3.5 text-indigo-600" />
+              <ArrowLeftRight className="w-3.5 h-3.5 text-blue-600" />
               Transferir de Ala ({selectedPatientIds.length})
             </Button>
 
@@ -2316,7 +2316,7 @@ export default function PacientesMedicao() {
               onClick={() => handleOpenPrintPrescModal(selectedPatientIds)}
               variant="outline"
               size="sm"
-              className="h-8 text-xs border-blue-300 bg-blue-50/90 text-blue-900 hover:bg-blue-100 font-bold gap-1.5 shadow-xs"
+              className="h-8 text-xs border-blue-300 bg-blue-50 text-blue-900 hover:bg-blue-100 font-bold gap-1.5 shadow-xs"
               title="Imprimir relatório de prescrições dos pacientes selecionados"
             >
               <Printer className="w-3.5 h-3.5 text-blue-600" />
@@ -2326,7 +2326,7 @@ export default function PacientesMedicao() {
             <Button
               onClick={() => setSeparacaoModalOpen(true)}
               size="sm"
-              className="h-8 text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-bold gap-1.5 shadow-xs"
+              className="h-8 text-xs bg-blue-600 hover:bg-blue-700 text-white font-bold gap-1.5 shadow-xs"
               title="Iniciar separação das medicações com conferência, divisão de lotes e impressão"
             >
               <PackageMinus className="w-3.5 h-3.5" />
@@ -2437,7 +2437,7 @@ export default function PacientesMedicao() {
                       key={p.id} 
                       className={cn(
                         "hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors",
-                        isSelected && "bg-blue-50/50 dark:bg-blue-950/20"
+                        isSelected && "bg-blue-50 dark:bg-blue-950"
                       )}
                     >
                       <TableCell className="text-center">
@@ -2513,7 +2513,7 @@ export default function PacientesMedicao() {
                           className={cn(
                             "text-[10px] font-bold py-0.5 cursor-pointer transition-colors",
                             activePrescsCount > 0
-                              ? "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 dark:bg-blue-950/40 dark:border-blue-800"
+                              ? "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 dark:bg-blue-950 dark:border-blue-800"
                               : "bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100"
                           )}
                           title="Ver prescrições completas do paciente"
@@ -2542,16 +2542,16 @@ export default function PacientesMedicao() {
                               setAjusteCicloPatient(p);
                               setAjusteCicloModalOpen(true);
                             }}
-                            className="h-8 w-8 p-0 text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700" 
+                            className="h-8 w-8 p-0 text-blue-600 hover:bg-blue-50 hover:text-blue-700" 
                             title="Ajuste de Dias de Entrega (Complemento de Ciclo)"
                           >
-                            <Sparkles className="w-4 h-4 text-indigo-600" />
+                            <Sparkles className="w-4 h-4 text-blue-600" />
                           </Button>
                           <Button 
                             size="sm" 
                             variant="ghost" 
                             onClick={() => handleOpenTransferModal([p.id])} 
-                            className="h-8 w-8 p-0 text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700" 
+                            className="h-8 w-8 p-0 text-blue-600 hover:bg-blue-50 hover:text-blue-700" 
                             title="Transferir de Ala"
                           >
                             <ArrowLeftRight className="w-4 h-4" />
@@ -3464,7 +3464,7 @@ export default function PacientesMedicao() {
                       className={cn(
                         "px-2.5 py-1 rounded-md text-xs font-medium transition-all border flex items-center gap-1.5",
                         isChecked
-                          ? "bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-700 font-semibold"
+                          ? "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-700 font-semibold"
                           : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100"
                       )}
                     >
@@ -3534,7 +3534,7 @@ export default function PacientesMedicao() {
                         key={pac.id}
                         className={cn(
                           "flex items-center gap-3 p-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors text-xs",
-                          isChecked && "bg-blue-50/40 dark:bg-blue-950/20"
+                          isChecked && "bg-blue-50 dark:bg-blue-950"
                         )}
                       >
                         <input
@@ -3581,7 +3581,7 @@ export default function PacientesMedicao() {
             {/* Seção 3: Parâmetros de Impressão */}
             <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 space-y-3">
               <Label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                <Calendar className="w-4 h-4 text-purple-600" />
+                <Calendar className="w-4 h-4 text-blue-600" />
                 3. Previsão de Dias & Conteúdo do Relatório
               </Label>
 
@@ -3750,7 +3750,7 @@ export default function PacientesMedicao() {
                               <td className="py-1 font-semibold">
                                 {pr.medNome} {pr.medConcentracao ? `(${pr.medConcentracao})` : (pr.concentracao ? `(${pr.concentracao})` : "")}
                                 {pr.tipoFrequencia === 'intervalo_dias' && (
-                                  <span className="text-[10px] text-indigo-700 font-bold ml-1.5">(A cada {pr.intervaloDias || 1} dias)</span>
+                                  <span className="text-[10px] text-blue-700 font-bold ml-1.5">(A cada {pr.intervaloDias || 1} dias)</span>
                                 )}
                               </td>
                               <td className="py-1 text-center font-mono">{d08} - {d14} - {d22} - {d06}</td>
@@ -3773,8 +3773,8 @@ export default function PacientesMedicao() {
       <Dialog open={altaModalOpen} onOpenChange={setAltaModalOpen}>
         <DialogContent className="sm:max-w-xl max-h-[92vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold flex items-center gap-2 text-indigo-950 dark:text-indigo-200">
-              <LogOut className="w-5 h-5 text-indigo-600" />
+            <DialogTitle className="text-xl font-bold flex items-center gap-2 text-blue-950 dark:text-blue-200">
+              <LogOut className="w-5 h-5 text-blue-600" />
               Dar Alta Hospitalar — {altaPacienteObj?.nome || "Paciente"}
             </DialogTitle>
             <DialogDescription className="text-xs">
@@ -3809,7 +3809,7 @@ export default function PacientesMedicao() {
                 <div className="flex items-center justify-between">
                   <div>
                     <Label className="font-bold text-sm text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                      <Pill className="w-4 h-4 text-indigo-600" />
+                      <Pill className="w-4 h-4 text-blue-600" />
                       Dias de Medicação Prescritos para Alta
                     </Label>
                     <p className="text-[11px] text-slate-500">
@@ -3830,19 +3830,19 @@ export default function PacientesMedicao() {
 
                 {/* Card de Análise Inteligente de Ciclo de Medicação */}
                 {altaDiasMedicao > 0 && (
-                  <div className="rounded-lg border p-3.5 space-y-3 bg-gradient-to-br from-indigo-50/70 to-blue-50/50 dark:from-indigo-950/40 dark:to-blue-950/30 border-indigo-200 dark:border-indigo-800">
+                  <div className="rounded-lg border p-3.5 space-y-3 bg-gradient-to-br from-blue-50/70 to-blue-50/50 dark:from-blue-950/40 dark:to-blue-950/30 border-blue-200 dark:border-blue-800">
                     <div className="flex items-start gap-2.5">
-                      <div className="p-1.5 bg-indigo-100 dark:bg-indigo-900 rounded-md text-indigo-700 dark:text-indigo-300 mt-0.5">
+                      <div className="p-1.5 bg-blue-100 dark:bg-blue-900 rounded-md text-blue-700 dark:text-blue-300 mt-0.5">
                         <CalendarCheck className="w-4 h-4" />
                       </div>
                       <div className="flex-1 text-xs">
                         {altaCalculoCobertura.diasCobertos > 0 ? (
                           <>
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-bold text-indigo-950 dark:text-indigo-200 text-sm">
+                              <span className="font-bold text-blue-950 dark:text-blue-200 text-sm">
                                 Ciclo no leito coberto até: {altaCalculoCobertura.cobAteFormatada}
                               </span>
-                              <Badge variant="outline" className="bg-indigo-100 text-indigo-800 border-indigo-300 dark:bg-indigo-900 dark:text-indigo-200 text-[11px] font-semibold">
+                              <Badge variant="outline" className="bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-900 dark:text-blue-200 text-[11px] font-semibold">
                                 {altaCalculoCobertura.diasCobertos} {altaCalculoCobertura.diasCobertos === 1 ? 'dia coberto' : 'dias cobertos'}
                               </Badge>
                             </div>
@@ -3864,12 +3864,12 @@ export default function PacientesMedicao() {
                     </div>
 
                     {/* Resumo Comparativo */}
-                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-indigo-200/70 dark:border-indigo-800/70 text-center">
-                      <div className="p-2 bg-white/80 dark:bg-slate-900/80 rounded border border-indigo-100 dark:border-indigo-900">
+                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-blue-300 dark:border-blue-300 text-center">
+                      <div className="p-2 bg-white/80 dark:bg-slate-900/80 rounded border border-blue-100 dark:border-blue-900">
                         <span className="text-[10px] uppercase font-bold text-slate-500 block">Alta Prescrita</span>
                         <span className="text-sm font-extrabold text-slate-800 dark:text-slate-200">{altaDiasMedicao}d</span>
                       </div>
-                      <div className="p-2 bg-white/80 dark:bg-slate-900/80 rounded border border-indigo-100 dark:border-indigo-900">
+                      <div className="p-2 bg-white/80 dark:bg-slate-900/80 rounded border border-blue-100 dark:border-blue-900">
                         <span className="text-[10px] uppercase font-bold text-slate-500 block">Já no Leito</span>
                         <span className="text-sm font-extrabold text-blue-700 dark:text-blue-400">{altaCalculoCobertura.diasCobertos}d</span>
                       </div>
@@ -3886,7 +3886,7 @@ export default function PacientesMedicao() {
                           <span>Quantidades a Fornecer no Kit de Alta:</span>
                           <span className="text-emerald-700 font-extrabold">Total: {altaTotalUnidadesEntregar} un</span>
                         </span>
-                        <div className="max-h-36 overflow-y-auto border border-indigo-200/60 dark:border-indigo-800 rounded bg-white dark:bg-slate-900">
+                        <div className="max-h-36 overflow-y-auto border border-blue-300 dark:border-blue-800 rounded bg-white dark:bg-slate-900">
                           <table className="w-full text-xs">
                             <thead className="bg-slate-100 dark:bg-slate-800 border-b text-[10px] uppercase text-slate-500">
                               <tr>
@@ -3916,7 +3916,7 @@ export default function PacientesMedicao() {
                     )}
 
                     {/* Opção de Baixa Automática no Estoque */}
-                    <div className="flex items-start gap-3 p-3 bg-white/95 dark:bg-slate-900/95 rounded-md border border-indigo-200 dark:border-indigo-800 shadow-sm">
+                    <div className="flex items-start gap-3 p-3 bg-white/95 dark:bg-slate-900/95 rounded-md border border-blue-200 dark:border-blue-800 shadow-sm">
                       <input 
                         type="checkbox" 
                         id="altaBaixaEstoqueCheckbox"
@@ -3925,7 +3925,7 @@ export default function PacientesMedicao() {
                         className="w-4 h-4 mt-0.5 accent-indigo-600 cursor-pointer rounded"
                       />
                       <label htmlFor="altaBaixaEstoqueCheckbox" className="text-xs cursor-pointer select-none">
-                        <span className="font-bold text-indigo-950 dark:text-indigo-200 block">
+                        <span className="font-bold text-blue-950 dark:text-blue-200 block">
                           Dar baixa automática no estoque satélite no nome do paciente
                         </span>
                         <span className="text-slate-600 dark:text-slate-400 block mt-0.5 leading-tight">
@@ -3948,7 +3948,7 @@ export default function PacientesMedicao() {
 
             {/* Seção de Devolução Rápida */}
             <div className="space-y-3 border-t border-slate-200 dark:border-slate-700 pt-4 mt-2">
-              <Label className="font-bold text-indigo-700 flex items-center gap-1.5">
+              <Label className="font-bold text-blue-700 flex items-center gap-1.5">
                 <Undo2 className="w-4 h-4" />
                 Devolução Rápida (Opcional)
               </Label>
@@ -4046,16 +4046,16 @@ export default function PacientesMedicao() {
             <DialogTitle>Relatório de Separação - Alta Hospitalar</DialogTitle>
           </DialogHeader>
           <div id="print-alta-area" className="p-6 bg-white text-slate-900 mt-2 print:absolute print:inset-0 print:p-12 print:block">
-            <div className="border-b-2 border-indigo-900 pb-4 mb-5 flex justify-between items-end">
+            <div className="border-b-2 border-blue-900 pb-4 mb-5 flex justify-between items-end">
               <div>
-                <h1 className="text-xl font-black text-indigo-950 uppercase tracking-tight">KITS DE ALTA — {altaReportData?.tipo?.toUpperCase()}</h1>
+                <h1 className="text-xl font-black text-blue-950 uppercase tracking-tight">KITS DE ALTA — {altaReportData?.tipo?.toUpperCase()}</h1>
                 <p className="text-sm font-bold text-slate-800 mt-1">Paciente: {altaReportData?.pac?.nome}</p>
                 <p className="text-xs text-slate-600 font-mono">Prontuário: {altaReportData?.pac?.prontuario} • Leito: {altaReportData?.pac?.leito} • Ala: {altaReportData?.pac?.alaNome || "-"}</p>
               </div>
               <div className="text-right text-xs text-slate-600 font-mono">
                 <p>Emissão: <strong>{format(new Date(), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}</strong></p>
                 <p>Prescrição Alta: <strong>{altaReportData?.dias} Dias</strong></p>
-                <p className="text-indigo-800 font-bold">
+                <p className="text-blue-800 font-bold">
                   {altaReportData?.darBaixaEstoque ? "✓ Baixa Efetuada no Estoque Satélite" : "Sem Baixa Automática"}
                 </p>
               </div>
@@ -4069,7 +4069,7 @@ export default function PacientesMedicao() {
               </div>
               <div>
                 <span className="font-bold text-slate-700">Dias Dispensados no Kit: </span>
-                <span className="font-mono font-bold text-indigo-700">{altaReportData?.diasFaltantes ?? altaReportData?.dias} dia(s)</span>
+                <span className="font-mono font-bold text-blue-700">{altaReportData?.diasFaltantes ?? altaReportData?.dias} dia(s)</span>
               </div>
               <div>
                 <span className="font-bold text-slate-700">Total Itens no Kit: </span>
@@ -4085,7 +4085,7 @@ export default function PacientesMedicao() {
                   <TableHead className="font-bold border border-slate-300">Medicamento</TableHead>
                   <TableHead className="font-bold text-center border border-slate-300">Posologia Diária</TableHead>
                   <TableHead className="font-bold text-center border border-slate-300">No Leito ({altaReportData?.diasCobertos || 0}D)</TableHead>
-                  <TableHead className="font-bold text-center border border-slate-300 text-indigo-800">Entregar no Kit ({altaReportData?.diasFaltantes ?? altaReportData?.dias}D)</TableHead>
+                  <TableHead className="font-bold text-center border border-slate-300 text-blue-800">Entregar no Kit ({altaReportData?.diasFaltantes ?? altaReportData?.dias}D)</TableHead>
                   <TableHead className="font-bold text-center border border-slate-300 w-20">Visto</TableHead>
                 </TableRow>
               </TableHeader>
@@ -4097,7 +4097,7 @@ export default function PacientesMedicao() {
                     <TableCell className="border border-slate-300 text-center font-mono text-slate-600">
                       {(item.totalDiario || 0) * (item.diasCobertos || 0)} un
                     </TableCell>
-                    <TableCell className="border border-slate-300 text-center font-bold text-indigo-700 font-mono text-base bg-indigo-50/40">
+                    <TableCell className="border border-slate-300 text-center font-bold text-blue-700 font-mono text-base bg-blue-50">
                       {item.total} un
                     </TableCell>
                     <TableCell className="border border-slate-300 text-center font-mono">[ &nbsp; ]</TableCell>
@@ -4130,14 +4130,14 @@ export default function PacientesMedicao() {
       <Dialog open={devolucaoModalOpen} onOpenChange={setDevolucaoModalOpen}>
         <DialogContent className="sm:max-w-[480px]">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-indigo-700 flex items-center gap-2">
-              <Undo2 className="w-5 h-5 text-indigo-600" />
+            <DialogTitle className="text-lg font-bold text-blue-700 flex items-center gap-2">
+              <Undo2 className="w-5 h-5 text-blue-600" />
               Devolução de Medicação
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
-            <div className="bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900 p-3 rounded-lg text-xs text-indigo-900 dark:text-indigo-300">
+            <div className="bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-900 p-3 rounded-lg text-xs text-blue-900 dark:text-blue-300">
               <p className="font-bold">Reposição na Farmácia Satélite</p>
               <p className="mt-1">
                 Ao confirmar, a quantidade informada será somada ao estoque da <strong>Farmácia Satélite</strong> e a prescrição passará para o status "Devolvida" no histórico do paciente.
@@ -4199,7 +4199,7 @@ export default function PacientesMedicao() {
               Cancelar
             </Button>
             <Button
-              className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold gap-2 shadow-sm"
+              className="bg-blue-600 hover:bg-blue-700 text-white font-bold gap-2 shadow-sm"
               disabled={efetuarDevolucaoMutation.isPending || !devolucaoQtd || parseInt(devolucaoQtd, 10) <= 0}
               onClick={() => {
                 efetuarDevolucaoMutation.mutate({
@@ -4220,14 +4220,14 @@ export default function PacientesMedicao() {
       {/* ─── MODAL: TRANSFERÊNCIA DE PACIENTES ENTRE ALAS (X → Y) ─────────── */}
       <Dialog open={transferModalOpen} onOpenChange={setTransferModalOpen}>
         <DialogContent className="sm:max-w-[620px] max-h-[90vh] flex flex-col p-0 overflow-hidden">
-          <DialogHeader className="p-6 pb-4 bg-gradient-to-r from-indigo-900 via-indigo-800 to-indigo-900 text-white">
+          <DialogHeader className="p-6 pb-4 bg-gradient-to-r from-blue-900 via-blue-800 to-blue-900 text-white">
             <DialogTitle className="text-xl font-bold flex items-center gap-2.5 text-white">
-              <div className="p-2 bg-indigo-500/30 rounded-lg border border-indigo-400/30">
-                <ArrowLeftRight className="w-5 h-5 text-indigo-200" />
+              <div className="p-2 bg-blue-500 rounded-lg border border-blue-300">
+                <ArrowLeftRight className="w-5 h-5 text-blue-200" />
               </div>
               Transferência de Pacientes entre Alas
             </DialogTitle>
-            <DialogDescription className="text-indigo-200 text-xs mt-1">
+            <DialogDescription className="text-blue-200 text-xs mt-1">
               Transfira pacientes e atualize suas prescrições ativas da <strong>Ala de Origem (X)</strong> para a <strong>Ala de Destino (Y)</strong>.
             </DialogDescription>
           </DialogHeader>
@@ -4257,12 +4257,12 @@ export default function PacientesMedicao() {
 
                 {/* Ala Destino (Y) */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
-                    <ArrowRight className="w-3.5 h-3.5 text-indigo-500" />
+                  <Label className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+                    <ArrowRight className="w-3.5 h-3.5 text-blue-500" />
                     Ala de Destino (Y) *
                   </Label>
                   <Select value={transferTargetAlaId} onValueChange={setTransferTargetAlaId}>
-                    <SelectTrigger className="bg-white dark:bg-slate-950 border-indigo-300 dark:border-indigo-700 font-bold text-indigo-900 dark:text-indigo-200">
+                    <SelectTrigger className="bg-white dark:bg-slate-950 border-blue-300 dark:border-blue-700 font-bold text-blue-900 dark:text-blue-200">
                       <SelectValue placeholder="Selecione a ala de destino..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -4286,7 +4286,7 @@ export default function PacientesMedicao() {
                     <button
                       type="button"
                       onClick={() => setTransferSelectedPatientIds(candidatesForTransfer.map(p => p.id))}
-                      className="text-xs text-indigo-600 hover:underline font-semibold"
+                      className="text-xs text-blue-600 hover:underline font-semibold"
                     >
                       Selecionar Todos
                     </button>
@@ -4315,7 +4315,7 @@ export default function PacientesMedicao() {
                         key={p.id}
                         className={cn(
                           "flex items-center justify-between p-3 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors",
-                          checked && "bg-indigo-50/60 dark:bg-indigo-950/20"
+                          checked && "bg-blue-50 dark:bg-blue-950"
                         )}
                       >
                         <div className="flex items-center gap-3">
@@ -4329,7 +4329,7 @@ export default function PacientesMedicao() {
                                 setTransferSelectedPatientIds(prev => prev.filter(id => id !== p.id));
                               }
                             }}
-                            className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                            className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
                           />
                           <div>
                             <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{p.nome}</p>
@@ -4378,7 +4378,7 @@ export default function PacientesMedicao() {
                         value="keep"
                         checked={transferLeitoStrategy === "keep"}
                         onChange={() => setTransferLeitoStrategy("keep")}
-                        className="text-indigo-600"
+                        className="text-blue-600"
                       />
                       <span>Manter os leitos atuais de cada paciente</span>
                     </label>
@@ -4420,7 +4420,7 @@ export default function PacientesMedicao() {
                   motivo: transferMotivo
                 });
               }}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold gap-2 shadow-sm"
+              className="bg-blue-600 hover:bg-blue-700 text-white font-bold gap-2 shadow-sm"
             >
               <ArrowLeftRight className="w-4 h-4" />
               {transferPatientMutation.isPending 

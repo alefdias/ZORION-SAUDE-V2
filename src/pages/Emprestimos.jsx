@@ -272,8 +272,8 @@ export default function Emprestimos() {
       {/* Header v2 */}
       <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-violet-50 border border-violet-200/80 text-violet-700 text-[11px] font-bold mb-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-violet-500" />
+          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-300 text-blue-700 text-[11px] font-bold mb-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
             ZORION RT · Inter-Hospitalar
           </div>
           <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
@@ -294,7 +294,7 @@ export default function Emprestimos() {
             <Button
               variant="ghost"
               size="icon"
-              className="h-9 w-9 text-slate-600 hover:text-purple-600 hover:bg-purple-50 active:scale-95 transition-all rounded-none"
+              className="h-9 w-9 text-slate-600 hover:text-blue-600 hover:bg-blue-50 active:scale-95 transition-all rounded-none"
               onClick={handlePrevDay}
               title="Dia anterior"
             >
@@ -307,10 +307,10 @@ export default function Emprestimos() {
                   variant="ghost"
                   className={cn(
                     "h-9 px-4 flex items-center gap-2 text-sm font-bold transition-all rounded-none border-x border-slate-100 dark:border-slate-700 hover:bg-slate-50 min-w-[160px] justify-center",
-                    filterDate ? "text-purple-700 bg-purple-50/30" : "text-slate-700 dark:text-slate-200"
+                    filterDate ? "text-blue-700 bg-blue-50" : "text-slate-700 dark:text-slate-200"
                   )}
                 >
-                  <CalendarIcon className={cn("h-4 w-4", filterDate ? "text-purple-600" : "text-slate-400")} />
+                  <CalendarIcon className={cn("h-4 w-4", filterDate ? "text-blue-600" : "text-slate-400")} />
                   {filterDate ? format(filterDate, "dd 'de' MMMM", { locale: ptBR }) : "Todas as Datas"}
                 </Button>
               </PopoverTrigger>
@@ -340,7 +340,7 @@ export default function Emprestimos() {
             <Button
               variant="ghost"
               size="icon"
-              className="h-9 w-9 text-slate-600 hover:text-purple-600 hover:bg-purple-50 active:scale-95 transition-all rounded-none"
+              className="h-9 w-9 text-slate-600 hover:text-blue-600 hover:bg-blue-50 active:scale-95 transition-all rounded-none"
               onClick={handleNextDay}
               title="Próximo dia"
             >
@@ -348,7 +348,7 @@ export default function Emprestimos() {
             </Button>
           </div>
 
-          <Button onClick={() => setFormOpen(true)} className="bg-purple-600 hover:bg-purple-700">
+          <Button onClick={() => setFormOpen(true)} className="bg-blue-600 hover:bg-blue-700">
             <Plus className="w-4 h-4 mr-2" />
             Novo Empréstimo
           </Button>
@@ -393,7 +393,7 @@ export default function Emprestimos() {
                   <label key={col.id} className="flex items-center space-x-2 text-sm cursor-pointer hover:bg-slate-50 p-1 rounded">
                     <input
                       type="checkbox"
-                      className="rounded border-slate-300 text-purple-600 focus:ring-purple-500"
+                      className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                       checked={columns[col.id]}
                       onChange={() => toggleColumn(col.id)}
                     />
@@ -487,7 +487,7 @@ export default function Emprestimos() {
                   )}
                   {columns.qtd && (
                     <TableCell className="text-center">
-                      <Badge className="bg-purple-100 text-purple-700">{emp.quantidade}</Badge>
+                      <Badge className="bg-blue-100 text-blue-700">{emp.quantidade}</Badge>
                     </TableCell>
                   )}
                   {columns.destinatario && (

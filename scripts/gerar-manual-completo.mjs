@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright-core";
-import { POPS } from "./gerar-pop.mjs";
+import { POPS } from "./pops-catalog.mjs";
 
 const ROOT = process.cwd();
 const OUT_DIR = path.join(ROOT, "docs", "pops");
@@ -690,3 +690,4 @@ main().catch((err) => {
   console.error("❌ Erro ao gerar Manual Completo:", err);
   process.exit(1);
 });
+

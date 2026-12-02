@@ -59,3 +59,6 @@ RELATORIO_DIVERGENCIA_ESTOQUE_SATELITE.*
 *.njsproj
 *.sln
 *.sw?
+
+# Capturas brutas dos POPs (os PDFs finais já são versionados em docs/pops/*.pdf)
+docs/pops/screenshots/

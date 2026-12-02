@@ -258,7 +258,7 @@ export default function ResponsavelTecnico() {
       {/* Header v2 RT */}
       <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-violet-50 border border-violet-200/80 text-violet-700 text-[11px] font-bold mb-1.5">
+          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-300 text-blue-700 text-[11px] font-bold mb-1.5">
             <ShieldCheck className="w-3.5 h-3.5" />
             ZORION RT · Controle Técnico & Auditoria
           </div>
@@ -278,7 +278,7 @@ export default function ResponsavelTecnico() {
               onClick={() => setActiveTab("dashboard")}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                 activeTab === "dashboard"
-                  ? "bg-white text-violet-700 shadow-2xs"
+                  ? "bg-white text-blue-700 shadow-2xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -290,7 +290,7 @@ export default function ResponsavelTecnico() {
               onClick={() => setActiveTab("auditoria")}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                 activeTab === "auditoria"
-                  ? "bg-white text-violet-700 shadow-2xs"
+                  ? "bg-white text-blue-700 shadow-2xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -307,7 +307,7 @@ export default function ResponsavelTecnico() {
           <div className="flex flex-wrap gap-2 no-print">
             <Link
               to="/Compras"
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-xs transition-colors"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition-colors"
             >
               <ShoppingCart className="w-4 h-4" />
               Compras (MMC)
@@ -323,7 +323,7 @@ export default function ResponsavelTecnico() {
               to="/LivroRegistro"
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold border border-slate-200 transition-colors"
             >
-              <Book className="w-4 h-4 text-violet-600" />
+              <Book className="w-4 h-4 text-blue-600" />
               Portaria 344
             </Link>
             <Link
@@ -406,22 +406,22 @@ export default function ResponsavelTecnico() {
 
             <Link
               to="/Compras"
-              className="flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl bg-violet-50/90 border border-violet-200/80 hover:border-violet-400 transition-colors group"
+              className="flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl bg-blue-50 border border-blue-300 hover:border-blue-400 transition-colors group"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
                   <ShoppingCart className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-violet-900 truncate">
+                  <p className="text-xs font-bold text-blue-900 truncate">
                     {resumo.abaixoMinimo} item(ns) no estoque mínimo
                   </p>
-                  <p className="text-[11px] text-violet-700/80">
+                  <p className="text-[11px] text-blue-700/80">
                     Abrir previsão de compras (MMC)
                   </p>
                 </div>
               </div>
-              <ArrowRight className="w-4 h-4 text-violet-600 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              <ArrowRight className="w-4 h-4 text-blue-600 group-hover:translate-x-0.5 transition-transform shrink-0" />
             </Link>
 
             <Link
@@ -488,7 +488,7 @@ export default function ResponsavelTecnico() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("auditoria")}
-                  className="text-xs font-bold text-violet-600 hover:underline cursor-pointer"
+                  className="text-xs font-bold text-blue-600 hover:underline cursor-pointer"
                 >
                   Ver tudo →
                 </button>
@@ -501,7 +501,7 @@ export default function ResponsavelTecnico() {
                     className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 space-y-1"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-bold uppercase text-violet-700 bg-violet-50 border border-violet-200/70 px-1.5 py-0.5 rounded">
+                      <span className="text-[10px] font-bold uppercase text-blue-700 bg-blue-50 border border-blue-300 px-1.5 py-0.5 rounded">
                         {(item.acao || "EVENTO").replace(/_/g, " ")}
                       </span>
                       <span className="text-[10px] font-mono text-slate-500">
@@ -539,11 +539,11 @@ export default function ResponsavelTecnico() {
               onClick={() => setAuditSubTab("trilha")}
               className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
                 auditSubTab === "trilha"
-                  ? "bg-white text-violet-700 shadow-2xs"
+                  ? "bg-white text-blue-700 shadow-2xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <ShieldCheck className="w-4 h-4 text-violet-600" />
+              <ShieldCheck className="w-4 h-4 text-blue-600" />
               Trilha de Auditoria Geral ({acoesAuditoria.length})
             </button>
             <button
@@ -551,7 +551,7 @@ export default function ResponsavelTecnico() {
               onClick={() => setAuditSubTab("exclusoes")}
               className={`px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer ${
                 auditSubTab === "exclusoes"
-                  ? "bg-white text-violet-700 shadow-2xs"
+                  ? "bg-white text-blue-700 shadow-2xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -563,7 +563,7 @@ export default function ResponsavelTecnico() {
               onClick={() => setAuditSubTab("acessos")}
               className={`px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer ${
                 auditSubTab === "acessos"
-                  ? "bg-white text-violet-700 shadow-2xs"
+                  ? "bg-white text-blue-700 shadow-2xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -583,7 +583,7 @@ export default function ResponsavelTecnico() {
                       placeholder="Buscar por usuário, ação, medicamento, paciente ou detalhes..."
                       value={auditSearchQuery}
                       onChange={(e) => setAuditSearchQuery(e.target.value)}
-                      className="pl-9 w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-900 placeholder:text-slate-500 outline-none focus:border-violet-500 transition-colors"
+                      className="pl-9 w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-900 placeholder:text-slate-500 outline-none focus:border-blue-500 transition-colors"
                     />
                   </div>
 
@@ -628,7 +628,7 @@ export default function ResponsavelTecnico() {
                     <button
                       type="button"
                       onClick={() => window.print()}
-                      className="flex items-center gap-1.5 px-3 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
+                      className="flex items-center gap-1.5 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
                     >
                       <Printer className="w-3.5 h-3.5" />
                       Imprimir
@@ -687,7 +687,7 @@ export default function ResponsavelTecnico() {
                                     ? "bg-rose-100 text-rose-700"
                                     : isWarning
                                     ? "bg-amber-100 text-amber-800"
-                                    : "bg-violet-100 text-violet-700"
+                                    : "bg-blue-100 text-blue-700"
                                 }`}
                               >
                                 {item.acao?.replace(/_/g, " ")}
@@ -806,7 +806,7 @@ export default function ResponsavelTecnico() {
                         <td className="px-4 py-3 font-bold text-slate-800">
                           {l.user || "-"}
                         </td>
-                        <td className="px-4 py-3 font-semibold text-violet-700">
+                        <td className="px-4 py-3 font-semibold text-blue-700">
                           {l.action || "-"}
                         </td>
                         <td className="px-4 py-3 text-slate-600">{l.details || "-"}</td>

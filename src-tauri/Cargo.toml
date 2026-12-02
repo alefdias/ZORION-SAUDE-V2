@@ -29,3 +29,13 @@ chrono = "0.4"
 tauri-plugin-dialog = "2"
 postgres = { version = "0.19.10", features = ["with-chrono-0_4"] }
 fallible-iterator = "0.2.0"
+argon2 = "0.5"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+keyring = { version = "3.6", default-features = false, features = ["windows-native"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3.6", default-features = false, features = ["apple-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3.6", default-features = false, features = ["linux-native"] }
