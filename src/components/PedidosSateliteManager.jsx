@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { isLiquido, extrairVolumeMl, converterGotasParaMl, calcularDuracaoFrascoDias } from "@/utils/liquidUtils";
 import { isPsicotropico, getPortaria344List } from "@/utils/mavUtils";
+import { escapeHtml, printHtmlDocument } from "@/lib/printDocument";
 import {
   ShoppingCart,
   PackageCheck,
@@ -2576,7 +2577,7 @@ export function imprimirGuiaPedido(pedido, lotes = []) {
       if (valid.length > 0) {
         lotesFormatados = valid.map(a => {
           const v = safeValidade(a.data_validade);
-          return `Lote: <strong>${a.numero_lote || a.lote || "S/L"}</strong> &bull; Val: <strong>${v}</strong> [${a.quantidade || a.qtd} un]`;
+          return `Lote: <strong>${escapeHtml(a.numero_lote || a.lote || "S/L")}</strong> &bull; Val: <strong>${escapeHtml(v)}</strong> [${escapeHtml(a.quantidade || a.qtd)} un]`;
         });
       }
     }
@@ -2585,7 +2586,7 @@ export function imprimirGuiaPedido(pedido, lotes = []) {
       const num = item.lote_previsto || item.numero_lote || item.lote;
       const vRaw = item.lote_previsto_validade || item.data_validade;
       const v = safeValidade(vRaw);
-      lotesFormatados.push(`Lote: <strong>${num}</strong> &bull; Val: <strong>${v}</strong>`);
+      lotesFormatados.push(`Lote: <strong>${escapeHtml(num)}</strong> &bull; Val: <strong>${escapeHtml(v)}</strong>`);
     }
 
     if (lotesFormatados.length === 0) {
@@ -2596,7 +2597,7 @@ export function imprimirGuiaPedido(pedido, lotes = []) {
       if (medLotes.length > 0) {
         const fefo = medLotes[0];
         const v = safeValidade(fefo.data_validade);
-        lotesFormatados.push(`⭐ FEFO: <strong>${fefo.numero_lote}</strong> &bull; Val: <strong>${v}</strong> &bull; Disp: ${fefo.quantidade_atual} un`);
+        lotesFormatados.push(`⭐ FEFO: <strong>${escapeHtml(fefo.numero_lote)}</strong> &bull; Val: <strong>${escapeHtml(v)}</strong> &bull; Disp: ${escapeHtml(fefo.quantidade_atual)} un`);
       } else {
         lotesFormatados.push(`<span style="color:#94a3b8; font-style:italic;">Aguardando alocação Central</span>`);
       }
@@ -2629,15 +2630,15 @@ export function imprimirGuiaPedido(pedido, lotes = []) {
     const rows = lista.map((it, i) => `
       <tr style="background:${i % 2 === 0 ? '#ffffff' : '#f8fafc'};">
         <td style="border:1px solid #cbd5e1; padding:6px 4px; text-align:center; font-family:monospace; font-size:11px;">${i + 1}</td>
-        <td style="border:1px solid #cbd5e1; padding:6px 4px; text-align:center; font-family:monospace; font-size:11px;">${it.codigo}</td>
+        <td style="border:1px solid #cbd5e1; padding:6px 4px; text-align:center; font-family:monospace; font-size:11px;">${escapeHtml(it.codigo)}</td>
         <td style="border:1px solid #cbd5e1; padding:6px 8px;">
-          <strong style="color:#0f172a; font-size:12px;">${it.nome}</strong>
-          ${it.concentracao ? `<span style="color:#475569; font-size:11px;"> (${it.concentracao})</span>` : ''}
-          ${it.apresentacao ? `<div style="color:#64748b; font-size:10px;">[${it.apresentacao}]</div>` : ''}
+          <strong style="color:#0f172a; font-size:12px;">${escapeHtml(it.nome)}</strong>
+          ${it.concentracao ? `<span style="color:#475569; font-size:11px;"> (${escapeHtml(it.concentracao)})</span>` : ''}
+          ${it.apresentacao ? `<div style="color:#64748b; font-size:10px;">[${escapeHtml(it.apresentacao)}]</div>` : ''}
         </td>
-        ${isPsico ? `<td style="border:1px solid #cbd5e1; padding:6px 4px; text-align:center; font-weight:bold; color:#6b21a8; font-size:10px; background:#faf5ff;">${it.portaria || 'Portaria 344'}</td>` : ''}
-        <td style="border:1px solid #cbd5e1; padding:6px 4px; text-align:center; font-family:monospace; font-weight:bold; font-size:12px;">${it.qtdSolicitada} un</td>
-        <td style="border:1px solid #cbd5e1; padding:6px 4px; text-align:center; font-family:monospace; font-weight:bold; font-size:12px; color:#1e40af; background:#eff6ff;">${it.qtdEnviada} un</td>
+        ${isPsico ? `<td style="border:1px solid #cbd5e1; padding:6px 4px; text-align:center; font-weight:bold; color:#6b21a8; font-size:10px; background:#faf5ff;">${escapeHtml(it.portaria || 'Portaria 344')}</td>` : ''}
+        <td style="border:1px solid #cbd5e1; padding:6px 4px; text-align:center; font-family:monospace; font-weight:bold; font-size:12px;">${escapeHtml(it.qtdSolicitada)} un</td>
+        <td style="border:1px solid #cbd5e1; padding:6px 4px; text-align:center; font-family:monospace; font-weight:bold; font-size:12px; color:#1e40af; background:#eff6ff;">${escapeHtml(it.qtdEnviada)} un</td>
         <td style="border:1px solid #cbd5e1; padding:6px 8px; font-size:11px; font-family:monospace; color:#1e293b; background:#fffbeb;">
           ${it.lotesText}
         </td>
@@ -2682,13 +2683,13 @@ export function imprimirGuiaPedido(pedido, lotes = []) {
         <h1 style="margin:0; font-size:15px; font-weight:900; letter-spacing:-0.5px; text-transform:uppercase; color:#0f172a;">ZORION SAÚDE &bull; FARMÁCIA HOSPITALAR</h1>
         <h2 style="margin:2px 0 0 0; font-size:12px; font-weight:bold; text-transform:uppercase; color:${corTitulo};">${tipoTitulo}</h2>
         <div style="margin-top:4px; font-size:11px; color:#334155;">
-          Origem: <strong style="color:#0f172a;">${alaNome}</strong> &bull; Pedido: <strong style="color:#0f172a; font-family:monospace;">${codigo}</strong> &bull; Status: <strong style="color:#0f172a;">${status}</strong>
+          Origem: <strong style="color:#0f172a;">${escapeHtml(alaNome)}</strong> &bull; Pedido: <strong style="color:#0f172a; font-family:monospace;">${escapeHtml(codigo)}</strong> &bull; Status: <strong style="color:#0f172a;">${escapeHtml(status)}</strong>
         </div>
       </div>
       <div style="text-align:right; font-size:11px; color:#334155; font-family:monospace;">
-        <div>Emissão: <strong style="color:#0f172a;">${formattedDate}</strong></div>
-        <div>Prioridade: <strong style="color:#0f172a; text-transform:uppercase;">${prioridade}</strong></div>
-        ${observacao ? `<div style="margin-top:2px; font-size:10px; color:#64748b; max-width:280px;">Obs: ${observacao}</div>` : ''}
+        <div>Emissão: <strong style="color:#0f172a;">${escapeHtml(formattedDate)}</strong></div>
+        <div>Prioridade: <strong style="color:#0f172a; text-transform:uppercase;">${escapeHtml(prioridade)}</strong></div>
+        ${observacao ? `<div style="margin-top:2px; font-size:10px; color:#64748b; max-width:280px;">Obs: ${escapeHtml(observacao)}</div>` : ''}
       </div>
     </div>
   `;
@@ -2755,7 +2756,7 @@ export function imprimirGuiaPedido(pedido, lotes = []) {
     <html lang="pt-BR">
     <head>
       <meta charset="utf-8" />
-      <title>Pedido_${codigo}</title>
+      <title>Pedido_${escapeHtml(codigo)}</title>
       <style>
         @page {
           size: A4 portrait;
@@ -2795,32 +2796,7 @@ export function imprimirGuiaPedido(pedido, lotes = []) {
 
   toast.info("Abrindo formulário de impressão do pedido...");
 
-  // Criar iframe temporário para acionar a impressão física com total isolamento
-  const iframe = document.createElement("iframe");
-  iframe.style.position = "fixed";
-  iframe.style.right = "0";
-  iframe.style.bottom = "0";
-  iframe.style.width = "0";
-  iframe.style.height = "0";
-  iframe.style.border = "none";
-  iframe.style.zIndex = "-9999";
-  document.body.appendChild(iframe);
-
-  iframe.contentWindow.document.open();
-  iframe.contentWindow.document.write(fullHtml);
-  iframe.contentWindow.document.close();
-
-  iframe.contentWindow.focus();
-  setTimeout(() => {
-    try {
-      iframe.contentWindow.print();
-    } catch (err) {
-      console.error("Erro ao imprimir pedido:", err);
-    }
-    setTimeout(() => {
-      try { document.body.removeChild(iframe); } catch { }
-    }, 1500);
-  }, 300);
+  printHtmlDocument(fullHtml);
 }
 
 // ─── SUBCOMPONENTE DE FOLHA A4 INDIVIDUAL POR DEPÓSITO ───────────────────────

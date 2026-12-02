@@ -48,6 +48,7 @@ import {
 import { cn } from "@/lib/utils";
 import { safeFormatDate } from "@/utils/dateUtils";
 import { calcularLotesSatelite } from "@/utils/sateliteLoteUtils";
+import { escapeHtml, printHtmlDocument } from "@/lib/printDocument";
 
 export function AjusteDiasEntregaModal({
   open,
@@ -995,20 +996,20 @@ export function AjusteDiasEntregaModal({
           : "Complemento";
 
         const loteStr = loteObj
-          ? `Lote: <strong>${loteObj.numero_lote || "—"}</strong><br><span style="font-size: 10px; color: #64748b;">Val: ${loteObj.data_validade || "N/I"}</span>`
+          ? `Lote: <strong>${escapeHtml(loteObj.numero_lote || "—")}</strong><br><span style="font-size: 10px; color: #64748b;">Val: ${escapeHtml(loteObj.data_validade || "N/I")}</span>`
           : '<span style="color: #94a3b8;">Padrão FEFO</span>';
 
         return `
           <tr style="border-bottom: 1px solid #e2e8f0; ${index % 2 === 1 ? 'background-color: #f8fafc;' : ''}">
             <td style="padding: 7px 6px; text-align: center; font-weight: bold; font-size: 11px; color: #475569;">${index + 1}</td>
             <td style="padding: 7px 8px; text-align: left;">
-              <strong style="color: #0f172a; font-size: 12px;">${pr.medicamentoNome || med?.nome || "Medicamento"}</strong>
-              ${pr.dosagem ? `<span style="font-size: 11px; color: #475569;"> — ${pr.dosagem}</span>` : ""}
-              ${pr.viaAdministracao ? `<br><span style="font-size: 10px; color: #64748b; font-weight: 500;">Via: ${pr.viaAdministracao}</span>` : ""}
+              <strong style="color: #0f172a; font-size: 12px;">${escapeHtml(pr.medicamentoNome || med?.nome || "Medicamento")}</strong>
+              ${pr.dosagem ? `<span style="font-size: 11px; color: #475569;"> — ${escapeHtml(pr.dosagem)}</span>` : ""}
+              ${pr.viaAdministracao ? `<br><span style="font-size: 10px; color: #64748b; font-weight: 500;">Via: ${escapeHtml(pr.viaAdministracao)}</span>` : ""}
             </td>
             <td style="padding: 7px 8px; text-align: left; font-size: 11px; color: #334155;">
-              ${pr.posologia || "Conforme prescrição"}
-              ${pr.horarios ? `<br><span style="font-size: 10px; color: #64748b;">Horários: ${pr.horarios}</span>` : ""}
+              ${escapeHtml(pr.posologia || "Conforme prescrição")}
+              ${pr.horarios ? `<br><span style="font-size: 10px; color: #64748b;">Horários: ${escapeHtml(pr.horarios)}</span>` : ""}
             </td>
             <td style="padding: 7px 6px; text-align: center;">
               <span style="display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 700; ${
@@ -1047,7 +1048,7 @@ export function AjusteDiasEntregaModal({
       <html lang="pt-BR">
       <head>
         <meta charset="UTF-8">
-        <title>Relatório de Ajuste Diário de Entrega - ${patient?.nome || "Paciente"}</title>
+        <title>Relatório de Ajuste Diário de Entrega - ${escapeHtml(patient?.nome || "Paciente")}</title>
         <style>
           @page {
             size: A4 portrait;
@@ -1187,7 +1188,7 @@ export function AjusteDiasEntregaModal({
             <p>Guia de Ajuste Diário de Entrega & Complemento de Ciclo</p>
           </div>
           <div class="meta-info">
-            <strong>Emissão:</strong> ${dataEmissao}<br>
+            <strong>Emissão:</strong> ${escapeHtml(dataEmissao)}<br>
             <strong>Origem:</strong> Farmácia Satélite
           </div>
         </div>
@@ -1195,30 +1196,30 @@ export function AjusteDiasEntregaModal({
         <div class="patient-box">
           <div>
             <span class="field-label">Paciente</span>
-            <span class="field-value">${patient?.nome || "Paciente Não Informado"}</span>
+            <span class="field-value">${escapeHtml(patient?.nome || "Paciente Não Informado")}</span>
           </div>
           <div>
             <span class="field-label">Prontuário</span>
-            <span class="field-value" style="font-family: monospace;">${patient?.prontuario || "S/ Prontuário"}</span>
+            <span class="field-value" style="font-family: monospace;">${escapeHtml(patient?.prontuario || "S/ Prontuário")}</span>
           </div>
           <div>
             <span class="field-label">Leito / Quarto</span>
-            <span class="field-value">${patient?.leito || "S/L"}</span>
+            <span class="field-value">${escapeHtml(patient?.leito || "S/L")}</span>
           </div>
           <div>
             <span class="field-label">Ala / Setor</span>
-            <span class="field-value">${cicloAlaInfo?.alaNome || patient?.alaNome || "Geral"}</span>
+            <span class="field-value">${escapeHtml(cicloAlaInfo?.alaNome || patient?.alaNome || "Geral")}</span>
           </div>
         </div>
 
         <div class="cycle-badge-box">
           <div>
-            <strong>Data da Receita / Alteração:</strong> ${dataReceitaFormatada}
+            <strong>Data da Receita / Alteração:</strong> ${escapeHtml(dataReceitaFormatada)}
             <span style="margin: 0 6px; color: #94a3b8;">•</span>
-            <strong>Fechamento do Ciclo até:</strong> ${dataFimCicloFormatada} (${diasRestantesCiclo}d)
+            <strong>Fechamento do Ciclo até:</strong> ${escapeHtml(dataFimCicloFormatada)} (${escapeHtml(diasRestantesCiclo)}d)
           </div>
           <div>
-            <strong>Ciclo da Ala:</strong> do dia ${cicloAlaInfo?.dataInicioYFormatada || "—"} até ${cicloAlaInfo?.dataFimPFormatada || "—"}
+            <strong>Ciclo da Ala:</strong> do dia ${escapeHtml(cicloAlaInfo?.dataInicioYFormatada || "—")} até ${escapeHtml(cicloAlaInfo?.dataFimPFormatada || "—")}
           </div>
         </div>
 
@@ -1265,33 +1266,7 @@ export function AjusteDiasEntregaModal({
 
     toast.info("Abrindo formulário de impressão do relatório de ajuste...");
 
-    const iframe = document.createElement("iframe");
-    iframe.style.position = "fixed";
-    iframe.style.right = "0";
-    iframe.style.bottom = "0";
-    iframe.style.width = "0";
-    iframe.style.height = "0";
-    iframe.style.border = "none";
-    iframe.style.zIndex = "-9999";
-    document.body.appendChild(iframe);
-
-    iframe.contentWindow.document.open();
-    iframe.contentWindow.document.write(printHtml);
-    iframe.contentWindow.document.close();
-
-    iframe.contentWindow.focus();
-    setTimeout(() => {
-      try {
-        iframe.contentWindow.print();
-      } catch (err) {
-        console.error("Erro ao imprimir relatório:", err);
-      }
-      setTimeout(() => {
-        try {
-          document.body.removeChild(iframe);
-        } catch {}
-      }, 1500);
-    }, 300);
+    printHtmlDocument(printHtml);
   };
 
   const handleConfirm = async () => {

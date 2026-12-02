@@ -23,6 +23,7 @@ import {
   turnoInfo,
 } from "@/utils/escalaUtils";
 import { Button } from "@/components/ui/button";
+import { escapeHtml, printHtmlDocument } from "@/lib/printDocument";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -85,14 +86,6 @@ function criarFormInicial() {
     selecionados: [],
     celulas: {},
   };
-}
-
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }
 
 export function EscalasTab({
@@ -380,12 +373,6 @@ export function EscalasTab({
       ])
     );
 
-    const janela = window.open("", "_blank", "width=1100,height=760");
-    if (!janela) {
-      toast.error("Libere pop-ups para imprimir a escala.");
-      return;
-    }
-
     const linhas = funcionarios
       .map(
         ([id, nome]) => `
@@ -401,7 +388,8 @@ export function EscalasTab({
       )
       .join("");
 
-    janela.document.write(`
+    const html = `
+      <!DOCTYPE html>
       <html>
         <head>
           <title>Escala — ${escapeHtml(escala.nome)}</title>
@@ -438,11 +426,11 @@ export function EscalasTab({
             </thead>
             <tbody>${linhas}</tbody>
           </table>
-          <script>window.onload = () => window.print();</script>
         </body>
       </html>
-    `);
-    janela.document.close();
+    `;
+
+    printHtmlDocument(html);
   };
 
   const resumoGeral = useMemo(() => {

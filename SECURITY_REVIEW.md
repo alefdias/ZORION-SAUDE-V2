@@ -39,13 +39,13 @@ Esta seção registra o que já foi corrigido no código após a revisão. O res
 | Item | Status | Observação |
 |---|---|---|
 | C1 — proxy SQL aberto | **PENDENTE** | Continua sendo o risco nº 1. Exige substituir `query_postgres`/`execute_postgres` por comandos tipados. |
-| C2 — XSS + CSP | **PENDENTE** | `"csp": null` e `document.write` continuam. Onda 2. |
+| C2 — XSS + CSP | **CORRIGIDO (Onda 2)** | CSP estrita, `document.write` eliminado e relatórios escapados. Ver seção da Onda 2. |
 | C3 — hash/sessão/lockout | **PARCIAL** | A senha ainda é armazenada em texto puro e não há sessão no servidor nem bloqueio por tentativas. Onda 3. |
 | C4 — superusuário/TLS/localStorage | **PENDENTE** | Conexão ainda usa `postgres` + `NoTls` + senha no `localStorage`. Onda 3. |
 | H1 — interpolação SQL | **PENDENTE** | `id` e identificadores continuam concatenados. |
 | H2 — `NoTls` + connection string | **PENDENTE** | `format!` na connection string. |
 | H3 — ator da auditoria | **PARCIAL** | Senhas removidas, mas o ator ainda vem de `localStorage.pharma_user`. |
-| H4 — capacidades Tauri | **PENDENTE** | `fs:write-all` e `shell:default` continuam. |
+| H4 — capacidades Tauri | **CORRIGIDO (Onda 2)** | Restam `core:default` e `dialog:allow-open`; plugins `fs`/`shell` removidos. |
 | H5 — schema automático/Sentinela | **PARCIAL** | `DELETE` removido; auto-schema e auto-login da Sentinela continuam. |
 | H8 — backups em texto puro | **PENDENTE** | Ação operacional (criptografia, retenção, cópias avulsas). |
 | H9 — rate limiting/sessão | **PENDENTE** | Sem throttling, bloqueio ou expiração. |
@@ -79,6 +79,48 @@ Instalações que já rodaram o seed antigo podem manter `admin/admin123` e `dir
 | `npm audit` | 0 vulnerabilidades |
 
 Testes automatizados de autenticação/XSS **não** foram adicionados nesta onda; a recomendação 12 continua pendente.
+
+---
+
+## Status de remediação — Onda 2 (2026-12-02)
+
+Foco: fechar a porta de entrada do XSS (C2) e reduzir a superfície do IPC (H4).
+
+### Corrigido nesta onda
+
+| Item | O que foi feito | Arquivos |
+|---|---|---|
+| **C2 (parte) — CSP** | `"csp": null` substituído por política estrita: `script-src 'self'` (sem `unsafe-inline`/`unsafe-eval`), `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`, `frame-ancestors 'none'`, `connect-src` restrito ao IPC do Tauri. `freezePrototype: true` habilitado. Em desenvolvimento existe `devCsp` separado, que libera `'unsafe-inline'` apenas para o preamble do React Fast Refresh. | `src-tauri/tauri.conf.json` |
+| **C2 (parte) — `document.write`** | Os três pontos de impressão (`AjusteDiasEntregaModal`, `PedidosSateliteManager`, `EscalasTab`) passaram a usar `printHtmlDocument()` (iframe com `srcdoc`) em vez de `document.write`. Não há mais `document.write` no `src/`. | `src/lib/printDocument.js` (novo), `src/components/AjusteDiasEntregaModal.jsx`, `src/components/PedidosSateliteManager.jsx`, `src/components/rh/EscalasTab.jsx` |
+| **C2 (parte) — XSS armazenado nos relatórios** | Todos os valores dinâmicos dos relatórios impressos (paciente, prontuário, leito, ala, medicamento, dosagem, via, posologia, horários, lote, validade, observação, status, prioridade) passam por `escapeHtml()` antes da interpolação. | mesmos arquivos acima |
+| **H4 — capacidades Tauri** | `fs:write-all`, `fs:default`, `shell:default`, `dialog:default` e `dialog:allow-save` removidos. Restaram apenas `core:default` (IPC/eventos) e `dialog:allow-open` (seleção de pasta/arquivo de backup). Os plugins `fs` e `shell` foram removidos do Rust e das dependências JS. | `src-tauri/capabilities/default.json`, `src-tauri/src/lib.rs`, `src-tauri/Cargo.toml`, `package.json` |
+
+### Verificação executada
+
+| Checagem | Resultado |
+|---|---|
+| `npm run lint` | PASS |
+| `npm run test:medico` / `test:rh` / `test:enfermagem` | 13/13, 11/11, 6/6 |
+| `npm run build:nir` / `build:central` | PASS |
+| `cargo check` (src-tauri) | PASS |
+| `npm audit` | 0 vulnerabilidades |
+| Build servido com a CSP de produção | 0 violações de CSP e 0 erros de console no carregamento |
+| iframe `srcdoc` sob a CSP (Chromium) | documento carrega; `<script>` inline é bloqueado (`XSS-BLOCKED`) |
+
+### Ainda aberto
+
+| Item | Status | Observação |
+|---|---|---|
+| C1 — proxy SQL aberto | **PENDENTE** | CSP e capacidades reduzidas limitam o alcance do XSS, mas o renderer ainda executa SQL arbitrário. Onda 3. |
+| C2 — sinks restantes | **PARCIAL** | Não há `dangerouslySetInnerHTML` nem `document.write`. Restam usos de `innerHTML` de terceiros (bibliotecas) e o conteúdo de `public/*.html`. |
+| H1/H2 — interpolação SQL e `NoTls` | **PENDENTE** | Onda 3. |
+| H4 — `fs`/`shell` | **CORRIGIDO** | Plugins removidos; resta confirmar em runtime que nenhum fluxo dependia deles. |
+
+### Notas de operação
+
+- O iframe de impressão herda a CSP da aplicação; por isso os modelos de impressão não podem conter `<script>`. A impressão é disparada por `window.print()` a partir do próprio app.
+- `public/layout_relatorio_estoque_central_satelite.html` contém um `<script>` inline e não é referenciado pelo código. Se for usado dentro do app, precisará ser migrado para módulo externo.
+- A CSP de produção não libera `unsafe-eval`; se alguma biblioteca passar a usar `eval`/`new Function`, o build continua funcionando mas o recurso falha em runtime — o teste de carregamento acima cobre o bundle atual.
 
 ---
 
@@ -255,13 +297,13 @@ O login (`WelcomeScreen.jsx:383-407`) não tem throttling, bloqueio ou timeout d
 - [x] Sem segredos fixos — **CORRIGIDO no código** (`root/admin123` removido; seed trocado por senha aleatória). Instalações antigas ainda precisam de rotação manual.
 - [ ] Todas as entradas validadas — **FALHA** (identificadores SQL, connection string)
 - [ ] Prevenção de SQL injection — **FALHA** (proxy SQL cru + interpolação)
-- [ ] Prevenção de XSS — **FALHA** (`document.write`, CSP null)
+- [x] Prevenção de XSS — **CORRIGIDO** (`document.write` eliminado, relatórios escapados, CSP estrita)
 - [ ] Proteção CSRF — **N/A** (desktop, não origem de navegador) — mas CSP/`frame-ancestors` continuam necessários
 - [ ] Autenticação obrigatória — **PARCIAL** (login e reautenticação agora consultam o banco; ainda há senha em texto puro e auto-login Sentinela)
 - [ ] Autorização verificada — **FALHA** (papéis por edição não usados, superusuário padrão)
 - [ ] Rate limiting ativo — **FALHA** (sem throttling/bloqueio de login)
 - [ ] HTTPS/TLS obrigatório — **FALHA** (`NoTls`)
-- [ ] Cabeçalhos de segurança — **FALHA** (CSP null)
+- [x] Cabeçalhos de segurança — **CORRIGIDO** (CSP estrita + `freezePrototype`)
 - [x] Dependências atualizadas — **CORRIGIDO** (`react-router` 7.18.7)
 - [x] Sem pacotes vulneráveis — **CORRIGIDO** (`npm audit` → 0)
 - [ ] Logs sanitizados — **PARCIAL** (senhas removidas da auditoria; ator ainda vem do cliente)

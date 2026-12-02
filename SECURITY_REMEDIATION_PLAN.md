@@ -2,7 +2,7 @@
 
 Derivado de [`SECURITY_REVIEW.md`](./SECURITY_REVIEW.md). Ordenado por **redução de risco por hora de trabalho**, não por severidade pura: os itens do Sprint 0 fecham as portas que tornam os demais exploráveis.
 
-> **Status (2026-12-02):** a Onda 1 já foi aplicada (credenciais fixas, `DELETE` de inicialização, `--` no TTS, dependências, projeção sem senha e auditoria sanitizada). Ver [Status de remediação](./SECURITY_REVIEW.md#status-de-remediação--onda-1-2026-12-02). Os itens de CSP e capacidades Tauri deste Sprint 0 continuam pendentes.
+> **Status (2026-12-02):** a Onda 1 já foi aplicada (credenciais fixas, `DELETE` de inicialização, `--` no TTS, dependências, projeção sem senha e auditoria sanitizada). A Onda 2 também: CSP estrita, `document.write` eliminado com escape dos relatórios e capacidades Tauri reduzidas. Ver [Onda 1](./SECURITY_REVIEW.md#status-de-remediação--onda-1-2026-12-02) e [Onda 2](./SECURITY_REVIEW.md#status-de-remediação--onda-2-2026-12-02). Permanecem abertos C1, C3, C4, H1, H2, H3, H5, H8 e H9.
 
 Regra de ouro: **o renderer nunca deve poder executar SQL arbitrário nem guardar a senha do banco.** Enquanto C1 e C4 existirem, qualquer outra correção é contornável.
 
