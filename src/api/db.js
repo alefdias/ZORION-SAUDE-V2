@@ -856,15 +856,39 @@ const ensureTableQuery = {
       "paciente_id" TEXT,
       "paciente_nome" TEXT,
       "prontuario" TEXT,
-      "tipo" TEXT DEFAULT 'Hospitalar',
+      "ala_nome" TEXT,
+      "leito" TEXT,
+      "tipo" TEXT DEFAULT 'Alta Médica / Melhorada',
       "data_prevista" TEXT,
+      "dias_programados" INTEGER,
       "status" TEXT DEFAULT 'Prevista',
       "resumo" TEXT,
       "observacoes" TEXT,
+      "orientacoes_saida" TEXT,
+      "numero_processo" TEXT,
+      "solicitante_nome" TEXT,
+      "solicitante_documento" TEXT,
+      "solicitante_parentesco" TEXT,
+      "destino_transferencia" TEXT,
       "profissional" TEXT,
+      "crm_profissional" TEXT,
+      "origem_registro" TEXT DEFAULT 'Médico',
       "created_at" TEXT NOT NULL,
+      "updated_at" TEXT,
       "deleted_at" TEXT
     );
+    ALTER TABLE "NIRAlta" ADD COLUMN IF NOT EXISTS "ala_nome" TEXT;
+    ALTER TABLE "NIRAlta" ADD COLUMN IF NOT EXISTS "leito" TEXT;
+    ALTER TABLE "NIRAlta" ADD COLUMN IF NOT EXISTS "dias_programados" INTEGER;
+    ALTER TABLE "NIRAlta" ADD COLUMN IF NOT EXISTS "orientacoes_saida" TEXT;
+    ALTER TABLE "NIRAlta" ADD COLUMN IF NOT EXISTS "numero_processo" TEXT;
+    ALTER TABLE "NIRAlta" ADD COLUMN IF NOT EXISTS "solicitante_nome" TEXT;
+    ALTER TABLE "NIRAlta" ADD COLUMN IF NOT EXISTS "solicitante_documento" TEXT;
+    ALTER TABLE "NIRAlta" ADD COLUMN IF NOT EXISTS "solicitante_parentesco" TEXT;
+    ALTER TABLE "NIRAlta" ADD COLUMN IF NOT EXISTS "destino_transferencia" TEXT;
+    ALTER TABLE "NIRAlta" ADD COLUMN IF NOT EXISTS "crm_profissional" TEXT;
+    ALTER TABLE "NIRAlta" ADD COLUMN IF NOT EXISTS "origem_registro" TEXT;
+    ALTER TABLE "NIRAlta" ADD COLUMN IF NOT EXISTS "updated_at" TEXT;
   `,
   NIRBloqueio: `
     CREATE TABLE IF NOT EXISTS "NIRBloqueio" (
@@ -1070,7 +1094,7 @@ const ensureTableQuery = {
 
 // Versão do conjunto de colunas acima. Ao acrescentar colunas em
 // `ensureTableQuery`, troque a data: os terminais reaplicam o lote uma vez.
-const VERSAO_SCHEMA = "2026-12-02-agenda-internacoes";
+const VERSAO_SCHEMA = "2026-12-02-altas-programadas-tipos";
 const schemaGarantido = new Set();
 
 /** O erro é "coluna/tabela não existe" (vale tentar corrigir o schema)? */

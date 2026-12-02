@@ -21,6 +21,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
+import { formatarContagemAlta, getTipoAltaMeta } from "@/utils/altaUtils";
 
 function hojeISO() {
   return new Date().toISOString().slice(0, 10);
@@ -461,6 +462,32 @@ export default function AltaSeguraTab({ origem = "Recepção" }) {
                         {item.leito ? ` · Leito ${item.leito}` : ""}
                       </Badge>
                     )}
+                    {item.alta?.tipo && (
+                      <Badge
+                        variant="outline"
+                        className={`text-[10px] ${getTipoAltaMeta(item.alta.tipo).badgeClass}`}
+                      >
+                        {item.alta.tipo}
+                      </Badge>
+                    )}
+                    {!item.liberadoPortaria && item.dataReferencia && (
+                      <Badge
+                        variant="outline"
+                        className={`text-[10px] font-semibold ${
+                          formatarContagemAlta(
+                            item.dataReferencia,
+                            item.alta?.status
+                          ).badgeClass
+                        }`}
+                      >
+                        {
+                          formatarContagemAlta(
+                            item.dataReferencia,
+                            item.alta?.status
+                          ).texto
+                        }
+                      </Badge>
+                    )}
                     <Badge
                       variant="outline"
                       className={
@@ -477,6 +504,16 @@ export default function AltaSeguraTab({ origem = "Recepção" }) {
                   <p className="mt-1 text-[11px] text-slate-500">
                     Referência: {fmtDate(item.dataReferencia)} · Checklist:{" "}
                     <strong>{item.etapasConcluidas}/4 etapas OK</strong>
+                    {item.alta?.numero_processo && (
+                      <span className="ml-2 font-semibold text-red-700">
+                        · Processo/Ofício: {item.alta.numero_processo}
+                      </span>
+                    )}
+                    {item.alta?.solicitante_nome && (
+                      <span className="ml-2 font-medium text-amber-800">
+                        · Solicitante: {item.alta.solicitante_nome}
+                      </span>
+                    )}
                   </p>
                 </div>
 

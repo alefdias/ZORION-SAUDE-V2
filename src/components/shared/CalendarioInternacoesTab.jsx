@@ -31,6 +31,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  DoorOpen,
   Pencil,
   Plus,
   Printer,
@@ -40,6 +41,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { formatarContagemAlta, getTipoAltaMeta } from "@/utils/altaUtils";
 
 const DIAS_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const MESES = [
@@ -162,6 +164,40 @@ export default function CalendarioInternacoesTab({
     queryFn: () => db.entities.AgendaInternacao.list("-data_internacao"),
     refetchInterval: 30000,
   });
+
+  const { data: altasRaw = [] } = useQuery({
+    queryKey: ["nir_altas"],
+    queryFn: () =>
+      db.entities.NIRAlta ? db.entities.NIRAlta.list("-created_at") : [],
+    refetchInterval: 30000,
+  });
+
+  // Altas programadas / previstas (não canceladas) agrupadas por data
+  const altasPorData = useMemo(() => {
+    const map = {};
+    for (const a of altasRaw || []) {
+      if (a?.deleted_at || a?.status === "Cancelada") continue;
+      if (
+        filtroAla !== "todas" &&
+        String(a.ala_nome || "") !==
+          String(
+            alas.find((al) => String(al.id) === filtroAla)?.nome || filtroAla
+          )
+      ) {
+        continue;
+      }
+      const data = String(a.data_prevista || "").slice(0, 10);
+      if (!data) continue;
+      if (!map[data]) map[data] = [];
+      map[data].push(a);
+    }
+    return map;
+  }, [altasRaw, filtroAla, alas]);
+
+  const altasDoDia = useMemo(
+    () => altasPorData[diaSelecionado] || [],
+    [altasPorData, diaSelecionado]
+  );
 
   // Filtra deletados
   const agendamentos = useMemo(
@@ -631,6 +667,8 @@ export default function CalendarioInternacoesTab({
                 (acc, i) => acc + Math.max(1, Number(i.quantidade) || 1),
                 0
               );
+              const altasDiaCell = altasPorData[celula.iso] || [];
+              const totalAltasDia = altasDiaCell.length;
               const todosChegaram =
                 totalDia > 0 && itens.every((i) => i.status === "Chegou");
 
@@ -672,17 +710,27 @@ export default function CalendarioInternacoesTab({
                       {celula.dia}
                     </span>
 
-                    {totalDia > 0 && (
-                      <span
-                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                          todosChegaram
-                            ? "bg-emerald-100 text-emerald-800"
-                            : "bg-blue-600 text-white"
-                        }`}
-                      >
-                        {totalDia} {totalDia === 1 ? "int." : "ints."}
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1">
+                      {totalDia > 0 && (
+                        <span
+                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                            todosChegaram
+                              ? "bg-emerald-100 text-emerald-800"
+                              : "bg-blue-600 text-white"
+                          }`}
+                        >
+                          +{totalDia}
+                        </span>
+                      )}
+                      {totalAltasDia > 0 && (
+                        <span
+                          className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300"
+                          title={`${totalAltasDia} alta(s) programada(s)/prevista(s)`}
+                        >
+                          -{totalAltasDia} alta
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   {listaAlasDia.length > 0 && (
@@ -931,6 +979,63 @@ export default function CalendarioInternacoesTab({
               })
             )}
           </div>
+          {/* Altas Programadas / Previstas no dia selecionado */}
+          {altasDoDia.length > 0 && (
+            <div className="mt-5 pt-4 border-t border-slate-200 space-y-2.5">
+              <div className="text-xs font-bold uppercase tracking-wide text-amber-800 flex items-center gap-1.5">
+                <DoorOpen className="w-4 h-4" />
+                Altas Programadas / Previstas neste dia ({altasDoDia.length})
+              </div>
+              {altasDoDia.map((alta) => {
+                const tipoMeta = getTipoAltaMeta(alta.tipo);
+                const contagem = formatarContagemAlta(
+                  alta.data_prevista,
+                  alta.status
+                );
+                return (
+                  <div
+                    key={alta.id}
+                    className="p-3 rounded-lg border border-amber-200 bg-amber-50 text-xs space-y-1"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="font-bold text-slate-900">
+                        {alta.paciente_nome || "Paciente"}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <Badge
+                          variant="outline"
+                          className={`text-[10px] ${tipoMeta.badgeClass}`}
+                        >
+                          {alta.tipo || tipoMeta.label}
+                        </Badge>
+                        <Badge
+                          variant="outline"
+                          className={`text-[10px] ${contagem.badgeClass}`}
+                        >
+                          {contagem.texto}
+                        </Badge>
+                      </div>
+                    </div>
+                    <div className="text-slate-600">
+                      {alta.ala_nome || "Ala não informada"}
+                      {alta.leito ? ` · Leito ${alta.leito}` : ""} · Médico:{" "}
+                      <strong>{alta.profissional || "—"}</strong>
+                    </div>
+                    {alta.numero_processo && (
+                      <div className="text-red-700 font-semibold">
+                        Processo / Ofício: {alta.numero_processo}
+                      </div>
+                    )}
+                    {alta.orientacoes_saida && (
+                      <div className="text-slate-700">
+                        <strong>Orientações:</strong> {alta.orientacoes_saida}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </Card>
       </div>
 

@@ -42,6 +42,7 @@ import {
   CalendarDays,
   ClipboardList,
   Droplets,
+  DoorOpen,
   FileSignature,
   Pencil,
   Plus,
@@ -77,6 +78,7 @@ import { MemorandoCompraPanel } from "@/components/medico/MemorandoCompraPanel";
 import SentinelaGestaoTab from "@/components/shared/SentinelaGestaoTab";
 import ProtocoloContencaoTab from "@/components/shared/ProtocoloContencaoTab";
 import RestricaoVisitaTab from "@/components/shared/RestricaoVisitaTab";
+import AltasMedicasTab from "@/components/medico/AltasMedicasTab";
 import { avaliarSegurancaPrescricao } from "@/utils/prescricaoSegurancaUtils";
 import {
   getReceitaHeaderConfig,
@@ -103,6 +105,7 @@ const TABS = [
   { id: "painel", label: "Visão Geral", subtitle: "Indicadores clínicos, cobertura e alertas", icon: Activity },
   { id: "pacientes", label: "Pacientes Internados", subtitle: "Prontuário eletrônico e prescrição por leito", icon: Users },
   { id: "prescricoes", label: "Prescrições", subtitle: "Ativas, histórico, alterações e receitas A4", icon: ClipboardList },
+  { id: "altas", label: "Altas & Programadas", subtitle: "Contagem regressiva, Alta Médica, A Pedido e Judicial", icon: DoorOpen },
   { id: "memorandos", label: "Memorandos", subtitle: "Solicitação explicativa de compra de medicamentos não padronizados / em falta", icon: FileSignature },
   { id: "notificacoes", label: "Notificações", subtitle: "Alertas e retornos da Farmácia Satélite", icon: Bell },
   { id: "configuracao", label: "Configuração", subtitle: "Perfil médico (CRM/RQE) e cabeçalho oficial da receita A4", icon: Settings },
@@ -1411,6 +1414,7 @@ export default function Medico() {
       {tab === "contencao" && <ProtocoloContencaoTab origem="Médico" />}
 
       {tab === "restricoes" && <RestricaoVisitaTab origem="Médico" />}
+      {tab === "altas" && <AltasMedicasTab pacientes={pacientes} />}
 
       {tab === "notificacoes" && (
         <Card className="rounded-2xl border-slate-200/80 bg-white p-5 shadow-2xs">

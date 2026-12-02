@@ -67,6 +67,7 @@ import MemorandoAltaFarmaciaModal from "@/components/enfermagem/MemorandoAltaFar
 import MemorandosEnfermagemTab from "@/components/enfermagem/MemorandosEnfermagemTab";
 import SentinelaGestaoTab from "@/components/shared/SentinelaGestaoTab";
 import ProtocoloContencaoTab from "@/components/shared/ProtocoloContencaoTab";
+import AltasProgramadasBanner from "@/components/shared/AltasProgramadasBanner";
 import { isPrescricaoRecemAlterada } from "@/utils/prescricaoSegurancaUtils";
 import {
   getReceitaHeaderConfig,
@@ -880,6 +881,7 @@ export default function Enfermagem() {
 
         {tab === "painel" && (
           <div className="space-y-5">
+            <AltasProgramadasBanner setor="Enfermagem" />
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
               {[
                 { label: "Pacientes ativos", value: pacientesAtivos.length, icon: Users },

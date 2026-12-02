@@ -353,6 +353,7 @@ export const moduleSections = [
       { name: "Visão Geral", icon: Activity, page: "Medico", tab: "painel", defaultTab: true },
       { name: "Pacientes Internados", icon: Users, page: "Medico", tab: "pacientes" },
       { name: "Prescrições", icon: ClipboardList, page: "Medico", tab: "prescricoes" },
+      { name: "Altas & Programadas", icon: DoorOpen, page: "Medico", tab: "altas" },
       { name: "Memorandos", icon: FileText, page: "Medico", tab: "memorandos" },
       { name: "Alertas Sentinela", icon: ShieldCheck, page: "Medico", tab: "sentinela" },
       { name: "Contenção / Intercorrência", icon: HeartPulse, page: "Medico", tab: "contencao" },
