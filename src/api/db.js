@@ -1043,12 +1043,34 @@ const ensureTableQuery = {
       "updated_at" TEXT,
       "deleted_at" TEXT
     );
+  `,
+  AgendaInternacao: `
+    CREATE TABLE IF NOT EXISTS "AgendaInternacao" (
+      "id" TEXT PRIMARY KEY,
+      "data_internacao" TEXT NOT NULL,
+      "turno" TEXT DEFAULT 'Manhã',
+      "horario_previsto" TEXT,
+      "ala_id" TEXT,
+      "ala_nome" TEXT NOT NULL,
+      "quantidade" INTEGER NOT NULL DEFAULT 1,
+      "paciente_nome" TEXT,
+      "origem" TEXT,
+      "observacoes" TEXT,
+      "status" TEXT NOT NULL DEFAULT 'Prevista',
+      "registrado_por" TEXT,
+      "setor_origem" TEXT DEFAULT 'Serviço Social',
+      "chegada_em" TEXT,
+      "chegada_por" TEXT,
+      "created_at" TEXT NOT NULL,
+      "updated_at" TEXT,
+      "deleted_at" TEXT
+    );
   `
 };
 
 // Versão do conjunto de colunas acima. Ao acrescentar colunas em
 // `ensureTableQuery`, troque a data: os terminais reaplicam o lote uma vez.
-const VERSAO_SCHEMA = "2026-12-01-restricoes-alta-cobertura";
+const VERSAO_SCHEMA = "2026-12-02-agenda-internacoes";
 const schemaGarantido = new Set();
 
 /** O erro é "coluna/tabela não existe" (vale tentar corrigir o schema)? */
@@ -1127,6 +1149,7 @@ export async function ensureAllCoreTables() {
     "ProtocoloContencao",
     "TermoPertences",
     "RestricaoVisita",
+    "AgendaInternacao",
   ];
   const todas = [
     ...prioridade.filter((k) => ensureTableQuery[k]),
@@ -1682,7 +1705,8 @@ export const db = {
     AlertaRiscoPaciente: createEntityProxy("AlertaRiscoPaciente"),
     ProtocoloContencao: createEntityProxy("ProtocoloContencao"),
     TermoPertences: createEntityProxy("TermoPertences"),
-    RestricaoVisita: createEntityProxy("RestricaoVisita")
+    RestricaoVisita: createEntityProxy("RestricaoVisita"),
+    AgendaInternacao: createEntityProxy("AgendaInternacao")
   }
 };
 

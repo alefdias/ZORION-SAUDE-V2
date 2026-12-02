@@ -37,6 +37,7 @@ import {
   ArrowLeftRight,
   BedDouble,
   Building2,
+  CalendarDays,
   DoorOpen,
   LogIn,
   LogOut,
@@ -53,10 +54,12 @@ import RecepcaoAcolhimentoTab from "@/components/recepcao/RecepcaoAcolhimentoTab
 import RecepcaoRelatorioTab from "@/components/recepcao/RecepcaoRelatorioTab";
 import TermoPertencesTab from "@/components/shared/TermoPertencesTab";
 import AltaSeguraTab from "@/components/shared/AltaSeguraTab";
+import CalendarioInternacoesTab from "@/components/shared/CalendarioInternacoesTab";
 import EtiquetaVisitanteModal from "@/components/recepcao/EtiquetaVisitanteModal";
 
 const TABS = [
   { id: "acolhimento", label: "Acolhimento / Chegada", icon: LogIn },
+  { id: "calendario", label: "Calendário de Internações", icon: CalendarDays },
   { id: "pertences", label: "Pertences & Valores", icon: Building2 },
   { id: "alta_segura", label: "Alta Segura", icon: DoorOpen },
   { id: "relatorio", label: "Relatório de Tempos", icon: Building2 },
@@ -574,6 +577,9 @@ export default function Recepcao() {
 
         {tab === "acolhimento" && (
           <RecepcaoAcolhimentoTab pacientes={pacientes} usuario={usuario} />
+        )}
+        {tab === "calendario" && (
+          <CalendarioInternacoesTab mode="recepcao" pacientes={pacientes} />
         )}
 
         {tab === "relatorio" && <RecepcaoRelatorioTab usuario={usuario} />}

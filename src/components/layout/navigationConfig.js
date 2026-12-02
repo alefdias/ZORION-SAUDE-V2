@@ -368,6 +368,7 @@ export const moduleSections = [
     mainPage: "Recepcao",
     menu: [
       { name: "Acolhimento / Chegada", icon: ClipboardList, page: "Recepcao", tab: "acolhimento", defaultTab: true },
+      { name: "Calendário de Internações", icon: Calendar, page: "Recepcao", tab: "calendario" },
       { name: "Pertences & Valores", icon: Package, page: "Recepcao", tab: "pertences" },
       { name: "Alta Segura", icon: ClipboardCheck, page: "Recepcao", tab: "alta_segura" },
       { name: "Relatório de Tempos", icon: TrendingUp, page: "Recepcao", tab: "relatorio" },
@@ -557,6 +558,12 @@ export const moduleSections = [
         page: "ServicoSocial",
         tab: "painel",
         defaultTab: true,
+      },
+      {
+        name: "Calendário de Internações",
+        icon: Calendar,
+        page: "ServicoSocial",
+        tab: "calendario",
       },
       {
         name: "Pacientes",

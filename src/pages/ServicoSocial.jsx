@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { db } from "@/api/db";
 import RestricaoVisitaTab from "@/components/shared/RestricaoVisitaTab";
+import CalendarioInternacoesTab from "@/components/shared/CalendarioInternacoesTab";
 import { getActiveUser } from "@/utils/authUtils";
 import { normalizeSearch } from "@/utils/searchUtils";
 import {
@@ -40,6 +41,7 @@ import {
 } from "@/components/ui/select";
 import {
   Activity,
+  CalendarDays,
   Check,
   ClipboardList,
   HeartHandshake,
@@ -58,6 +60,7 @@ import { toast } from "sonner";
 
 const TABS = [
   { id: "painel", label: "Painel", icon: Activity },
+  { id: "calendario", label: "Calendário de Internações", icon: CalendarDays },
   { id: "pacientes", label: "Pacientes", icon: Users },
   { id: "estudo", label: "Estudo Social", icon: ClipboardList },
   { id: "atendimentos", label: "Atendimentos", icon: HeartHandshake },
@@ -1307,6 +1310,9 @@ export default function ServicoSocial() {
         )}
 
         {tab === "restricoes" && <RestricaoVisitaTab origem="Serviço Social" />}
+        {tab === "calendario" && (
+          <CalendarioInternacoesTab mode="editor" pacientes={pacientes} />
+        )}
 
         {tab === "configuracao" && (
           <Card className="rounded-2xl border-slate-200/80 p-5 dark:border-slate-800">
