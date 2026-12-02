@@ -62,7 +62,7 @@ export default function CatalogoAnvisaTab({
 
       if (termos.length === 0) return true;
       const texto = normalizeSearch(
-        `${item.n} ${item.mc || ""} ${item.c} ${item.a} ${item.g} ${item.v}`
+        `${item.cod || ""} ${item.n} ${item.mc || ""} ${item.c} ${item.a} ${item.g} ${item.v}`
       );
       return termos.every((t) => texto.includes(t));
     });
@@ -76,6 +76,7 @@ export default function CatalogoAnvisaTab({
   );
 
   const montarPayload = (item, padronizado) => ({
+    codigo: item.cod || "",
     nome: item.n,
     nome_comercial: item.mc || "",
     principio_ativo: item.n,
@@ -124,7 +125,7 @@ export default function CatalogoAnvisaTab({
               setBusca(e.target.value);
               setPage(1);
             }}
-            placeholder="Buscar nome, marca (Haldol, Novalgina), ampola, mg..."
+            placeholder="Buscar código (MED-0001), nome, marca (Haldol, Novalgina), ampola..."
             className="h-9 pl-9 text-xs"
           />
         </div>
@@ -160,6 +161,7 @@ export default function CatalogoAnvisaTab({
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="w-24">Código</TableHead>
               <TableHead>Medicamento (DCB / Marcas)</TableHead>
               <TableHead>Concentração</TableHead>
               <TableHead>Apresentação</TableHead>
@@ -174,6 +176,11 @@ export default function CatalogoAnvisaTab({
               const jaExiste = existentesSet.has(key);
               return (
                 <TableRow key={key} className="hover:bg-slate-50/70">
+                  <TableCell className="whitespace-nowrap">
+                    <Badge variant="outline" className="font-mono text-[11px] font-bold bg-slate-50 text-slate-700 border-slate-200">
+                      {item.cod || "—"}
+                    </Badge>
+                  </TableCell>
                   <TableCell className="text-xs">
                     <div className="font-bold text-slate-900">{item.n}</div>
                     {item.mc && (

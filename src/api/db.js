@@ -197,6 +197,19 @@ const ensureTableQuery = {
     UPDATE "Medicamento" SET "is_mav" = true WHERE "alto_risco_mav" = true AND ("is_mav" IS NULL OR "is_mav" = false);
     UPDATE "Medicamento" SET "alto_risco_mav" = true WHERE "is_mav" = true AND ("alto_risco_mav" IS NULL OR "alto_risco_mav" = false);
     UPDATE "Medicamento" SET "apresentacao" = 'COMPRIMIDO' WHERE "apresentacao" IS NULL OR TRIM("apresentacao") = '';
+    WITH base AS (
+      SELECT COALESCE(MAX(CASE WHEN "codigo" ~ '^MED-[0-9]+$' THEN CAST(SUBSTRING("codigo" FROM 5) AS INTEGER) ELSE 0 END), 0) AS max_num
+      FROM "Medicamento"
+    ),
+    sem_cod AS (
+      SELECT "id", ROW_NUMBER() OVER (ORDER BY "nome", "id") AS rn
+      FROM "Medicamento"
+      WHERE "codigo" IS NULL OR TRIM("codigo") = ''
+    )
+    UPDATE "Medicamento" m
+    SET "codigo" = 'MED-' || LPAD((GREATEST((SELECT max_num FROM base), 5000) + sc.rn)::TEXT, 4, '0')
+    FROM sem_cod sc
+    WHERE m."id" = sc."id";
   `,
   Entrada: `
     CREATE TABLE IF NOT EXISTS "Entrada" (
@@ -1094,7 +1107,7 @@ const ensureTableQuery = {
 
 // Versão do conjunto de colunas acima. Ao acrescentar colunas em
 // `ensureTableQuery`, troque a data: os terminais reaplicam o lote uma vez.
-const VERSAO_SCHEMA = "2026-12-02-altas-programadas-tipos";
+const VERSAO_SCHEMA = "2026-12-02-codigo-interno-med";
 const schemaGarantido = new Set();
 
 /** O erro é "coluna/tabela não existe" (vale tentar corrigir o schema)? */

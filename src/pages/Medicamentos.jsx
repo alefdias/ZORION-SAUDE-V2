@@ -129,11 +129,25 @@ export default function Medicamentos() {
     },
   });
 
+  const gerarProximoCodigoMed = () => {
+    let maior = 5000;
+    for (const m of medicamentos || []) {
+      const match = /^MED-(\d+)$/i.exec(String(m?.codigo || "").trim());
+      if (match) {
+        const n = parseInt(match[1], 10);
+        if (n > maior) maior = n;
+      }
+    }
+    return `MED-${String(maior + 1).padStart(4, "0")}`;
+  };
+
   const handleSave = (data) => {
     if (editingMed) {
-      updateMutation.mutate({ id: editingMed.id, data });
+      const codigoFinal = String(data.codigo || "").trim() || editingMed.codigo || gerarProximoCodigoMed();
+      updateMutation.mutate({ id: editingMed.id, data: { ...data, codigo: codigoFinal } });
     } else {
-      createMutation.mutate({ ...data, estoque_atual: 0 });
+      const codigoFinal = String(data.codigo || "").trim() || gerarProximoCodigoMed();
+      createMutation.mutate({ ...data, codigo: codigoFinal, estoque_atual: 0 });
     }
   };
 
