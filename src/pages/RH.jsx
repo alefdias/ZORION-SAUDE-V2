@@ -477,7 +477,7 @@ export default function RH() {
   const currentUser = useMemo(() => {
     try {
       const raw =
-        sessionStorage.getItem("axion_active_user") ||
+        sessionStorage.getItem("zorion_active_user") ||
         localStorage.getItem("pharma_user");
       return raw ? JSON.parse(raw) : {};
     } catch {

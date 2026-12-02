@@ -6,9 +6,123 @@ function sqlLit(value) {
   return `'${String(value).replace(/'/g, "''")}'`;
 }
 
+// Remove credenciais antes de gravar qualquer coisa na Auditoria.
+function semCamposSensiveis(detalhes) {
+  const camposSensiveis = new Set(["senha", "password", "novaSenha", "confirmarSenha"]);
+  if (Array.isArray(detalhes)) return detalhes.map(semCamposSensiveis);
+  if (detalhes && typeof detalhes === "object") {
+    return Object.fromEntries(
+      Object.entries(detalhes)
+        .filter(([chave]) => !camposSensiveis.has(chave))
+        .map(([chave, valor]) => [chave, semCamposSensiveis(valor)])
+    );
+  }
+  return detalhes;
+}
+
+function serializarDetalhes(detalhes) {
+  if (detalhes === null || detalhes === undefined) return "";
+  if (typeof detalhes !== "object") return String(detalhes);
+  try {
+    return JSON.stringify(semCamposSensiveis(detalhes));
+  } catch {
+    return "Objeto modificado";
+  }
+}
+
 // Helper to get Postgres credentials
 function pgUser() {
   return localStorage.getItem("pg_user") || "postgres";
+}
+
+// Colunas de usuário que podem ser enviadas ao renderer. A senha nunca sai do banco.
+const USUARIO_COLUNAS_SEGURAS = [
+  "id",
+  "nome",
+  "login",
+  "perfil",
+  "cargo",
+  "matricula",
+  "matricula_empresa",
+  "coren",
+  "crf",
+  "crefito",
+  "cress",
+  "crm",
+  "modulos",
+  "permissoes",
+  "primeiro_acesso",
+  "status_funcionario",
+  "created_at",
+].map((coluna) => `"${coluna}"`).join(", ");
+
+const BOOTSTRAP_ADMIN_LOGIN = "admin";
+const BOOTSTRAP_ADMIN_STORAGE_KEY = "zorion_bootstrap_admin_password";
+
+function gerarSenhaProvisoria() {
+  // 12 caracteres sem ambiguidade visual (sem 0/O, 1/l/I).
+  const alfabeto = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+  const bytes = new Uint32Array(12);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => alfabeto[b % alfabeto.length]).join("");
+}
+
+/**
+ * Valida credenciais no banco e devolve o usuário SEM a coluna senha.
+ * Substitui a comparação de senha em texto puro que era feita no cliente.
+ */
+export async function autenticarUsuario(login, senha) {
+  const termo = String(login || "").trim();
+  const senhaInformada = String(senha || "");
+  if (!termo || !senhaInformada) return null;
+
+  const { ip, dbName, password } = getPgConfig();
+  const query = `SELECT ${USUARIO_COLUNAS_SEGURAS} FROM "Usuario"
+    WHERE "deleted_at" IS NULL
+      AND (lower("login") = lower(${sqlLit(termo)})
+        OR lower("matricula") = lower(${sqlLit(termo)})
+        OR lower("matricula_empresa") = lower(${sqlLit(termo)}))
+      AND "senha" = ${sqlLit(senhaInformada)}
+    LIMIT 1`;
+
+  const data = await invoke("query_postgres", { ip, dbName, user: pgUser(), password, query });
+  return Array.isArray(data) && data.length > 0 ? data[0] : null;
+}
+
+/**
+ * Cria o administrador inicial apenas quando a tabela Usuario está vazia.
+ * A senha é aleatória por instalação (nunca uma senha padrão conhecida) e fica disponível
+ * em localStorage somente até a troca de senha no primeiro acesso.
+ */
+export async function ensureBootstrapAdmin() {
+  const { ip, dbName, password } = getPgConfig();
+
+  const existentes = await invoke("query_postgres", {
+    ip,
+    dbName,
+    user: pgUser(),
+    password,
+    query: `SELECT "id" FROM "Usuario" WHERE "login" = ${sqlLit(BOOTSTRAP_ADMIN_LOGIN)} LIMIT 1`,
+  });
+  if (Array.isArray(existentes) && existentes.length > 0) return null;
+
+  const senhaProvisoria = gerarSenhaProvisoria();
+  const agora = new Date().toISOString();
+  await invoke("execute_postgres", {
+    ip,
+    dbName,
+    user: pgUser(),
+    password,
+    query: `INSERT INTO "Usuario" ("id", "nome", "login", "senha", "perfil", "cargo", "primeiro_acesso", "created_at")
+      VALUES (${sqlLit(crypto.randomUUID())}, 'Administrador', ${sqlLit(BOOTSTRAP_ADMIN_LOGIN)}, ${sqlLit(senhaProvisoria)}, 'admin', 'administrador', true, ${sqlLit(agora)})`,
+  });
+
+  try {
+    localStorage.setItem(BOOTSTRAP_ADMIN_STORAGE_KEY, senhaProvisoria);
+  } catch {
+    /* localStorage indisponível */
+  }
+  return senhaProvisoria;
 }
 
 function getPgConfig() {
@@ -27,9 +141,7 @@ async function logAuditoria(entityName, acao, entidadeId, detalhes, ip, dbName, 
     const userName = user ? (user.nome || user.login || "Sistema") : "Sistema";
     const auditId = crypto.randomUUID();
     const now = new Date().toISOString();
-    const safeDetalhes = typeof detalhes === "object"
-      ? (() => { try { return JSON.stringify(detalhes); } catch { return "Objeto modificado"; } })()
-      : (detalhes || "");
+    const safeDetalhes = serializarDetalhes(detalhes);
 
     const q = `INSERT INTO "Auditoria" ("id", "acao", "entidade", "entidade_id", "detalhes", "usuario", "data_hora", "created_at") 
                VALUES (${sqlLit(auditId)}, ${sqlLit(acao)}, ${sqlLit(entityName)}, ${sqlLit(entidadeId)}, ${sqlLit(safeDetalhes)}, ${sqlLit(userName)}, ${sqlLit(now)}, ${sqlLit(now)})`;
@@ -270,13 +382,6 @@ const ensureTableQuery = {
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "gestor_id" TEXT;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "coordenador_id" TEXT;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "observacoes_rh" TEXT;
-    INSERT INTO "Usuario" ("id", "nome", "login", "senha", "perfil", "primeiro_acesso") 
-    SELECT 'user-admin-uuid', 'Administrador', 'admin', 'admin123', 'admin', false
-    WHERE NOT EXISTS (SELECT 1 FROM "Usuario" WHERE "login" = 'admin');
-
-    INSERT INTO "Usuario" ("id", "nome", "login", "senha", "perfil", "cargo", "modulos", "permissoes", "primeiro_acesso")
-    SELECT 'user-diretoria-uuid', 'Diretoria', 'diretoria', 'diretoria123', 'diretoria', 'diretoria', '["diretoria"]', '{"diretoria":"ver"}', true
-    WHERE NOT EXISTS (SELECT 1 FROM "Usuario" WHERE "login" = 'diretoria');
   `,
   NotificacaoFarmacia: `
     CREATE TABLE IF NOT EXISTS "NotificacaoFarmacia" (
@@ -1125,7 +1230,10 @@ const createEntityProxy = (entityName) => ({
     if (entityName === "PrescricaoPaciente" && !hasSanitizedPrescricoes) {
       await sanitizePrescricoesDb(ip, dbName, password);
     }
-    let query = `SELECT * FROM "${entityName}"`;
+    let query =
+      entityName === "Usuario"
+        ? `SELECT ${USUARIO_COLUNAS_SEGURAS} FROM "Usuario"`
+        : `SELECT * FROM "${entityName}"`;
     
     const deletedColTables = ["Medicamento", "Lote", "Entrada", "Saida", "Emprestimo", "Fornecedor", "Ala", "Categoria", "InventarioItem", "Usuario", "PlantaoOcorrencia", "Visita"];
     if (deletedColTables.includes(entityName)) {
@@ -1189,7 +1297,10 @@ const createEntityProxy = (entityName) => ({
   get: async (id) => {
     const { ip, dbName, password } = getPgConfig();
     const safeId = String(id ?? "").replace(/'/g, "''");
-    const query = `SELECT * FROM "${entityName}" WHERE "id" = '${safeId}'`;
+    const query =
+      entityName === "Usuario"
+        ? `SELECT ${USUARIO_COLUNAS_SEGURAS} FROM "Usuario" WHERE "id" = '${safeId}'`
+        : `SELECT * FROM "${entityName}" WHERE "id" = '${safeId}'`;
     try {
       const data = await invoke("query_postgres", { ip, dbName, user: pgUser(), password, query });
       if (data.length === 0) return null;
@@ -1391,7 +1502,7 @@ export async function registrarAuditoria(acao, entidade, entidadeId, detalhes) {
     const now = new Date().toISOString();
     let safeDetalhes = "";
     if (typeof detalhes === "object") {
-      try { safeDetalhes = JSON.stringify(detalhes); } catch (e) { safeDetalhes = String(detalhes); }
+      safeDetalhes = serializarDetalhes(detalhes);
     } else {
       safeDetalhes = detalhes || "";
     }

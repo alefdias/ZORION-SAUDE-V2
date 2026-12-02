@@ -6,10 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-
-// Credenciais técnicas fixas
-const TECH_USER = "root";
-const TECH_PASS = "admin123";
+import { autenticarUsuario, ensureBootstrapAdmin } from "@/api/db";
 
 export function ServerConnectionBadge() {
   const [status, setStatus] = useState("checking");
@@ -53,21 +50,49 @@ export function ServerConnectionBadge() {
     }
   };
 
-  // Clique no badge → abre login técnico
+  // Clique no badge → login técnico (ou setup inicial se ainda não há banco)
   const handleBadgeClick = () => {
+    let configurado = false;
+    try {
+      configurado = Boolean(localStorage.getItem("pg_ip") && localStorage.getItem("pg_pass"));
+    } catch {
+      configurado = false;
+    }
+
+    if (!configurado) {
+      setConfigModalOpen(true);
+      return;
+    }
+
     setTechUser("");
     setTechPass("");
     setTechError("");
     setTechModalOpen(true);
   };
 
-  // Valida login técnico
-  const handleTechLogin = () => {
-    if (techUser.trim() === TECH_USER && techPass === TECH_PASS) {
+  // Valida login técnico contra uma conta administrativa real do banco
+  const handleTechLogin = async () => {
+    const termo = techUser.trim();
+    if (!termo || !techPass) {
+      setTechError("Informe usuário e senha.");
+      return;
+    }
+
+    try {
+      const user = await autenticarUsuario(termo, techPass);
+      const perfil = String(user?.perfil || user?.cargo || "").toLowerCase();
+      const autorizado = ["administrador", "admin", "diretoria", "ti"].includes(perfil);
+
+      if (!user || !autorizado) {
+        setTechError("Acesso negado. Use uma conta administrativa.");
+        return;
+      }
+
+      setTechPass("");
       setTechModalOpen(false);
       setConfigModalOpen(true);
-    } else {
-      setTechError("Usuário ou senha incorretos.");
+    } catch {
+      setTechError("Não foi possível validar. Verifique a conexão com o servidor.");
     }
   };
 
@@ -80,11 +105,24 @@ export function ServerConnectionBadge() {
     setIsTesting(true);
     try {
       const msg = await invoke("test_postgres_connection", { ip, dbName, user: dbUser || "postgres", password });
-      toast.success(msg);
       localStorage.setItem("pg_ip",   ip);
       localStorage.setItem("pg_db",   dbName);
       localStorage.setItem("pg_user", dbUser || "postgres");
       localStorage.setItem("pg_pass", password);
+
+      // Primeira instalação: cria o admin com senha aleatória por instalação.
+      const senhaProvisoria = await ensureBootstrapAdmin().catch(() => null);
+      if (senhaProvisoria) {
+        window.dispatchEvent(
+          new CustomEvent("zorion-bootstrap-password", { detail: senhaProvisoria })
+        );
+      }
+
+      toast.success(
+        senhaProvisoria
+          ? "Conexão salva. Administrador inicial criado — a senha provisória aparece na tela de login."
+          : msg
+      );
       setStatus("on");
       setConfigModalOpen(false);
     } catch (e) {
@@ -128,14 +166,14 @@ export function ServerConnectionBadge() {
               Acesso Técnico
             </DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-slate-500">Informe as credenciais para acessar as configurações de servidor.</p>
+          <p className="text-sm text-slate-500">Informe as credenciais de uma conta administrativa para acessar as configurações de servidor.</p>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
               <Label>Usuário</Label>
               <Input
                 value={techUser}
                 onChange={(e) => setTechUser(e.target.value)}
-                placeholder="root"
+                placeholder="admin"
                 onKeyDown={(e) => e.key === "Enter" && handleTechLogin()}
               />
             </div>

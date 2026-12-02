@@ -113,7 +113,7 @@ export default function Layout({ children, currentPageName }) {
   useEffect(() => {
     try {
       const stored =
-        sessionStorage.getItem("axion_active_user") ||
+        sessionStorage.getItem("zorion_active_user") ||
         localStorage.getItem("pharma_user");
       if (stored) {
         const u = JSON.parse(stored);

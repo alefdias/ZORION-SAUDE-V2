@@ -1,5 +1,5 @@
 # 🏥 ESPECIFICAÇÃO COMPLETA DE RECONSTRUÇÃO DO SISTEMA
-## ZORION SAÚDE / AXION ERP HOSPITALAR (v3.2.x)
+## ZORION SAÚDE (v3.2.x)
 ### *Documento Mestre de Arquitetura, Regras de Negócio, Telas, Banco de Dados e Reconstrução do Zero*
 
 ---
@@ -25,7 +25,7 @@
 
 ## 1. VISÃO GERAL E PROPÓSITO DO SISTEMA
 
-O **ZORION SAÚDE** (também denominado comercialmente **AXION ERP Hospitalar**) é um sistema hospitalar integrado de alta complexidade, projetado prioritariamente para atender às demandas rigorosas de:
+O **ZORION SAÚDE** é um sistema hospitalar integrado de alta complexidade, projetado prioritariamente para atender às demandas rigorosas de:
 - **Hospitais Psiquiátricos e Unidades de Saúde Mental**;
 - **Hospitais Gerais, Clínicas de Transição e Unidades de Cuidados Prolongados (UCP)**;
 - **Farmácia Hospitalar Central (Almoxarifado Geral)**;
@@ -88,9 +88,9 @@ O sistema possui uma tela de boas-vindas (`WelcomeScreen.jsx`) que atua como hub
 
 ### Regras de Autenticação:
 - Login por **Nome de Usuário** ou número de **COREN/CRF**.
-- Suporte a senha mestre de suporte/emergência (`admin123`) para recuperação rápida pela administração hospitalar.
+- Sem senha mestre de fábrica: o administrador inicial é criado com senha aleatória por instalação e a recuperação é feita por uma conta administrativa real.
 - Forçamento de troca de senha no primeiro acesso (`primeiro_acesso = true`).
-- Sessão gravada em `sessionStorage` (`axion_active_user`) e fallback em `localStorage` (`pharma_user`).
+- Sessão gravada em `sessionStorage` (`zorion_active_user`) e fallback em `localStorage` (`pharma_user`).
 
 ---
 
@@ -665,4 +665,4 @@ Ao finalizar a reconstrução, execute a lista de verificação para garantir qu
 - [ ] Registro de checagem do Carrinho de Parada e geração de termo do Livro da Portaria 344/98.
 
 ---
-*Documento compilado e homologado para a reconstrução integral do ecossistema Zorion Saúde / AXION ERP Hospitalar.*
+*Documento compilado e homologado para a reconstrução integral do ecossistema ZORION Saúde.*

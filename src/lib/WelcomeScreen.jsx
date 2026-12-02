@@ -32,7 +32,7 @@ import { ZorionLogo } from "@/components/ZorionLogo";
 import { addLog } from "./logger";
 import { ServerConnectionBadge } from "@/components/ServerConnectionBadge";
 import { cn } from "@/lib/utils";
-import { db } from "@/api/db";
+import { db, ensureBootstrapAdmin, autenticarUsuario } from "@/api/db";
 import { useEdition } from "@/lib/EditionContext";
 import {
   ALL_THEME_CLASSES,
@@ -276,7 +276,6 @@ function mapDbUsers(data) {
       id: u.id,
       nome: u.nome,
       username: u.login,
-      password: u.senha,
       cargo: u.perfil || u.cargo,
       matricula: u.matricula,
       matriculaEmpresa: u.matricula_empresa,
@@ -313,7 +312,13 @@ export function WelcomeScreen({ onEnter }) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isFirstLogin, setIsFirstLogin] = useState(false);
   const [loggedInUser, setLoggedInUser] = useState(null);
-  const [availableUsers, setAvailableUsers] = useState([]);
+  const [bootstrapPassword, setBootstrapPassword] = useState(() => {
+    try {
+      return localStorage.getItem("zorion_bootstrap_admin_password") || "";
+    } catch {
+      return "";
+    }
+  });
 
   // Tema visual selecionável já na tela de login (somente modo claro)
   const [activeTheme, setActiveTheme] = useState(() => {
@@ -343,31 +348,35 @@ export function WelcomeScreen({ onEnter }) {
     }
   }, [modulosDaEdicao, selectedModule]);
 
-  // Sincroniza usuários do PostgreSQL
+  // Sincroniza usuários do PostgreSQL (sem trazer senhas para o cliente)
   useEffect(() => {
     const syncUsers = async () => {
       try {
         const data = await db.entities.Usuario.list();
         if (data && data.length > 0) {
           const localUsers = mapDbUsers(data);
-          localStorage.setItem("axion_users", JSON.stringify(localUsers));
-          setAvailableUsers(localUsers);
-          return;
+          localStorage.setItem("zorion_users", JSON.stringify(localUsers));
         }
+
+        // Primeira instalação: cria o admin com senha aleatória por instalação.
+        const senhaProvisoria = await ensureBootstrapAdmin();
+        if (senhaProvisoria) setBootstrapPassword(senhaProvisoria);
       } catch (e) {
         console.warn("Falha ao sincronizar usuarios do postgres no WelcomeScreen", e);
-      }
-
-      try {
-        const saved = localStorage.getItem("axion_users");
-        const users = saved ? JSON.parse(saved) : [];
-        setAvailableUsers(users);
-      } catch {
-        setAvailableUsers([]);
       }
     };
 
     syncUsers();
+  }, []);
+
+  // Recebe a senha provisória criada logo após configurar o servidor pela primeira vez.
+  useEffect(() => {
+    const onBootstrapPassword = (event) => {
+      if (event?.detail) setBootstrapPassword(event.detail);
+    };
+    window.addEventListener("zorion-bootstrap-password", onBootstrapPassword);
+    return () =>
+      window.removeEventListener("zorion-bootstrap-password", onBootstrapPassword);
   }, []);
 
   const activeMod = selectedModule || modulosDaEdicao[0];
@@ -379,27 +388,19 @@ export function WelcomeScreen({ onEnter }) {
     setSubmitting(true);
 
     try {
-      let users = availableUsers;
+      const termoLogin = String(username || "").trim();
 
+      let user = null;
       try {
-        const data = await db.entities.Usuario.list();
-        if (data && data.length > 0) {
-          users = mapDbUsers(data);
-          localStorage.setItem("axion_users", JSON.stringify(users));
-          setAvailableUsers(users);
-        }
+        const autenticado = await autenticarUsuario(termoLogin, password);
+        if (autenticado) user = mapDbUsers([autenticado])[0];
       } catch (err) {
-        console.warn("Erro no fetch de usuarios durante login", err);
+        console.warn("Erro ao autenticar no Postgres", err);
+        toast.error(
+          "Não foi possível validar o login. Verifique a conexão com o servidor."
+        );
+        return;
       }
-
-      const termoLogin = String(username || "").trim().toLowerCase();
-      const user = users.find(
-        (u) =>
-          ((String(u.username || "").toLowerCase() === termoLogin ||
-            String(u.matricula || "").toLowerCase() === termoLogin ||
-            String(u.matriculaEmpresa || "").toLowerCase() === termoLogin) &&
-            u.password === password)
-      );
 
       if (!user) {
         toast.error("Usuário ou senha incorretos.");
@@ -497,13 +498,13 @@ export function WelcomeScreen({ onEnter }) {
         modulo_ativo: activeMod.key,
       };
       sessionStorage.setItem(
-        "axion_active_user",
+        "zorion_active_user",
         JSON.stringify(userWithSelectedMod)
       );
       sessionStorage.setItem("zorion_selected_module", activeMod.key);
       localStorage.setItem("pharma_user", JSON.stringify(userWithSelectedMod));
       if (carrinhoSubMode) {
-        sessionStorage.setItem("axion_carrinho_mode", carrinhoSubMode);
+        sessionStorage.setItem("zorion_carrinho_mode", carrinhoSubMode);
       }
 
       const modeName =
@@ -548,10 +549,9 @@ export function WelcomeScreen({ onEnter }) {
       );
     }
 
-    const users = JSON.parse(localStorage.getItem("axion_users") || "[]");
+    const users = JSON.parse(localStorage.getItem("zorion_users") || "[]");
     const updatedUser = {
       ...loggedInUser,
-      password: newPassword,
       first_login: false,
       selected_module: activeMod.key,
       modulo_ativo: activeMod.key,
@@ -559,13 +559,23 @@ export function WelcomeScreen({ onEnter }) {
     const updatedUsers = users.map((u) =>
       u.id === loggedInUser.id ? updatedUser : u
     );
-    localStorage.setItem("axion_users", JSON.stringify(updatedUsers));
+    localStorage.setItem("zorion_users", JSON.stringify(updatedUsers));
 
-    sessionStorage.setItem("axion_active_user", JSON.stringify(updatedUser));
+    // A senha provisória do admin só existe até a troca no primeiro acesso.
+    if (String(loggedInUser?.username || "").toLowerCase() === "admin") {
+      try {
+        localStorage.removeItem("zorion_bootstrap_admin_password");
+      } catch {
+        /* localStorage indisponível */
+      }
+      setBootstrapPassword("");
+    }
+
+    sessionStorage.setItem("zorion_active_user", JSON.stringify(updatedUser));
     sessionStorage.setItem("zorion_selected_module", activeMod.key);
     localStorage.setItem("pharma_user", JSON.stringify(updatedUser));
     if (carrinhoSubMode) {
-      sessionStorage.setItem("axion_carrinho_mode", carrinhoSubMode);
+      sessionStorage.setItem("zorion_carrinho_mode", carrinhoSubMode);
     }
     addLog(
       updatedUser.nome,
@@ -786,6 +796,18 @@ export function WelcomeScreen({ onEnter }) {
           ) : !isFirstLogin ? (
             /* FORMULÁRIO DE LOGIN */
             <form onSubmit={handleLoginSubmit} className="space-y-4">
+              {bootstrapPassword && (
+                <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-800 dark:text-amber-200">
+                  <KeyRound className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                  <span>
+                    Primeiro acesso criado — usuário <strong>admin</strong>, senha
+                    provisória{" "}
+                    <code className="font-mono font-bold">{bootstrapPassword}</code>.
+                    Troque a senha ao entrar.
+                  </span>
+                </div>
+              )}
+
               {activeMod.key === "carrinho_parada" && (
                 <button
                   type="button"

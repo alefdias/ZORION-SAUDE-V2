@@ -185,7 +185,7 @@ export function computeShiftInterval(dataStr, turno) {
 
 function getLoggedUser() {
   try {
-    const sessionRaw = sessionStorage.getItem("axion_active_user");
+    const sessionRaw = sessionStorage.getItem("zorion_active_user");
     if (sessionRaw) return JSON.parse(sessionRaw);
     const localRaw = localStorage.getItem("pharma_user");
     if (localRaw) return JSON.parse(localRaw);

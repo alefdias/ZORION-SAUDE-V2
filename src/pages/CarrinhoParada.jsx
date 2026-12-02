@@ -60,7 +60,7 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
   
   // Storage de Multi-Carrinhos
   const [carrinhos, setCarrinhos] = useState(() => {
-    const saved = localStorage.getItem("axion_carrinhos_lista");
+    const saved = localStorage.getItem("zorion_carrinhos_lista");
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -208,14 +208,14 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
 
   useEffect(() => {
     const checkMode = () => {
-      const mode = sessionStorage.getItem("axion_carrinho_mode");
+      const mode = sessionStorage.getItem("zorion_carrinho_mode");
       if (mode === "nursing") {
         setViewState(prev => prev !== "nursing" ? "nursing" : prev);
       } else if (mode === "pharmacy") {
         setViewState(prev => prev !== "pharmacy" ? "pharmacy" : prev);
       }
 
-      const userStr = sessionStorage.getItem("axion_active_user");
+      const userStr = sessionStorage.getItem("zorion_active_user");
       if (userStr) {
         try {
           const u = JSON.parse(userStr);
@@ -239,27 +239,27 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
 
 
     // 2. Lacre ativo
-    const savedSeal = localStorage.getItem(`axion_carrinho_lacre_ativo_${carrinhoSelecionadoId}`) || localStorage.getItem("axion_carrinho_lacre_ativo") || '784512';
+    const savedSeal = localStorage.getItem(`zorion_carrinho_lacre_ativo_${carrinhoSelecionadoId}`) || localStorage.getItem("zorion_carrinho_lacre_ativo") || '784512';
     setLacreRegistradoAtual(savedSeal);
 
     // 3. Bloqueio
-    const savedBloqueio = (localStorage.getItem(`axion_carrinho_bloqueado_${carrinhoSelecionadoId}`) || localStorage.getItem("axion_carrinho_bloqueado")) === "true";
+    const savedBloqueio = (localStorage.getItem(`zorion_carrinho_bloqueado_${carrinhoSelecionadoId}`) || localStorage.getItem("zorion_carrinho_bloqueado")) === "true";
     setCarrinhoBloqueado(savedBloqueio);
 
     // 4. Checagens Mensais
-    const savedChecks = localStorage.getItem(`axion_carrinho_checagens_${carrinhoSelecionadoId}`) || localStorage.getItem("axion_carrinho_checagens");
+    const savedChecks = localStorage.getItem(`zorion_carrinho_checagens_${carrinhoSelecionadoId}`) || localStorage.getItem("zorion_carrinho_checagens");
     if (savedChecks) {
       try { setChecagensMensais(JSON.parse(savedChecks)); } catch { setChecagensMensais([]); }
     } else { setChecagensMensais([]); }
 
     // 5. Checagens Diárias
-    const savedDaily = localStorage.getItem(`axion_carrinho_checagens_diarias_${carrinhoSelecionadoId}`) || localStorage.getItem("axion_carrinho_checagens_diarias");
+    const savedDaily = localStorage.getItem(`zorion_carrinho_checagens_diarias_${carrinhoSelecionadoId}`) || localStorage.getItem("zorion_carrinho_checagens_diarias");
     if (savedDaily) {
       try { setChecagensDiariasLacre(JSON.parse(savedDaily)); } catch { setChecagensDiariasLacre([]); }
     } else { setChecagensDiariasLacre([]); }
 
     // 6. Solicitações de Emergência
-    const savedReqs = localStorage.getItem(`axion_carrinho_solicitacoes_${carrinhoSelecionadoId}`) || localStorage.getItem("axion_carrinho_solicitacoes");
+    const savedReqs = localStorage.getItem(`zorion_carrinho_solicitacoes_${carrinhoSelecionadoId}`) || localStorage.getItem("zorion_carrinho_solicitacoes");
     if (savedReqs) {
       try { setSolicitacoes(JSON.parse(savedReqs)); } catch { setSolicitacoes([]); }
     } else { setSolicitacoes([]); }
@@ -282,11 +282,11 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
 
     const novaLista = [...carrinhos, novoObj];
     setCarrinhos(novaLista);
-    localStorage.setItem("axion_carrinhos_lista", JSON.stringify(novaLista));
+    localStorage.setItem("zorion_carrinhos_lista", JSON.stringify(novaLista));
 
     // Copiar padronização de insumos do carrinho origem (ou DEFAULT_ITEMS)
-    const origemKey = `axion_carrinho_padrao_items_${carrinhoOrigemCopia}`;
-    const padraoOrigemStr = localStorage.getItem(origemKey) || localStorage.getItem("axion_carrinho_padrao_items");
+    const origemKey = `zorion_carrinho_padrao_items_${carrinhoOrigemCopia}`;
+    const padraoOrigemStr = localStorage.getItem(origemKey) || localStorage.getItem("zorion_carrinho_padrao_items");
     let padraoParaCopiar = DEFAULT_ITEMS;
     if (padraoOrigemStr) {
       try {
@@ -297,9 +297,9 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
       }
     }
 
-    localStorage.setItem(`axion_carrinho_padrao_items_${newId}`, JSON.stringify(padraoParaCopiar));
+    localStorage.setItem(`zorion_carrinho_padrao_items_${newId}`, JSON.stringify(padraoParaCopiar));
     const lacreGerado = Math.floor(100000 + Math.random() * 900000).toString();
-    localStorage.setItem(`axion_carrinho_lacre_ativo_${newId}`, lacreGerado);
+    localStorage.setItem(`zorion_carrinho_lacre_ativo_${newId}`, lacreGerado);
 
     addLog(farmaceuticoNome || 'Farmacêutico', "Novo Carrinho", `Criado carrinho "${novoCarrinhoNome}" para o setor "${novoCarrinhoSetor}".`);
     toast.success(`✅ Novo carrinho "${novoCarrinhoNome}" criado com sucesso!`);
@@ -321,7 +321,7 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
     });
 
     setCarrinhos(atualizados);
-    localStorage.setItem("axion_carrinhos_lista", JSON.stringify(atualizados));
+    localStorage.setItem("zorion_carrinhos_lista", JSON.stringify(atualizados));
     toast.success("✅ Dados do carrinho atualizados com sucesso!");
     setEditingCartId(null);
   };
@@ -336,7 +336,7 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
 
     const atualizados = carrinhos.filter(c => c.id !== cartId);
     setCarrinhos(atualizados);
-    localStorage.setItem("axion_carrinhos_lista", JSON.stringify(atualizados));
+    localStorage.setItem("zorion_carrinhos_lista", JSON.stringify(atualizados));
 
     if (carrinhoSelecionadoId === cartId) {
       setCarrinhoSelecionadoId(atualizados[0].id);
@@ -437,10 +437,10 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
 
     const novasChecagens = [novaChecagem, ...checagensMensais];
     setChecagensMensais(novasChecagens);
-    localStorage.setItem(`axion_carrinho_checagens_${carrinhoSelecionadoId}`, JSON.stringify(novasChecagens));
+    localStorage.setItem(`zorion_carrinho_checagens_${carrinhoSelecionadoId}`, JSON.stringify(novasChecagens));
 
     setLacreRegistradoAtual(novoLacreDefinitivo);
-    localStorage.setItem(`axion_carrinho_lacre_ativo_${carrinhoSelecionadoId}`, novoLacreDefinitivo);
+    localStorage.setItem(`zorion_carrinho_lacre_ativo_${carrinhoSelecionadoId}`, novoLacreDefinitivo);
 
     // Limpar inconsistências da lista de alertas da Farmácia pois a Enfermagem auditou o carrinho
     const diariasAtualizadas = checagensDiariasLacre.map(c => {
@@ -455,11 +455,11 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
       return c;
     });
     setChecagensDiariasLacre(diariasAtualizadas);
-    localStorage.setItem(`axion_carrinho_checagens_diarias_${carrinhoSelecionadoId}`, JSON.stringify(diariasAtualizadas));
+    localStorage.setItem(`zorion_carrinho_checagens_diarias_${carrinhoSelecionadoId}`, JSON.stringify(diariasAtualizadas));
 
     // Desbloquear a checagem diária pois a auditoria mensal foi concluída
     setCarrinhoBloqueado(false);
-    localStorage.removeItem(`axion_carrinho_bloqueado_${carrinhoSelecionadoId}`);
+    localStorage.removeItem(`zorion_carrinho_bloqueado_${carrinhoSelecionadoId}`);
 
     toast.success("✅ Checagem Mensal concluída! Carrinho auditado e Checagem Diária liberada.");
     setSelectedChecagem(novaChecagem);
@@ -472,10 +472,10 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
     setChecagensMensais([]);
     setSolicitacoes([]);
     setCarrinhoBloqueado(false);
-    localStorage.removeItem(`axion_carrinho_checagens_diarias_${carrinhoSelecionadoId}`);
-    localStorage.removeItem(`axion_carrinho_checagens_${carrinhoSelecionadoId}`);
-    localStorage.removeItem(`axion_carrinho_solicitacoes_${carrinhoSelecionadoId}`);
-    localStorage.removeItem(`axion_carrinho_bloqueado_${carrinhoSelecionadoId}`);
+    localStorage.removeItem(`zorion_carrinho_checagens_diarias_${carrinhoSelecionadoId}`);
+    localStorage.removeItem(`zorion_carrinho_checagens_${carrinhoSelecionadoId}`);
+    localStorage.removeItem(`zorion_carrinho_solicitacoes_${carrinhoSelecionadoId}`);
+    localStorage.removeItem(`zorion_carrinho_bloqueado_${carrinhoSelecionadoId}`);
     toast.success("✨ Todos os históricos e bloqueios foram limpos para testes!");
   };
 
@@ -560,7 +560,7 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
 
     const novasDiarias = [registroDiario, ...checagensDiariasLacre];
     setChecagensDiariasLacre(novasDiarias);
-    localStorage.setItem(`axion_carrinho_checagens_diarias_${carrinhoSelecionadoId}`, JSON.stringify(novasDiarias));
+    localStorage.setItem(`zorion_carrinho_checagens_diarias_${carrinhoSelecionadoId}`, JSON.stringify(novasDiarias));
 
     if (isConforme) {
       toast.success("✅ Checagem diária realizada: Lacre intacto e conforme!");
@@ -568,7 +568,7 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
       toast.error("🚨 INCONSISTÊNCIA DETECTADA! A Checagem Diária foi BLOQUEADA. É necessário realizar a Checagem Mensal Completa para auditar e liberar o carrinho.");
       addLog(enfermeiroNome, "Alerta Lacre", `Inconsistência no lacre do Carrinho: Registrado ${lacreCorreto} vs Encontrado ${lacreDigitado}`);
       setCarrinhoBloqueado(true);
-      localStorage.setItem(`axion_carrinho_bloqueado_${carrinhoSelecionadoId}`, "true");
+      localStorage.setItem(`zorion_carrinho_bloqueado_${carrinhoSelecionadoId}`, "true");
     }
 
     setNursingView('dashboard');
@@ -626,12 +626,12 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
 
     if (novoLacreEmergencia) {
       setLacreRegistradoAtual(novoLacreEmergencia);
-      localStorage.setItem(`axion_carrinho_lacre_ativo_${carrinhoSelecionadoId}`, novoLacreEmergencia);
+      localStorage.setItem(`zorion_carrinho_lacre_ativo_${carrinhoSelecionadoId}`, novoLacreEmergencia);
     }
 
     const novasSolicitacoes = [novaSolicitacao, ...solicitacoes];
     setSolicitacoes(novasSolicitacoes);
-    localStorage.setItem(`axion_carrinho_solicitacoes_${carrinhoSelecionadoId}`, JSON.stringify(novasSolicitacoes));
+    localStorage.setItem(`zorion_carrinho_solicitacoes_${carrinhoSelecionadoId}`, JSON.stringify(novasSolicitacoes));
 
     // Descontar itens consumidos do Estoque Físico do Carrinho
     const carrinhoId = carrinhoSelecionadoId;
@@ -765,11 +765,11 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
     });
 
     setSolicitacoes(newSolicitacoes);
-    localStorage.setItem(`axion_carrinho_solicitacoes_${carrinhoSelecionadoId}`, JSON.stringify(newSolicitacoes));
+    localStorage.setItem(`zorion_carrinho_solicitacoes_${carrinhoSelecionadoId}`, JSON.stringify(newSolicitacoes));
     setLacreRegistradoAtual(novoLacreFarmacia);
-    localStorage.setItem(`axion_carrinho_lacre_ativo_${carrinhoSelecionadoId}`, novoLacreFarmacia);
+    localStorage.setItem(`zorion_carrinho_lacre_ativo_${carrinhoSelecionadoId}`, novoLacreFarmacia);
     setCarrinhoBloqueado(false);
-    localStorage.removeItem(`axion_carrinho_bloqueado_${carrinhoSelecionadoId}`);
+    localStorage.removeItem(`zorion_carrinho_bloqueado_${carrinhoSelecionadoId}`);
 
     queryClient.invalidateQueries({ queryKey: ['carrinho_estoque_central'] });
     queryClient.invalidateQueries({ queryKey: ['carrinho_estoque_fisico'] });
@@ -2853,7 +2853,7 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full max-w-lg pt-4">
         <button
           onClick={() => {
-            sessionStorage.setItem("axion_carrinho_mode", "pharmacy");
+            sessionStorage.setItem("zorion_carrinho_mode", "pharmacy");
             setViewState("pharmacy");
           }}
           className="p-6 rounded-2xl border-2 border-slate-200 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-500 bg-white dark:bg-slate-900 shadow-md hover:shadow-xl transition-all flex flex-col items-center gap-3 text-center group"
@@ -2869,7 +2869,7 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
 
         <button
           onClick={() => {
-            sessionStorage.setItem("axion_carrinho_mode", "nursing");
+            sessionStorage.setItem("zorion_carrinho_mode", "nursing");
             setViewState("nursing");
           }}
           className="p-6 rounded-2xl border-2 border-slate-200 dark:border-slate-800 hover:border-emerald-500 dark:hover:border-emerald-500 bg-white dark:bg-slate-900 shadow-md hover:shadow-xl transition-all flex flex-col items-center gap-3 text-center group"
@@ -2886,7 +2886,7 @@ export default function CarrinhoParada({ forcedMode = null, embedded = false } =
     </div>
   );
 
-  const activeMode = typeof window !== 'undefined' ? sessionStorage.getItem("axion_carrinho_mode") : null;
+  const activeMode = typeof window !== 'undefined' ? sessionStorage.getItem("zorion_carrinho_mode") : null;
   const effectiveViewState = resolvedForcedMode
     ? resolvedForcedMode
     : (viewState === 'role_selection' && (activeMode === 'pharmacy' || activeMode === 'nursing'))

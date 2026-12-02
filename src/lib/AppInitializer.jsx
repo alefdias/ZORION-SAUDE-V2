@@ -346,9 +346,9 @@ export function AppInitializer({ children }) {
             try {
               sessionStorage.setItem("zorion_active_section", "sentinela");
               sessionStorage.setItem("zorion_selected_module", "sentinela");
-              if (!sessionStorage.getItem("axion_active_user")) {
+              if (!sessionStorage.getItem("zorion_active_user")) {
                 sessionStorage.setItem(
-                  "axion_active_user",
+                  "zorion_active_user",
                   JSON.stringify({
                     id: "sentinela-tv",
                     full_name: "Painel TV Sentinela",

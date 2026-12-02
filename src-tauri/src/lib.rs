@@ -15,7 +15,7 @@ fn speak_pt_br(text: String) -> Result<(), String> {
     let _ = Command::new("pkill").arg("-x").arg("espeak-ng").status();
     // Usa espeak-ng diretamente com voz pt-br (evita bug do WebKitGTK/speech-dispatcher que cai em Afrikaans)
     if Command::new("espeak-ng")
-      .args(["-v", "pt-br", "-s", "145", &clean])
+      .args(["-v", "pt-br", "-s", "145", "--", &clean])
       .spawn()
       .is_ok()
     {
@@ -27,7 +27,7 @@ fn speak_pt_br(text: String) -> Result<(), String> {
       .is_ok()
     {}
     if Command::new("spd-say")
-      .args(["-l", "pt", &clean])
+      .args(["-l", "pt", "--", &clean])
       .spawn()
       .is_ok()
     {

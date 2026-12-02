@@ -596,10 +596,8 @@ ALTER TABLE "PrescricaoPaciente" ADD COLUMN IF NOT EXISTS "assinatura_digital_me
 ALTER TABLE "PrescricaoPaciente" ADD COLUMN IF NOT EXISTS "assinatura_digital_crm" TEXT;
 ALTER TABLE "PrescricaoPaciente" ADD COLUMN IF NOT EXISTS "assinatura_digital_emissor" TEXT;
 
--- Usuário Administrador padrão de fábrica (senha: admin123)
-INSERT INTO "Usuario" ("id", "nome", "login", "senha", "perfil", "primeiro_acesso") 
-VALUES ('user-admin-uuid', 'Administrador', 'admin', 'admin123', 'admin', false)
-ON CONFLICT DO NOTHING;
+-- O administrador inicial é criado pela aplicação (src/api/db.js → ensureBootstrapAdmin)
+-- com senha aleatória por instalação. Não há mais credencial de fábrica.
 
 -- 21. CHAT ZORION (COMUNICAÇÃO MULTI-MÓDULOS)
 CREATE TABLE IF NOT EXISTS "ChatMessage" (

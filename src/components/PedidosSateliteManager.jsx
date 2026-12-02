@@ -53,7 +53,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
   // Permissão de Administrador
   const isAdm = useMemo(() => {
     try {
-      const stored = sessionStorage.getItem("axion_active_user") || localStorage.getItem("pharma_user");
+      const stored = sessionStorage.getItem("zorion_active_user") || localStorage.getItem("pharma_user");
       if (stored) {
         const u = JSON.parse(stored);
         const role = String(u.cargo || u.perfil || u.role || "").toLowerCase();

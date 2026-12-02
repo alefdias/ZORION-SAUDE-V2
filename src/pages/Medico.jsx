@@ -185,7 +185,7 @@ function coverageTone(dataCobertura) {
 function getDoctor() {
   try {
     const raw =
-      sessionStorage.getItem("axion_active_user") ||
+      sessionStorage.getItem("zorion_active_user") ||
       localStorage.getItem("pharma_user");
     return raw ? JSON.parse(raw) : {};
   } catch {
@@ -930,7 +930,7 @@ export default function Medico() {
         rqe: updateData.rqe,
       };
       try {
-        sessionStorage.setItem("axion_active_user", JSON.stringify(updatedDoctor));
+        sessionStorage.setItem("zorion_active_user", JSON.stringify(updatedDoctor));
         localStorage.setItem("pharma_user", JSON.stringify(updatedDoctor));
       } catch {
         // ignore
