@@ -335,7 +335,10 @@ export const moduleSections = [
     name: "Diretoria",
     icon: TrendingUp,
     mainPage: "Diretoria",
-    menu: [{ name: "Painel da Diretoria", icon: TrendingUp, page: "Diretoria" }],
+    menu: [
+      { name: "Indicadores Hospitalares", icon: TrendingUp, page: "Diretoria", tab: "indicadores", defaultTab: true },
+      { name: "Consumo & Farmácia", icon: Package, page: "Diretoria", tab: "farmacia" },
+    ],
   },
   {
     id: "rh",

@@ -1,6 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { db } from "@/api/db";
+import IndicadoresHospitalaresTab from "@/components/diretoria/IndicadoresHospitalaresTab";
 import {
   addMonths,
   differenceInDays,
@@ -33,6 +35,7 @@ import {
   Printer,
   ShieldCheck,
   TrendingDown,
+  TrendingUp,
   Users,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -62,7 +65,23 @@ function texto(valor) {
 
 export default function Diretoria() {
   const { edition } = useEdition();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const [tab, setTabState] = useState(
+    tabParam === "farmacia" ? "farmacia" : "indicadores"
+  );
   const [dataReferencia, setDataReferencia] = useState(() => new Date());
+
+  useEffect(() => {
+    if (tabParam === "farmacia" || tabParam === "indicadores") {
+      setTabState(tabParam);
+    }
+  }, [tabParam]);
+
+  const setTab = (next) => {
+    setTabState(next);
+    setSearchParams({ tab: next }, { replace: true });
+  };
 
   const { data: medicamentos = [], isLoading: loadingMedicamentos } = useQuery({
     queryKey: ["medicamentos"],
@@ -372,6 +391,50 @@ export default function Diretoria() {
 
   return (
     <div className="space-y-5">
+      {/* Navegação de Abas da Diretoria */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs print:hidden">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge className="bg-amber-50 text-amber-800 border-amber-200 gap-1.5 text-[10px] font-black uppercase tracking-wider">
+            <ShieldCheck className="w-3 h-3" />
+            {edition.name} • Somente leitura
+          </Badge>
+          <span className="text-sm font-black text-slate-900">
+            Painel da Diretoria
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5 rounded-xl bg-slate-100 p-1">
+          <button
+            type="button"
+            onClick={() => setTab("indicadores")}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              tab === "indicadores"
+                ? "bg-blue-600 text-white"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <TrendingUp className="w-3.5 h-3.5" />
+            Indicadores Hospitalares
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("farmacia")}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              tab === "farmacia"
+                ? "bg-blue-600 text-white"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <Package className="w-3.5 h-3.5" />
+            Consumo &amp; Farmácia
+          </button>
+        </div>
+      </div>
+
+      {tab === "indicadores" ? (
+        <IndicadoresHospitalaresTab />
+      ) : (
+        <div className="space-y-5">
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
@@ -624,6 +687,8 @@ export default function Diretoria() {
           </div>
         </Card>
       </div>
+        </div>
+      )}
     </div>
   );
 }
