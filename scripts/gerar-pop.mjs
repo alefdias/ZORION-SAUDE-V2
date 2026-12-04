@@ -823,7 +823,7 @@ async function main() {
               perfil: userP,
             });
             localStorage.setItem("pharma_user", u);
-            sessionStorage.setItem("axion_active_user", u);
+            sessionStorage.setItem("zorion_active_user", u);
           },
           { section: p.section, selectedMod: p.selectedMod, perfil }
         );
