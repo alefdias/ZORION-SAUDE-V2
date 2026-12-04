@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import { useWelcome } from "@/lib/AppInitializer";
+import { encerrarSessao } from "@/api/dbConfig";
 import { useEdition } from "@/lib/EditionContext";
 import { TransferenciaAcceptModal } from "@/components/TransferenciaAcceptModal";
 import { ZorionChatWidget } from "@/components/chat/ZorionChatWidget";
@@ -198,6 +199,8 @@ export default function Layout({ children, currentPageName }) {
     } catch {
       // ignore
     }
+    // Invalida o token de sessão no processo Rust.
+    encerrarSessao();
     showWelcome();
   }, [showWelcome]);
 

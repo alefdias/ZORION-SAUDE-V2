@@ -1,3 +1,7 @@
+mod auth;
+mod config;
+mod db;
+mod policy;
 mod sync;
 use std::process::Command;
 use tauri::Manager;
@@ -59,6 +63,8 @@ pub fn run() {
     .plugin(tauri_plugin_log::Builder::new().level(log::LevelFilter::Info).build())
     .plugin(tauri_plugin_dialog::init())
     .setup(|_app| {
+      config::inicializar(_app.handle());
+
       #[cfg(desktop)]
       if let Some(window) = _app.get_webview_window("main") {
           let _ = window.maximize();
@@ -68,8 +74,16 @@ pub fn run() {
     .invoke_handler(tauri::generate_handler![
       sync::test_postgres_connection,
       sync::query_postgres,
+      sync::query_postgres_params,
       sync::execute_postgres,
+      sync::execute_postgres_params,
       sync::start_db_listener,
+      config::salvar_configuracao_servidor,
+      config::carregar_configuracao_servidor,
+      auth::hash_password,
+      auth::autenticar_usuario,
+      auth::validar_sessao,
+      auth::encerrar_sessao,
       speak_pt_br,
       stop_speak_pt_br
     ])

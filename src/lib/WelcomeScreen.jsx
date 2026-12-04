@@ -396,9 +396,14 @@ export function WelcomeScreen({ onEnter }) {
         if (autenticado) user = mapDbUsers([autenticado])[0];
       } catch (err) {
         console.warn("Erro ao autenticar no Postgres", err);
-        toast.error(
-          "Não foi possível validar o login. Verifique a conexão com o servidor."
-        );
+        const mensagem = String(err?.message || err || "");
+        if (mensagem.includes("lockout:")) {
+          toast.error(mensagem.replace(/^.*lockout:\s*/, ""));
+        } else {
+          toast.error(
+            "Não foi possível validar o login. Verifique a conexão com o servidor."
+          );
+        }
         return;
       }
 

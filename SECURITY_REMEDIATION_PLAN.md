@@ -2,7 +2,7 @@
 
 Derivado de [`SECURITY_REVIEW.md`](./SECURITY_REVIEW.md). Ordenado por **redução de risco por hora de trabalho**, não por severidade pura: os itens do Sprint 0 fecham as portas que tornam os demais exploráveis.
 
-> **Status (2026-12-02):** a Onda 1 já foi aplicada (credenciais fixas, `DELETE` de inicialização, `--` no TTS, dependências, projeção sem senha e auditoria sanitizada). A Onda 2 também: CSP estrita, `document.write` eliminado com escape dos relatórios e capacidades Tauri reduzidas. Ver [Onda 1](./SECURITY_REVIEW.md#status-de-remediação--onda-1-2026-12-02) e [Onda 2](./SECURITY_REVIEW.md#status-de-remediação--onda-2-2026-12-02). Permanecem abertos C1, C3, C4, H1, H2, H3, H5, H8 e H9.
+> **Status (2026-12-04):** a Onda 1 já foi aplicada (credenciais fixas, `DELETE` de inicialização, `--` no TTS, dependências, projeção sem senha e auditoria sanitizada). A Onda 2 também: CSP estrita, `document.write` eliminado com escape dos relatórios e capacidades Tauri reduzidas. A Onda 3A fechou C3 e mitigou C1/C4/H1/H2/H9: Argon2id, lockout, sessão em memória, senha do banco no cofre do SO, `postgres::Config` e gate de SQL no Rust. Ver [Onda 1](./SECURITY_REVIEW.md#status-de-remediação--onda-1-2026-12-02), [Onda 2](./SECURITY_REVIEW.md#status-de-remediação--onda-2-2026-12-02) e [Onda 3A](./SECURITY_REVIEW.md#status-de-remediação--onda-3a-2026-12-04). Permanecem abertos a camada tipada (C1 definitivo), TLS/papéis (C4), H3, H5 e H8.
 
 Regra de ouro: **o renderer nunca deve poder executar SQL arbitrário nem guardar a senha do banco.** Enquanto C1 e C4 existirem, qualquer outra correção é contornável.
 

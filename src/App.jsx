@@ -12,6 +12,7 @@ import { EditionProvider, useEdition } from '@/lib/EditionContext';
 import { getEdition } from '@/config/editions';
 import { toast, Toaster as SonnerToaster } from "sonner";
 import { useMidnightReload } from './hooks/useMidnightReload';
+import { getPgConfig, isConfigured } from '@/api/dbConfig';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 
@@ -196,13 +197,11 @@ function App() {
 
     const cleanMetades = async () => {
       try {
-        const ip = localStorage.getItem('pg_ip');
-        const dbName = localStorage.getItem('pg_db');
-        const password = localStorage.getItem('pg_pass');
-        if (!ip || !password) return;
+        if (!isConfigured()) return;
+        const { ip, dbName, user, password } = getPgConfig();
 
         await invoke('execute_postgres', {
-          ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password,
+          ip, dbName, user, password,
           query: `
             ALTER TABLE "PrescricaoPaciente" ADD COLUMN IF NOT EXISTS "isMetade08" BOOLEAN DEFAULT false;
             ALTER TABLE "PrescricaoPaciente" ADD COLUMN IF NOT EXISTS "isMetade14" BOOLEAN DEFAULT false;
@@ -226,16 +225,14 @@ function App() {
 
     const checkForChanges = async () => {
       try {
-        const ip = localStorage.getItem('pg_ip');
-        const dbName = localStorage.getItem('pg_db');
-        const password = localStorage.getItem('pg_pass');
-        if (!ip || !password) return;
+        if (!isConfigured()) return;
+        const { ip, dbName, user, password } = getPgConfig();
 
         // 1. Mudança global nas tabelas
         const raw = await invoke('query_postgres', {
           ip,
           dbName,
-          user: localStorage.getItem("pg_user") || "postgres",
+          user,
           password,
           query: `SELECT (n_tup_ins + n_tup_upd + n_tup_del + n_tup_hot_upd)::text as cnt
                   FROM pg_stat_user_tables
@@ -256,7 +253,7 @@ function App() {
         const rawPacientes = await invoke('query_postgres', {
           ip,
           dbName,
-          user: localStorage.getItem("pg_user") || "postgres",
+          user,
           password,
           query: `SELECT id, nome, "alaNome", leito, created_at 
                   FROM "Paciente" 

@@ -34,16 +34,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-
-function getPgConfig() {
-  const ip = localStorage.getItem("pg_ip");
-  const dbName = localStorage.getItem("pg_db");
-  const password = localStorage.getItem("pg_pass");
-  if (!ip || !password) {
-    throw new Error("PostgreSQL não configurado.");
-  }
-  return { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password };
-}
+import { getPgConfig } from "@/api/dbConfig";
 
 export function TrocaLoteValidadeModal({
   open,

@@ -8,6 +8,7 @@
 
 import { useEffect, useState, createContext, useContext } from "react";
 import { initializeApp, initSyncManager } from "@/api/syncManager";
+import { carregarConfiguracaoBanco } from "@/api/dbConfig";
 import { getEdition } from "@/config/editions";
 import { ZorionLogo } from "@/components/ZorionLogo";
 import {
@@ -373,6 +374,10 @@ export function AppInitializer({ children }) {
 
     async function start() {
       try {
+        // Carrega a configuração do servidor (e migra a senha legada para o
+        // cofre do SO) antes de qualquer consulta ao banco.
+        await carregarConfiguracaoBanco();
+
         // A edição Diretoria usa usuário PostgreSQL somente leitura.
         // Não executa DDL/UPDATE de inicialização.
         if (getEdition().readOnly) {

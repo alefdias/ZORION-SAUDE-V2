@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { carregarConfiguracaoBanco, getPgConfig, isConfigured } from "@/api/dbConfig";
 
 export function useSyncStatus() {
     return {
@@ -13,11 +14,10 @@ export function scheduleSyncAfterWrite() {}
 export async function getPendingDetails() { return []; }
 export function getLastSync() { return new Date().toISOString(); }
 export async function initializeApp() { 
+    await carregarConfiguracaoBanco();
     try {
-        const ip = localStorage.getItem("pg_ip");
-        const dbName = localStorage.getItem("pg_db");
-        const password = localStorage.getItem("pg_pass");
-        if (ip && password) {
+        if (isConfigured()) {
+            const { ip, dbName, user, password } = getPgConfig();
             const query = `
                 CREATE TABLE IF NOT EXISTS "TransferenciaPendente" (
                     "id" TEXT PRIMARY KEY,
@@ -101,12 +101,12 @@ export async function initializeApp() {
                     "created_at" TEXT
                 );
             `;
-            await invoke("execute_postgres", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password, query });
+            await invoke("execute_postgres", { ip, dbName, user, password, query });
 
             // Limpeza definitiva de metades do banco de dados
             try {
                 await invoke("execute_postgres", {
-                    ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password,
+                    ip, dbName, user, password,
                     query: `
                         DELETE FROM "GavetaPaciente";
                     `
@@ -118,7 +118,7 @@ export async function initializeApp() {
             // Sincronização limpa do nome da ala no cadastro de pacientes com a tabela oficial "Ala"
             try {
                 await invoke("execute_postgres", {
-                    ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password,
+                    ip, dbName, user, password,
                     query: `
                         UPDATE "Paciente" p
                         SET "alaNome" = a."nome"
@@ -133,7 +133,7 @@ export async function initializeApp() {
             // Reconciliação automática do estoque Central e Satélite com a soma de lotes físicos
             try {
                 await invoke("execute_postgres", {
-                    ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password,
+                    ip, dbName, user, password,
                     query: `
                         UPDATE "Medicamento" m
                         SET "estoque_atual" = sub.total_central
@@ -159,7 +159,7 @@ export async function initializeApp() {
 
             // Start PostgreSQL listen/notify loop
             try {
-                await invoke("start_db_listener", { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password });
+                await invoke("start_db_listener", { ip, dbName, user, password });
             } catch (err) {
                 console.warn("DB Listener não suportado/iniciado:", err);
             }

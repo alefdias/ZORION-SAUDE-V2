@@ -38,17 +38,17 @@ Esta seção registra o que já foi corrigido no código após a revisão. O res
 
 | Item | Status | Observação |
 |---|---|---|
-| C1 — proxy SQL aberto | **PENDENTE** | Continua sendo o risco nº 1. Exige substituir `query_postgres`/`execute_postgres` por comandos tipados. |
+| C1 — proxy SQL aberto | **MITIGADO (Onda 3A)** | Gate de SQL no Rust bloqueia DDL destrutivo, escalada de papel, `COPY`, leitura de arquivos e de hashes de senha. O proxy genérico continua existindo para CRUD. Ver seção da Onda 3. |
 | C2 — XSS + CSP | **CORRIGIDO (Onda 2)** | CSP estrita, `document.write` eliminado e relatórios escapados. Ver seção da Onda 2. |
-| C3 — hash/sessão/lockout | **PARCIAL** | A senha ainda é armazenada em texto puro e não há sessão no servidor nem bloqueio por tentativas. Onda 3. |
-| C4 — superusuário/TLS/localStorage | **PENDENTE** | Conexão ainda usa `postgres` + `NoTls` + senha no `localStorage`. Onda 3. |
-| H1 — interpolação SQL | **PENDENTE** | `id` e identificadores continuam concatenados. |
-| H2 — `NoTls` + connection string | **PENDENTE** | `format!` na connection string. |
+| C3 — hash/sessão/lockout | **CORRIGIDO (Onda 3A)** | Argon2id no Rust, migração transparente de senhas legadas, bloqueio de 5 tentativas por 15 min e token de sessão de 8 h em memória. |
+| C4 — superusuário/TLS/localStorage | **PARCIAL (Onda 3A)** | Senha do Postgres saiu do `localStorage` para o cofre do SO; conexão montada com `postgres::Config`. Ainda usa `postgres` + `NoTls`. |
+| H1 — interpolação SQL | **PARCIAL (Onda 3A)** | Login, bootstrap e auditoria usam parâmetros (`$1..$n`). `id`/identificadores do proxy genérico continuam concatenados. |
+| H2 — `NoTls` + connection string | **PARCIAL (Onda 3A)** | `format!` substituído por `postgres::Config` (injeção de connection string fechada). TLS ainda pendente. |
 | H3 — ator da auditoria | **PARCIAL** | Senhas removidas, mas o ator ainda vem de `localStorage.pharma_user`. |
 | H4 — capacidades Tauri | **CORRIGIDO (Onda 2)** | Restam `core:default` e `dialog:allow-open`; plugins `fs`/`shell` removidos. |
 | H5 — schema automático/Sentinela | **PARCIAL** | `DELETE` removido; auto-schema e auto-login da Sentinela continuam. |
 | H8 — backups em texto puro | **PENDENTE** | Ação operacional (criptografia, retenção, cópias avulsas). |
-| H9 — rate limiting/sessão | **PENDENTE** | Sem throttling, bloqueio ou expiração. |
+| H9 — rate limiting/sessão | **MITIGADO (Onda 3A)** | Lockout de login em memória (5 falhas/15 min) e sessão de 8 h. Sem rate limit por IP/rede. |
 
 ### Mudanças de comportamento intencionais
 
@@ -121,6 +121,54 @@ Foco: fechar a porta de entrada do XSS (C2) e reduzir a superfície do IPC (H4).
 - O iframe de impressão herda a CSP da aplicação; por isso os modelos de impressão não podem conter `<script>`. A impressão é disparada por `window.print()` a partir do próprio app.
 - `public/layout_relatorio_estoque_central_satelite.html` contém um `<script>` inline e não é referenciado pelo código. Se for usado dentro do app, precisará ser migrado para módulo externo.
 - A CSP de produção não libera `unsafe-eval`; se alguma biblioteca passar a usar `eval`/`new Function`, o build continua funcionando mas o recurso falha em runtime — o teste de carregamento acima cobre o bundle atual.
+
+---
+
+## Status de remediação — Onda 3A (2026-12-04)
+
+Foco: tirar a senha do banco da webview, trocar o login em texto puro por Argon2id e reduzir o raio de dano do proxy SQL (C1) sem reescrever toda a camada de dados.
+
+### Corrigido nesta onda
+
+| Item | O que foi feito | Arquivos |
+|---|---|---|
+| **C3 — hash de senha** | Login, criação de usuário e troca de senha passam por **Argon2id** gerado no processo Rust. Senhas legadas em texto puro são aceitas uma única vez e regravadas como hash na mesma autenticação. | `src-tauri/src/auth.rs` (novo), `src/api/db.js`, `src/lib/WelcomeScreen.jsx` |
+| **C3/H9 — lockout e sessão** | Após **5 falhas** o login do mesmo identificador fica bloqueado por **15 minutos**. O login bem-sucedido emite um token de sessão de **8 horas**, mantido apenas em memória no Rust e em `sessionStorage` no renderer; o logout invalida o token. | `src-tauri/src/auth.rs`, `src/api/dbConfig.js`, `src/Layout.jsx` |
+| **C4 — senha fora do `localStorage`** | A senha do PostgreSQL é entregue ao Rust e guardada no **cofre do sistema** (Windows Credential Manager / macOS Keychain / keyutils no Linux). O arquivo `server.json` guarda só `ip`/banco/usuário, com permissão `0600`. Na primeira abertura após a atualização, o `pg_pass` legado é migrado e removido do `localStorage`. | `src-tauri/src/config.rs` (novo), `src/api/dbConfig.js` (novo), `src/components/ServerConnectionBadge.jsx` |
+| **H2 — connection string** | A conexão passou a ser montada com `postgres::Config` em vez de `format!`, eliminando injeção de opções (`hostaddr`, `sslmode`) por senha/usuário. | `src-tauri/src/db.rs` (novo), `src-tauri/src/sync.rs` |
+| **C1 — gate de SQL** | Toda instrução de `query_postgres`/`execute_postgres` passa por uma allowlist: `SELECT/INSERT/UPDATE/DELETE/WITH`, transações, `NOTIFY`, `SHOW`, `EXPLAIN` e o DDL usado pelo próprio app (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ADD COLUMN`, `DROP NOT NULL`). Ficam bloqueados `DROP`, `TRUNCATE`, `GRANT/REVOKE`, `COPY`, `SET ROLE`, `pg_read_file`, `pg_shadow`, `pg_authid`, `CREATE FUNCTION/ROLE/EXTENSION`, `ALTER SYSTEM` etc. Consultas `SELECT` que citam a coluna `senha` também são recusadas. | `src-tauri/src/policy.rs` (novo) |
+| **H1 — parâmetros** | Autenticação, bootstrap do admin e auditoria usam comandos parametrizados (`query_postgres_params`/`execute_postgres_params` com `$1..$n`). | `src-tauri/src/sync.rs`, `src/api/db.js` |
+| **Credenciais fora do IPC** | `query_postgres`, `execute_postgres` e `start_db_listener` não recebem mais IP/senha do renderer: o Rust resolve a conexão a partir da configuração guardada. | `src-tauri/src/sync.rs`, `src/api/*.js` |
+
+### Ainda aberto
+
+| Item | Status | Observação |
+|---|---|---|
+| C1 — camada tipada | **PENDENTE** | O gate reduz o dano, mas o renderer ainda executa CRUD arbitrário via SQL. A solução definitiva é substituir o proxy por comandos tipados. |
+| C4 — TLS e papéis | **PENDENTE** | Conexão continua em `NoTls` e, na prática, como `postgres`; `database/security/` e `database/migrations/` seguem inexistentes. |
+| H1 — identificadores | **PARCIAL** | `id` e nomes de coluna do proxy genérico continuam concatenados (valores de texto já são escapados). |
+| Token de sessão | **PARCIAL** | O token é emitido, validado e revogado, mas ainda não é exigido por todos os comandos de banco. |
+| Keyring no Linux | **LIMITAÇÃO** | `linux-native` usa o keyring do kernel (keyutils), que não persiste após reboot. O cofre real é Windows/macOS; no Linux a senha pode precisar ser redigitada por sessão. |
+| Assinatura dos instaladores | **PENDENTE** | Authenticode depende de certificado PFX/thumbprint. |
+
+### Mudanças de comportamento intencionais
+
+- **Senha do banco no cofre.** O campo de senha em Configurações de Servidor abre vazio; deixá-lo em branco mantém a senha já guardada (permite trocar IP/banco sem redigitar). Se o cofre não estiver disponível, a senha vale só até fechar o app.
+- **Login mais lento por design.** Argon2id é propositalmente custoso; o primeiro login após a atualização também regrava o hash legado.
+- **Bloqueio temporário.** Cinco erros seguidos para o mesmo login retornam uma mensagem de espera em vez de “usuário ou senha incorretos”.
+
+### Verificação executada
+
+| Checagem | Resultado |
+|---|---|
+| `cargo test` (política de SQL) | 5/5 PASS |
+| `cargo check` (src-tauri) | PASS |
+| `npm run lint` | PASS |
+| `npm run test:medico` / `test:rh` / `test:enfermagem` | 13/13, 11/11, 6/6 |
+| `npm run build:nir` / `build:central` | PASS |
+| `npm audit` | 0 vulnerabilidades |
+
+> O cofre do sistema e a conexão real com o PostgreSQL **não** foram exercitados neste ambiente Linux (sem sessão gráfica/keychain). A validação de ponta a ponta deve ser feita no Windows/macOS de produção.
 
 ---
 

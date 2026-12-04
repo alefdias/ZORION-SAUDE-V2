@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { getPgConfig, isConfigured, setSessionToken } from "@/api/dbConfig";
 
 // Escapa um valor para uso seguro em literal SQL (evita injeção em campos de texto).
 function sqlLit(value) {
@@ -69,24 +70,22 @@ function gerarSenhaProvisoria() {
 
 /**
  * Valida credenciais no banco e devolve o usuário SEM a coluna senha.
- * Substitui a comparação de senha em texto puro que era feita no cliente.
+ * A comparação acontece no Rust (Argon2id), com bloqueio após 5 falhas.
  */
 export async function autenticarUsuario(login, senha) {
   const termo = String(login || "").trim();
   const senhaInformada = String(senha || "");
   if (!termo || !senhaInformada) return null;
 
-  const { ip, dbName, password } = getPgConfig();
-  const query = `SELECT ${USUARIO_COLUNAS_SEGURAS} FROM "Usuario"
-    WHERE "deleted_at" IS NULL
-      AND (lower("login") = lower(${sqlLit(termo)})
-        OR lower("matricula") = lower(${sqlLit(termo)})
-        OR lower("matricula_empresa") = lower(${sqlLit(termo)}))
-      AND "senha" = ${sqlLit(senhaInformada)}
-    LIMIT 1`;
+  const resposta = await invoke("autenticar_usuario", {
+    login: termo,
+    senha: senhaInformada,
+  });
 
-  const data = await invoke("query_postgres", { ip, dbName, user: pgUser(), password, query });
-  return Array.isArray(data) && data.length > 0 ? data[0] : null;
+  if (!resposta || !resposta.usuario) return null;
+
+  if (resposta.token) setSessionToken(resposta.token);
+  return resposta.usuario;
 }
 
 /**
@@ -95,26 +94,20 @@ export async function autenticarUsuario(login, senha) {
  * em localStorage somente até a troca de senha no primeiro acesso.
  */
 export async function ensureBootstrapAdmin() {
-  const { ip, dbName, password } = getPgConfig();
-
-  const existentes = await invoke("query_postgres", {
-    ip,
-    dbName,
-    user: pgUser(),
-    password,
-    query: `SELECT "id" FROM "Usuario" WHERE "login" = ${sqlLit(BOOTSTRAP_ADMIN_LOGIN)} LIMIT 1`,
+  const existentes = await invoke("query_postgres_params", {
+    query: `SELECT "id" FROM "Usuario" WHERE "login" = $1 LIMIT 1`,
+    params: [BOOTSTRAP_ADMIN_LOGIN],
   });
   if (Array.isArray(existentes) && existentes.length > 0) return null;
 
   const senhaProvisoria = gerarSenhaProvisoria();
+  const hash = await invoke("hash_password", { senha: senhaProvisoria });
   const agora = new Date().toISOString();
-  await invoke("execute_postgres", {
-    ip,
-    dbName,
-    user: pgUser(),
-    password,
+
+  await invoke("execute_postgres_params", {
     query: `INSERT INTO "Usuario" ("id", "nome", "login", "senha", "perfil", "cargo", "primeiro_acesso", "created_at")
-      VALUES (${sqlLit(crypto.randomUUID())}, 'Administrador', ${sqlLit(BOOTSTRAP_ADMIN_LOGIN)}, ${sqlLit(senhaProvisoria)}, 'admin', 'administrador', true, ${sqlLit(agora)})`,
+      VALUES ($1, 'Administrador', $2, $3, 'admin', 'administrador', true, $4)`,
+    params: [crypto.randomUUID(), BOOTSTRAP_ADMIN_LOGIN, hash, agora],
   });
 
   try {
@@ -125,17 +118,7 @@ export async function ensureBootstrapAdmin() {
   return senhaProvisoria;
 }
 
-function getPgConfig() {
-  const ip = localStorage.getItem("pg_ip");
-  const dbName = localStorage.getItem("pg_db");
-  const password = localStorage.getItem("pg_pass");
-  if (!ip || !password) {
-    throw new Error("Postgres não configurado. Vá em Configurações de Servidor.");
-  }
-  return { ip, dbName, password };
-}
-
-async function logAuditoria(entityName, acao, entidadeId, detalhes, ip, dbName, password) {
+async function logAuditoria(entityName, acao, entidadeId, detalhes) {
   try {
     const user = JSON.parse(localStorage.getItem("pharma_user") || "null");
     const userName = user ? (user.nome || user.login || "Sistema") : "Sistema";
@@ -143,9 +126,20 @@ async function logAuditoria(entityName, acao, entidadeId, detalhes, ip, dbName, 
     const now = new Date().toISOString();
     const safeDetalhes = serializarDetalhes(detalhes);
 
-    const q = `INSERT INTO "Auditoria" ("id", "acao", "entidade", "entidade_id", "detalhes", "usuario", "data_hora", "created_at") 
-               VALUES (${sqlLit(auditId)}, ${sqlLit(acao)}, ${sqlLit(entityName)}, ${sqlLit(entidadeId)}, ${sqlLit(safeDetalhes)}, ${sqlLit(userName)}, ${sqlLit(now)}, ${sqlLit(now)})`;
-    await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: q });
+    await invoke("execute_postgres_params", {
+      query: `INSERT INTO "Auditoria" ("id", "acao", "entidade", "entidade_id", "detalhes", "usuario", "data_hora", "created_at")
+              VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      params: [
+        auditId,
+        acao,
+        entityName,
+        entidadeId,
+        safeDetalhes,
+        userName,
+        now,
+        now,
+      ],
+    });
   } catch (e) {
     console.warn("[db.js] Falha ao registrar auditoria silenciosamente:", e);
   }
@@ -1281,6 +1275,29 @@ async function sanitizePrescricoesDb(ip, dbName, password) {
 
 // ─── Proxy de entidade - 100% Postgres ───────────────────────────────────
 
+/**
+ * Usuários guardam a senha como hash Argon2id. O hash é gerado no Rust e o
+ * texto puro nunca é gravado nem devolvido ao restante do app.
+ */
+async function prepararDadosUsuario(entityName, data) {
+  if (entityName !== "Usuario" || !data || typeof data.senha !== "string") {
+    return data;
+  }
+
+  const senha = data.senha;
+  if (!senha || senha.startsWith("$argon2")) return data;
+
+  const hash = await invoke("hash_password", { senha });
+  return { ...data, senha: hash };
+}
+
+function retornoUsuario(entityName, registro) {
+  if (entityName !== "Usuario") return registro;
+  const copia = { ...registro };
+  delete copia.senha;
+  return copia;
+}
+
 const createEntityProxy = (entityName) => ({
   list: async (orderBy) => {
     const { ip, dbName, password } = getPgConfig();
@@ -1405,11 +1422,12 @@ const createEntityProxy = (entityName) => ({
 
   create: async (data) => {
     const { ip, dbName, password } = getPgConfig();
-    if (!data.id) data.id = crypto.randomUUID();
-    if (!data.created_at) data.created_at = new Date().toISOString();
+    const registro = { ...(await prepararDadosUsuario(entityName, data)) };
+    if (!registro.id) registro.id = crypto.randomUUID();
+    if (!registro.created_at) registro.created_at = new Date().toISOString();
 
-    const cols = Object.keys(data).map(k => `"${k}"`).join(", ");
-    const vals = Object.values(data).map(v => {
+    const cols = Object.keys(registro).map(k => `"${k}"`).join(", ");
+    const vals = Object.values(registro).map(v => {
       if (v === null || v === undefined || v === "") return "NULL";
       if (typeof v === "boolean") return v ? "true" : "false";
       if (typeof v === "number") return v.toString();
@@ -1420,9 +1438,9 @@ const createEntityProxy = (entityName) => ({
     try {
       await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
       if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
-        await logAuditoria(entityName, 'Criar', data.id, `Criação de registro`, ip, dbName, password);
+        await logAuditoria(entityName, 'Criar', registro.id, `Criação de registro`);
       }
-      return data;
+      return retornoUsuario(entityName, registro);
     } catch (e) {
       // Só reaplica quando o problema é estrutura (coluna/tabela ausente).
       // Em erro de rede/timeout o INSERT pode ter sido gravado: repetir aqui
@@ -1434,9 +1452,9 @@ const createEntityProxy = (entityName) => ({
       try {
         await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
         if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
-          await logAuditoria(entityName, 'Criar', data.id, `Criação de registro`, ip, dbName, password);
+          await logAuditoria(entityName, 'Criar', registro.id, `Criação de registro`);
         }
-        return data;
+        return retornoUsuario(entityName, registro);
       } catch (finalErr) {
         throw new Error(`${finalErr} | QUERY: ${query}`);
       }
@@ -1445,9 +1463,10 @@ const createEntityProxy = (entityName) => ({
 
   update: async (id, data) => {
     const { ip, dbName, password } = getPgConfig();
+    const registro = await prepararDadosUsuario(entityName, data);
     
-    const updates = Object.keys(data).filter(k => k !== "id").map(k => {
-      let v = data[k];
+    const updates = Object.keys(registro).filter(k => k !== "id").map(k => {
+      let v = registro[k];
       let valStr;
       if (v === null || v === undefined || v === "") valStr = "NULL";
       else if (typeof v === "boolean") valStr = v ? "true" : "false";
@@ -1456,15 +1475,15 @@ const createEntityProxy = (entityName) => ({
       return `"${k}" = ${valStr}`;
     }).join(", ");
     
-    if (!updates) return data;
+    if (!updates) return retornoUsuario(entityName, registro);
 
     const query = `UPDATE "${entityName}" SET ${updates} WHERE "id" = '${id}'; NOTIFY table_change, '${entityName}'; NOTIFY app_update, '${entityName}';`;
     try {
       await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
       if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
-        await logAuditoria(entityName, 'Atualizar', id, data, ip, dbName, password);
+        await logAuditoria(entityName, 'Atualizar', id, registro);
       }
-      return data;
+      return retornoUsuario(entityName, registro);
     } catch (e) {
       // Só reaplica quando o problema é estrutura (coluna/tabela ausente).
       // Em erro de rede/timeout o INSERT pode ter sido gravado: repetir aqui
@@ -1476,9 +1495,9 @@ const createEntityProxy = (entityName) => ({
       try {
         await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
         if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
-          await logAuditoria(entityName, 'Atualizar', id, data, ip, dbName, password);
+          await logAuditoria(entityName, 'Atualizar', id, registro);
         }
-        return data;
+        return retornoUsuario(entityName, registro);
       } catch (finalErr) {
         throw new Error(`${finalErr} | QUERY: ${query}`);
       }
@@ -1504,7 +1523,7 @@ const createEntityProxy = (entityName) => ({
             for (let q of queries) {
                 try { await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: q }); } catch (e) {}
             }
-            await logAuditoria(entityName, 'Excluir', id, `Exclusão em cascata do Medicamento`, ip, dbName, password);
+            await logAuditoria(entityName, 'Excluir', id, `Exclusão em cascata do Medicamento`);
             return;
         } else if (entityName === "Lote") {
             // Soft delete Lote and cascade
@@ -1516,7 +1535,7 @@ const createEntityProxy = (entityName) => ({
             for (let q of queries) {
                 try { await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: q }); } catch (e) {}
             }
-            await logAuditoria(entityName, 'Excluir', id, `Exclusão em cascata do Lote`, ip, dbName, password);
+            await logAuditoria(entityName, 'Excluir', id, `Exclusão em cascata do Lote`);
             return;
         } else {
             query = `UPDATE "${entityName}" SET deleted_at = CURRENT_TIMESTAMP WHERE "id" = '${id}'`;
@@ -1528,7 +1547,7 @@ const createEntityProxy = (entityName) => ({
     try {
       await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
       if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
-        await logAuditoria(entityName, 'Excluir', id, `Registro excluído com sucesso`, ip, dbName, password);
+        await logAuditoria(entityName, 'Excluir', id, `Registro excluído com sucesso`);
       }
       return id;
     } catch (e) {
@@ -1542,7 +1561,7 @@ const createEntityProxy = (entityName) => ({
       try {
         await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
         if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
-          await logAuditoria(entityName, 'Excluir', id, `Registro excluído com sucesso`, ip, dbName, password);
+          await logAuditoria(entityName, 'Excluir', id, `Registro excluído com sucesso`);
         }
         return id;
       } catch (finalErr) {
@@ -1560,19 +1579,25 @@ export async function registrarAuditoria(acao, entidade, entidadeId, detalhes) {
     const userName = user ? (user.nome || user.login || "Sistema") : "Sistema";
     const auditId = crypto.randomUUID();
     const now = new Date().toISOString();
-    let safeDetalhes = "";
-    if (typeof detalhes === "object") {
-      safeDetalhes = serializarDetalhes(detalhes);
-    } else {
-      safeDetalhes = detalhes || "";
-    }
-    const safeDetalhesEscaped = safeDetalhes.replace(/'/g, "''");
-    const { ip, dbName, password } = getPgConfig();
-    if (!ip || !dbName) return;
+    const safeDetalhes =
+      typeof detalhes === "object" ? serializarDetalhes(detalhes) : detalhes || "";
+
+    if (!isConfigured()) return;
     await autoEnsureTable("Auditoria");
-    const q = `INSERT INTO "Auditoria" ("id", "acao", "entidade", "entidade_id", "detalhes", "usuario", "data_hora", "created_at") 
-               VALUES ('${auditId}', '${acao}', '${entidade}', '${entidadeId || ''}', '${safeDetalhesEscaped}', '${userName}', '${now}', '${now}')`;
-    await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: q });
+    await invoke("execute_postgres_params", {
+      query: `INSERT INTO "Auditoria" ("id", "acao", "entidade", "entidade_id", "detalhes", "usuario", "data_hora", "created_at")
+              VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      params: [
+        auditId,
+        acao,
+        entidade,
+        entidadeId || "",
+        safeDetalhes,
+        userName,
+        now,
+        now,
+      ],
+    });
   } catch (e) {
     console.warn("[db.js] Falha ao registrar auditoria:", e);
   }

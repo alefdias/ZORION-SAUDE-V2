@@ -1,14 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-
-function getPgConfig() {
-  const ip = localStorage.getItem("pg_ip");
-  const dbName = localStorage.getItem("pg_db") || "zorionv2";
-  const password = localStorage.getItem("pg_pass");
-  if (!ip || !password) {
-    throw new Error("PostgreSQL não configurado.");
-  }
-  return { ip, dbName, user: localStorage.getItem("pg_user") || "postgres", password };
-}
+import { getPgConfig } from "@/api/dbConfig";
 
 function esc(val) {
   return String(val ?? "").replace(/'/g, "''");

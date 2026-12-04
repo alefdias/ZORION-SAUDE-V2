@@ -7,6 +7,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { autenticarUsuario, ensureBootstrapAdmin } from "@/api/db";
+import {
+  carregarConfiguracaoBanco,
+  configuracaoAtual,
+  isConfigured,
+  salvarConfiguracaoBanco,
+} from "@/api/dbConfig";
 
 export function ServerConnectionBadge() {
   const [status, setStatus] = useState("checking");
@@ -21,29 +27,47 @@ export function ServerConnectionBadge() {
   const [techPass, setTechPass] = useState("");
   const [techError, setTechError] = useState("");
 
-  // Campos de conexão
-  const [ip, setIp] = useState(() => {
-    const saved = localStorage.getItem("pg_ip");
-    return (saved && saved !== "localhost") ? saved : "127.0.0.1";
-  });
-  const [dbName, setDbName] = useState(localStorage.getItem("pg_db") || "zorionv2");
-  const [dbUser, setDbUser] = useState(localStorage.getItem("pg_user") || "postgres");
-  const [password, setPassword] = useState(localStorage.getItem("pg_pass") || "");
+  // Campos de conexão (a senha nunca é lida de volta do cofre)
+  const [ip, setIp] = useState(() => configuracaoAtual().ip || "127.0.0.1");
+  const [dbName, setDbName] = useState(
+    () => configuracaoAtual().dbName || "zorionv2"
+  );
+  const [dbUser, setDbUser] = useState(
+    () => configuracaoAtual().user || "postgres"
+  );
+  const [password, setPassword] = useState("");
 
   useEffect(() => {
-    checkConnection();
+    let ativo = true;
+    carregarConfiguracaoBanco().then(() => {
+      if (!ativo) return;
+      const atual = configuracaoAtual();
+      if (atual.ip) setIp(atual.ip);
+      if (atual.dbName) setDbName(atual.dbName);
+      if (atual.user) setDbUser(atual.user);
+      checkConnection();
+    });
+    return () => {
+      ativo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const checkConnection = async () => {
-    const savedIp   = localStorage.getItem("pg_ip");
-    const savedDb   = localStorage.getItem("pg_db");
-    const savedUser = localStorage.getItem("pg_user") || "postgres";
-    const savedPass = localStorage.getItem("pg_pass");
+    if (!isConfigured()) {
+      setStatus("off");
+      return;
+    }
 
-    if (!savedIp || !savedPass) { setStatus("off"); return; }
-
+    const atual = configuracaoAtual();
     try {
-      await invoke("test_postgres_connection", { ip: savedIp, dbName: savedDb, user: savedUser, password: savedPass });
+      await invoke("test_postgres_connection", {
+        ip: atual.ip,
+        dbName: atual.dbName,
+        user: atual.user,
+        // Vazio: o Rust usa a senha guardada no cofre.
+        password: "",
+      });
       setStatus("on");
     } catch {
       setStatus("off");
@@ -52,14 +76,8 @@ export function ServerConnectionBadge() {
 
   // Clique no badge → login técnico (ou setup inicial se ainda não há banco)
   const handleBadgeClick = () => {
-    let configurado = false;
-    try {
-      configurado = Boolean(localStorage.getItem("pg_ip") && localStorage.getItem("pg_pass"));
-    } catch {
-      configurado = false;
-    }
-
-    if (!configurado) {
+    const atual = configuracaoAtual();
+    if (!isConfigured() || !atual.temSenha) {
       setConfigModalOpen(true);
       return;
     }
@@ -98,17 +116,28 @@ export function ServerConnectionBadge() {
 
   // Testa e salva conexão
   const handleTestAndSave = async () => {
-    if (!ip || !dbName || !password) {
+    const atual = configuracaoAtual();
+    if (!ip || !dbName || (!password && !atual.temSenha)) {
       toast.error("Preencha todos os campos do servidor.");
       return;
     }
     setIsTesting(true);
     try {
-      const msg = await invoke("test_postgres_connection", { ip, dbName, user: dbUser || "postgres", password });
-      localStorage.setItem("pg_ip",   ip);
-      localStorage.setItem("pg_db",   dbName);
-      localStorage.setItem("pg_user", dbUser || "postgres");
-      localStorage.setItem("pg_pass", password);
+      const usuarioBanco = dbUser || "postgres";
+      const msg = await invoke("test_postgres_connection", {
+        ip,
+        dbName,
+        user: usuarioBanco,
+        password,
+      });
+
+      await salvarConfiguracaoBanco({
+        ip,
+        dbName,
+        user: usuarioBanco,
+        password,
+      });
+      setPassword("");
 
       // Primeira instalação: cria o admin com senha aleatória por instalação.
       const senhaProvisoria = await ensureBootstrapAdmin().catch(() => null);
@@ -220,7 +249,16 @@ export function ServerConnectionBadge() {
             </div>
             <div className="space-y-2">
               <Label>Senha do Postgres</Label>
-              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Senha do banco" />
+              <Input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={
+                  configuracaoAtual().temSenha
+                    ? "Deixe em branco para manter a senha guardada"
+                    : "Senha do banco"
+                }
+              />
             </div>
           </div>
           <div className="flex justify-end gap-2">
