@@ -1,4 +1,4 @@
-param(
+﻿param(
   [string]$Edition = "all",
   [switch]$SkipBuild
 )
@@ -30,6 +30,8 @@ $TargetEditions = if ($Edition -eq "all") {
 }
 
 New-Item -ItemType Directory -Force -Path (Join-Path $PSScriptRoot "output") | Out-Null
+$TmpDir = Join-Path $PSScriptRoot "tmp"
+New-Item -ItemType Directory -Force -Path $TmpDir | Out-Null
 
 foreach ($ed in $TargetEditions) {
   $cfg = $EditionsMap.$ed
@@ -54,6 +56,31 @@ foreach ($ed in $TargetEditions) {
     throw "Executável não encontrado: $ExePath"
   }
 
+  $InfoBefore = Join-Path $TmpDir "LEIA-ME-ANTES-$ed.txt"
+  $InfoAfter = Join-Path $TmpDir "LEIA-ME-DEPOIS-$ed.txt"
+
+  @(
+    "============================================================"
+    "  $($cfg.name) (v$AppVersion)"
+    "============================================================"
+    ""
+    $cfg.welcomeMessage
+    ""
+    "Este instalador configurará o módulo $($cfg.name) de forma"
+    "independente no seu computador, com atalhos e ícone próprios."
+  ) | Set-Content -Path $InfoBefore -Encoding UTF8
+
+  @(
+    "============================================================"
+    "  Instalação concluída — $($cfg.name)"
+    "============================================================"
+    ""
+    $cfg.finishMessage
+    ""
+    "Dica: Caso precise de suporte técnico, utilize o botão"
+    "'Suporte TI' no topo do sistema para abrir um chamado."
+  ) | Set-Content -Path $InfoAfter -Encoding UTF8
+
   & $Iscc `
     "/DAppEdition=$ed" `
     "/DAppName=$($cfg.name)" `
@@ -64,6 +91,8 @@ foreach ($ed in $TargetEditions) {
     "/DFinishMsg=$($cfg.finishMessage)" `
     "/DExePath=$ExePath" `
     "/DIconPath=$IconPath" `
+    "/DInfoBeforePath=$InfoBefore" `
+    "/DInfoAfterPath=$InfoAfter" `
     $IssPath
 
   if ($LASTEXITCODE -ne 0) {

@@ -26,6 +26,12 @@
 #ifndef IconPath
   #define IconPath "..\src-tauri\icons\icon.ico"
 #endif
+#ifndef InfoBeforePath
+  #define InfoBeforePath ""
+#endif
+#ifndef InfoAfterPath
+  #define InfoAfterPath ""
+#endif
 
 [Setup]
 AppId={#AppId}
@@ -38,6 +44,13 @@ AllowNoIcons=yes
 OutputDir=output
 OutputBaseFilename={#AppBinary}-{#AppVersion}-Setup
 SetupIconFile={#IconPath}
+UninstallDisplayIcon={app}\icon.ico
+#if InfoBeforePath != ""
+InfoBeforeFile={#InfoBeforePath}
+#endif
+#if InfoAfterPath != ""
+InfoAfterFile={#InfoAfterPath}
+#endif
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -55,11 +68,12 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#ExePath}"; DestDir: "{app}"; DestName: "{#AppBinary}.exe"; Flags: ignoreversion
+Source: "{#IconPath}"; DestDir: "{app}"; DestName: "icon.ico"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\{#AppName}"; Filename: "{app}\{#AppBinary}.exe"
-Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppBinary}.exe"; Tasks: desktopicon
+Name: "{group}\{#AppName}"; Filename: "{app}\{#AppBinary}.exe"; IconFilename: "{app}\icon.ico"
+Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"; IconFilename: "{app}\icon.ico"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppBinary}.exe"; IconFilename: "{app}\icon.ico"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\{#AppBinary}.exe"; Description: "{cm:LaunchProgram,{#StringChange(AppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
