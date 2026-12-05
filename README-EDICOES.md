@@ -10,7 +10,7 @@
 
 Repositório: `https://github.com/alefdias/ZORION-SAUDE-V2`
 
-Um código, um banco, **doze executáveis** separados.
+Um código, um banco, **treze executáveis** separados.
 
 ## Edições
 
@@ -27,6 +27,7 @@ Um código, um banco, **doze executáveis** separados.
 | `terapia_ocupacional` | Terapia Ocupacional | Avaliação, plano, metas, atendimentos e alta |
 | `servico_social` | ServicoSocial | Estudo social, atendimentos, visitas, benefícios e alta |
 | `nir` | NIR | Núcleo Interno de Regulação: leitos, fila, transferências e altas |
+| `sentinela` | Sentinela | Painel TV de segurança do paciente e alertas em tempo real |
 | `etiquetadora` | Etiquetadora | Codificação unitizada e etiquetas HL7 ao tracker |
 | `carrinho` | CarrinhoParada | Desativado até o módulo ficar pronto |
 
@@ -48,6 +49,7 @@ npm run tauri:dev:enfermagem
 npm run tauri:dev:to
 npm run tauri:dev:ss
 npm run tauri:dev:nir
+npm run tauri:dev:sentinela
 npm run tauri:dev:etiquetadora
 ```
 
@@ -65,6 +67,8 @@ Ou pelo atalho:
 /home/alef/zorion-v2-dev.sh to
 /home/alef/zorion-v2-dev.sh ss
 /home/alef/zorion-v2-dev.sh nir
+/home/alef/zorion-v2-dev.sh sentinela
+/home/alef/zorion-v2-dev.sh etiquetadora
 ```
 
 > `tauri:dev` já inicia o Vite. Não rode `npm run dev:<edicao>` ao mesmo tempo.

@@ -68,6 +68,7 @@ O foco é a operação de uma clínica/hospital psiquiátrico:
 | **Terapia Ocupacional** | Avaliação, escalas, plano, metas, atendimentos, grupos, visitas, adaptações, anexos e alta |
 | **Serviço Social** | Estudo social, atendimentos, visitas, encaminhamentos, benefícios, alta e relatório CRESS |
 | **NIR** | Núcleo Interno de Regulação: mapa de leitos, solicitações, fila, transferências, altas, regulação externa e indicadores |
+| **Sentinela** | Painel TV de segurança do paciente e alertas em tempo real |
 | **Etiquetadora** | Códigos unitizados por medicamento e envio das etiquetas ao tracker HL7 (TCP 21000) |
 | **RT** | Responsabilidade técnica, Portaria 344, auditoria e relatórios |
 | **Diretoria** | Indicadores e relatórios somente leitura |
@@ -91,6 +92,7 @@ O foco é a operação de uma clínica/hospital psiquiátrico:
 | Terapia Ocupacional | `zorion-to` | 5182 | `zorion_to` |
 | Serviço Social | `zorion-ss` | 5183 | `zorion_ss` |
 | NIR | `zorion-nir` | 5184 | `zorion_nir` |
+| Sentinela | `zorion-sentinela` | 5185 | `zorion_sentinela` |
 | Etiquetadora | `zorion-etiquetadora` | 5186 | `zorion_etiquetadora` |
 
 O Carrinho está desativado em `src/config/editions.js` e não entra na matriz de
@@ -140,6 +142,7 @@ npm run dev:enfermagem
 npm run dev:to
 npm run dev:ss
 npm run dev:nir
+npm run dev:sentinela
 npm run dev:etiquetadora
 ```
 
@@ -152,6 +155,7 @@ npm run tauri:dev:medico
 npm run tauri:dev:to
 npm run tauri:dev:ss
 npm run tauri:dev:nir
+npm run tauri:dev:sentinela
 npm run tauri:dev:etiquetadora
 ```
 
