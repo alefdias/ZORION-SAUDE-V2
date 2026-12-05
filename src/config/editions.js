@@ -28,6 +28,7 @@ export const EDITIONS = {
       "Entradas",
       "Estoque",
       "CentralVencimentos",
+      "Etiquetadora",
     ],
   },
 

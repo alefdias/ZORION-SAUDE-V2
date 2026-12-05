@@ -25,6 +25,7 @@ const CENTRAL_PAGES = [
   "Movimentacoes",
   "Estoque",
   "CentralVencimentos",
+  "Etiquetadora",
 ];
 
 const RT_PAGES = [

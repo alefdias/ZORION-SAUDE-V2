@@ -160,6 +160,7 @@ const ensureTableQuery = {
     ALTER TABLE "Medicamento" ADD COLUMN IF NOT EXISTS "concentracao" TEXT;
     ALTER TABLE "Medicamento" ADD COLUMN IF NOT EXISTS "padronizado" BOOLEAN DEFAULT false;
     ALTER TABLE "Medicamento" ADD COLUMN IF NOT EXISTS "is_mav" BOOLEAN DEFAULT false;
+    ALTER TABLE "Medicamento" ADD COLUMN IF NOT EXISTS "codigo_base" TEXT;
     ALTER TABLE "Medicamento" ADD COLUMN IF NOT EXISTS "nome_comercial" TEXT;
     ALTER TABLE "Medicamento" ADD COLUMN IF NOT EXISTS "principio_ativo" TEXT;
     ALTER TABLE "Medicamento" ADD COLUMN IF NOT EXISTS "categoria" TEXT;
@@ -204,6 +205,45 @@ const ensureTableQuery = {
     SET "codigo" = 'MED-' || LPAD((GREATEST((SELECT max_num FROM base), 5000) + sc.rn)::TEXT, 4, '0')
     FROM sem_cod sc
     WHERE m."id" = sc."id";
+    UPDATE "Medicamento" SET "codigo_base" = LPAD(SUBSTRING("codigo" FROM 5), 3, '0')
+      WHERE ("codigo_base" IS NULL OR TRIM("codigo_base") = '') AND "codigo" ~ '^MED-[0-9]+$';
+    WITH base AS (
+      SELECT COALESCE(MAX(CASE WHEN "codigo_base" ~ '^[0-9]+$' THEN "codigo_base"::INTEGER ELSE 0 END), 0) AS max_num
+      FROM "Medicamento"
+    ),
+    sem_base AS (
+      SELECT "id", ROW_NUMBER() OVER (ORDER BY "nome", "id") AS rn
+      FROM "Medicamento"
+      WHERE "codigo_base" IS NULL OR TRIM("codigo_base") = ''
+    )
+    UPDATE "Medicamento" m
+    SET "codigo_base" = LPAD(((SELECT max_num FROM base) + sb.rn)::TEXT, 3, '0')
+    FROM sem_base sb
+    WHERE m."id" = sb."id";
+    CREATE INDEX IF NOT EXISTS "ix_medicamento_codigo_base" ON "Medicamento" ("codigo_base");
+  `,
+  MedicamentoEtiqueta: `
+    CREATE TABLE IF NOT EXISTS "MedicamentoEtiqueta" (
+        "id" TEXT PRIMARY KEY,
+        "medicamento_id" TEXT,
+        "medicamento_nome" TEXT,
+        "concentracao" TEXT,
+        "codigo_base" TEXT,
+        "sequencial" INTEGER,
+        "codigo" TEXT,
+        "lote_id" TEXT,
+        "numero_lote" TEXT,
+        "data_validade" TEXT,
+        "controlado" BOOLEAN DEFAULT false,
+        "mav" BOOLEAN DEFAULT false,
+        "status" TEXT DEFAULT 'gerada',
+        "impressa_em" TEXT,
+        "created_at" TEXT,
+        "deleted_at" TEXT
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS "ux_medicamento_etiqueta_codigo" ON "MedicamentoEtiqueta" ("codigo");
+    CREATE INDEX IF NOT EXISTS "ix_medicamento_etiqueta_med" ON "MedicamentoEtiqueta" ("medicamento_id");
+    CREATE INDEX IF NOT EXISTS "ix_medicamento_etiqueta_created" ON "MedicamentoEtiqueta" ("created_at");
   `,
   Entrada: `
     CREATE TABLE IF NOT EXISTS "Entrada" (
@@ -1101,7 +1141,7 @@ const ensureTableQuery = {
 
 // Versão do conjunto de colunas acima. Ao acrescentar colunas em
 // `ensureTableQuery`, troque a data: os terminais reaplicam o lote uma vez.
-const VERSAO_SCHEMA = "2026-12-02-codigo-interno-med";
+const VERSAO_SCHEMA = "2026-12-05-etiquetadora";
 const schemaGarantido = new Set();
 
 /** O erro é "coluna/tabela não existe" (vale tentar corrigir o schema)? */
@@ -1166,6 +1206,7 @@ export async function ensureAllCoreTables() {
     "Ala",
     "Medicamento",
     "Lote",
+    "MedicamentoEtiqueta",
     "Paciente",
     "PrescricaoPaciente",
     "Entrada",
@@ -1312,7 +1353,7 @@ const createEntityProxy = (entityName) => ({
         ? `SELECT ${USUARIO_COLUNAS_SEGURAS} FROM "Usuario"`
         : `SELECT * FROM "${entityName}"`;
     
-    const deletedColTables = ["Medicamento", "Lote", "Entrada", "Saida", "Emprestimo", "Fornecedor", "Ala", "Categoria", "InventarioItem", "Usuario", "PlantaoOcorrencia", "Visita"];
+    const deletedColTables = ["Medicamento", "Lote", "MedicamentoEtiqueta", "Entrada", "Saida", "Emprestimo", "Fornecedor", "Ala", "Categoria", "InventarioItem", "Usuario", "PlantaoOcorrencia", "Visita"];
     if (deletedColTables.includes(entityName)) {
         query += ` WHERE deleted_at IS NULL`;
     }
@@ -1701,6 +1742,7 @@ export const db = {
   entities: {
     Medicamento: createEntityProxy("Medicamento"),
     Lote: createEntityProxy("Lote"),
+    MedicamentoEtiqueta: createEntityProxy("MedicamentoEtiqueta"),
     Entrada: createEntityProxy("Entrada"),
     Saida: createEntityProxy("Saida"),
     Fornecedor: createEntityProxy("Fornecedor"),

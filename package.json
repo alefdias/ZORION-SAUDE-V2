@@ -31,6 +31,7 @@
     "test:medico": "node --test tests/medicoUtils.test.mjs",
     "test:rh": "node --test tests/escalaUtils.test.mjs",
     "test:enfermagem": "node --test tests/enfermagemUtils.test.mjs",
+    "test:etiquetadora": "node --test tests/etiquetadoraUtils.test.mjs",
     "gerar:pop": "node scripts/gerar-pop.mjs",
     "gerar:manual": "node scripts/gerar-manual-completo.mjs",
     "typecheck": "tsc -p ./jsconfig.json",

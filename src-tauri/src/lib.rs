@@ -2,6 +2,7 @@ mod auth;
 mod config;
 mod db;
 mod policy;
+mod printer;
 mod sync;
 use std::process::Command;
 use tauri::Manager;
@@ -84,6 +85,7 @@ pub fn run() {
       auth::autenticar_usuario,
       auth::validar_sessao,
       auth::encerrar_sessao,
+      printer::enviar_hl7_tracker,
       speak_pt_br,
       stop_speak_pt_br
     ])

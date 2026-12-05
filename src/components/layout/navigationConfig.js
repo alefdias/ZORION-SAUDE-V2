@@ -203,6 +203,7 @@ export const moduleSections = [
       },
       { name: "Estoque", icon: Boxes, page: "Estoque" },
       { name: "Vencimentos", icon: CalendarX2, page: "CentralVencimentos" },
+      { name: "Etiquetadora", icon: Printer, page: "Etiquetadora" },
     ],
   },
   {

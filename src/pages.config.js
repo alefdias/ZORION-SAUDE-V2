@@ -59,6 +59,7 @@ import Movimentacoes from './pages/Movimentacoes';
 import Saidas from './pages/Saidas';
 import Vencimentos from './pages/Vencimentos';
 import CentralVencimentos from './pages/CentralVencimentos';
+import Etiquetadora from './pages/Etiquetadora';
 import Satelite from './pages/Satelite';
 import ResponsavelTecnico from './pages/ResponsavelTecnico';
 import SateliteMovimentacoes from "./pages/SateliteMovimentacoes";
@@ -99,6 +100,7 @@ export const PAGES = {
   "Saidas": Saidas,
   "Vencimentos": Vencimentos,
   "CentralVencimentos": CentralVencimentos,
+  "Etiquetadora": Etiquetadora,
   "Satelite": Satelite,
   "SateliteMovimentacoes": SateliteMovimentacoes,
   "ResponsavelTecnico": ResponsavelTecnico,
