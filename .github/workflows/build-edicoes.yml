@@ -110,6 +110,7 @@ jobs:
           npm run test:rh
           npm run test:enfermagem
           npm run test:etiquetadora
+          npm run test:escala
 
       - name: Sincronizar versão
         id: version

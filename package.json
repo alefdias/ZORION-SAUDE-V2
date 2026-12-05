@@ -34,6 +34,7 @@
     "test:rh": "node --test tests/escalaUtils.test.mjs",
     "test:enfermagem": "node --test tests/enfermagemUtils.test.mjs",
     "test:etiquetadora": "node --test tests/etiquetadoraUtils.test.mjs",
+    "test:escala": "node --test tests/escalaUtils.test.mjs",
     "tracker:fake": "node scripts/fake-tracker.mjs",
     "tracker:exemplo": "node scripts/enviar-hl7-exemplo.mjs",
     "gerar:pop": "node scripts/gerar-pop.mjs",
