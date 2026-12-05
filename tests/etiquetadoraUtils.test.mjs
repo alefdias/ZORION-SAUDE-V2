@@ -48,7 +48,8 @@ test("gera uma faixa de códigos sem gravar nada", () => {
   assert.deepEqual(gerarCodigos("123", 499, 2), ["123+499", "123+500"]);
   assert.deepEqual(gerarCodigos("123", 1, 0), []);
   assert.deepEqual(gerarCodigos("123", 0, 1), []);
-  assert.deepEqual(gerarCodigos("", 1, 1), [""]);
+  assert.deepEqual(gerarCodigos("", 1, 1), []);
+  assert.deepEqual(gerarCodigos("123", 1, 10001), []);
 });
 
 test("calcula o próximo sequencial a partir das etiquetas existentes", () => {
@@ -63,6 +64,7 @@ test("escapa delimitadores HL7 e remove quebras de linha", () => {
   assert.equal(sanitizarCampoHL7("A^B~C&D"), "A\\S\\B\\R\\C\\T\\D");
   assert.equal(sanitizarCampoHL7("A\\B"), "A\\E\\B");
   assert.equal(sanitizarCampoHL7("A\r\nB"), "A B");
+  assert.equal(sanitizarCampoHL7("  DIPIRONA  "), "DIPIRONA");
 });
 
 test("normaliza a validade para MM/AAAA ou DD/MM/AAAA", () => {
@@ -146,4 +148,22 @@ test("trata resposta do tracker: vazia é sucesso, erro explícito é erro", () 
   assert.equal(respostaIndicaErro("OK"), false);
   assert.equal(respostaIndicaErro("ERRO: papel"), true);
   assert.equal(respostaIndicaErro("error: offline"), true);
+  assert.equal(respostaIndicaErro("NACK"), true);
+});
+
+test("mensagem sem itens contém apenas o cabeçalho MSH", () => {
+  const mensagem = montarMensagemHL7({
+    itens: [],
+    medicamento: { nome: "DIPIRONA" },
+    lote: null,
+    dataHora: new Date(2026, 11, 5, 14, 3, 9),
+    mensagemId: "ETQ-VAZIA",
+  });
+
+  const segmentos = mensagem.split("\r").filter(Boolean);
+  assert.equal(segmentos.length, 1);
+  assert.equal(
+    segmentos[0],
+    "MSH|^~\\&|ZORION|FARMACIA|TRACKER|ETIQUETADORA|20261205140309||ZLB^Z01|ETQ-VAZIA|P|2.5"
+  );
 });

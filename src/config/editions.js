@@ -28,8 +28,22 @@ export const EDITIONS = {
       "Entradas",
       "Estoque",
       "CentralVencimentos",
-      "Etiquetadora",
     ],
+  },
+
+  etiquetadora: {
+    id: "etiquetadora",
+    name: "ZORION Etiquetadora",
+    shortName: "Etiquetadora",
+    description:
+      "Codificação unitizada dos medicamentos e envio das etiquetas ao tracker HL7",
+    defaultPage: "Etiquetadora",
+    readOnly: false,
+    enabled: true,
+    dbUser: "zorion_etiquetadora",
+    moduleKey: "etiquetadora",
+    sections: ["etiquetadora"],
+    pages: ["Etiquetadora"],
   },
 
   satelite: {

@@ -27,6 +27,7 @@ import {
   HeartPulse,
   HeartHandshake,
   BedDouble,
+  Printer,
 } from "lucide-react";
 import { ZorionLogo } from "@/components/ZorionLogo";
 import { addLog } from "./logger";
@@ -185,6 +186,17 @@ const MODULES = [
     ],
     Icon: ShieldCheck,
   },
+  {
+    key: "etiquetadora",
+    label: "Etiquetadora",
+    sub: "Codificação unitizada e envio das etiquetas ao tracker HL7",
+    highlights: [
+      "Medicamentos com estoque na farmácia e código-base",
+      "Códigos unitizados sequenciais (base + 001, 002…)",
+      "Envio HL7 ao tracker na porta TCP 21000",
+    ],
+    Icon: Printer,
+  },
 ];
 
 const ALL_MODULES_FALLBACK = [
@@ -201,6 +213,7 @@ const ALL_MODULES_FALLBACK = [
   "servico_social",
   "nir",
   "sentinela",
+  "etiquetadora",
 ];
 
 function mapDbUsers(data) {
@@ -264,6 +277,10 @@ function mapDbUsers(data) {
             role.includes("coordenador_ss") ||
             role === "ss"
           ? ["servico_social"]
+          : role.includes("etiquetadora") ||
+            role.includes("etiquetador") ||
+            role === "operador_etiquetadora"
+          ? ["etiquetadora"]
           : role.includes("regulador") ||
             role.includes("coordenador_nir") ||
             role.includes("coordenador nir") ||

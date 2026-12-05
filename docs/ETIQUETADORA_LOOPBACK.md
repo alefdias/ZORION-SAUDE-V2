@@ -28,7 +28,7 @@ recebidas. Opções:
 
 ## 2. Testar pelo app
 
-1. No ZORION, abra **Farmácia Central → Etiquetadora**.
+1. Abra a edição **ZORION Etiquetadora** (`npm run tauri:dev:etiquetadora`).
 2. Clique em **Tracker** e confirme `127.0.0.1:21000`.
 3. Escolha um medicamento, um lote e a quantidade.
 4. Clique em **Gerar e enviar**.

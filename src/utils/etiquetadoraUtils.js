@@ -41,13 +41,15 @@ export function formatarCodigoUnitario(codigoBase, sequencial) {
 
 /** Gera uma faixa de códigos unitizados, sem gravar nada. */
 export function gerarCodigos(codigoBase, inicio, quantidade) {
+  const base = normalizarCodigoBase(codigoBase);
   const primeiro = Number(inicio);
   const total = Number(quantidade);
+  if (!base) return [];
   if (!Number.isInteger(primeiro) || primeiro < 1) return [];
   if (!Number.isInteger(total) || total < 1 || total > 10000) return [];
 
   return Array.from({ length: total }, (_, indice) =>
-    formatarCodigoUnitario(codigoBase, primeiro + indice)
+    formatarCodigoUnitario(base, primeiro + indice)
   );
 }
 

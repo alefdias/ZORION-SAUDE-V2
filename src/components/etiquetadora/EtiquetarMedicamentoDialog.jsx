@@ -124,7 +124,7 @@ export function EtiquetarMedicamentoDialog({
 
   const itensPreview = useMemo(
     () =>
-      codigosPreview.map((codigo, indice) => ({
+      codigosPreview.slice(0, MAXIMO_PREVIA).map((codigo, indice) => ({
         sequencial: inicio + indice,
         codigo,
       })),
@@ -364,7 +364,14 @@ export function EtiquetarMedicamentoDialog({
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <Label>Mensagem HL7 para o tracker</Label>
+            <Label>
+              Mensagem HL7 para o tracker
+              {codigosPreview.length > MAXIMO_PREVIA && (
+                <span className="ml-2 text-xs font-normal text-slate-500">
+                  prévia das {MAXIMO_PREVIA} primeiras de {codigosPreview.length}
+                </span>
+              )}
+            </Label>
             <Button
               size="sm"
               variant="ghost"

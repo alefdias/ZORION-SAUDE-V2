@@ -1,0 +1,22 @@
+{
+  "productName": "ZORION Etiquetadora",
+  "identifier": "com.zorion.etiquetadora",
+  "mainBinaryName": "zorion-etiquetadora",
+  "build": {
+    "beforeDevCommand": "npm run dev:etiquetadora",
+    "beforeBuildCommand": "npm run build:etiquetadora",
+    "devUrl": "http://localhost:5186"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ZORION Etiquetadora",
+        "width": 1280,
+        "height": 800,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  }
+}

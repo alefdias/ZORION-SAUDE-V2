@@ -68,6 +68,7 @@ O foco é a operação de uma clínica/hospital psiquiátrico:
 | **Terapia Ocupacional** | Avaliação, escalas, plano, metas, atendimentos, grupos, visitas, adaptações, anexos e alta |
 | **Serviço Social** | Estudo social, atendimentos, visitas, encaminhamentos, benefícios, alta e relatório CRESS |
 | **NIR** | Núcleo Interno de Regulação: mapa de leitos, solicitações, fila, transferências, altas, regulação externa e indicadores |
+| **Etiquetadora** | Códigos unitizados por medicamento e envio das etiquetas ao tracker HL7 (TCP 21000) |
 | **RT** | Responsabilidade técnica, Portaria 344, auditoria e relatórios |
 | **Diretoria** | Indicadores e relatórios somente leitura |
 | **Carrinho de Parada** | Em implantação; não liberado para produção |
@@ -90,6 +91,7 @@ O foco é a operação de uma clínica/hospital psiquiátrico:
 | Terapia Ocupacional | `zorion-to` | 5182 | `zorion_to` |
 | Serviço Social | `zorion-ss` | 5183 | `zorion_ss` |
 | NIR | `zorion-nir` | 5184 | `zorion_nir` |
+| Etiquetadora | `zorion-etiquetadora` | 5186 | `zorion_etiquetadora` |
 
 O Carrinho está desativado em `src/config/editions.js` e não entra na matriz de
 build do GitHub Actions enquanto não estiver funcional.
@@ -138,6 +140,7 @@ npm run dev:enfermagem
 npm run dev:to
 npm run dev:ss
 npm run dev:nir
+npm run dev:etiquetadora
 ```
 
 Ou use o Tauri com a edição:
@@ -149,6 +152,7 @@ npm run tauri:dev:medico
 npm run tauri:dev:to
 npm run tauri:dev:ss
 npm run tauri:dev:nir
+npm run tauri:dev:etiquetadora
 ```
 
 Também existe o atalho:

@@ -153,6 +153,11 @@ export const EDITION_BRANDING = {
     tagline: "Painel de Segurança do Paciente",
     ...DYNAMIC_THEME_BRANDING,
   },
+  etiquetadora: {
+    label: "Etiquetadora",
+    tagline: "Codificação unitizada e etiquetas HL7",
+    ...DYNAMIC_THEME_BRANDING,
+  },
   carrinho: {
     label: "Carrinho",
     tagline: "Carrinho de Parada",
@@ -203,7 +208,6 @@ export const moduleSections = [
       },
       { name: "Estoque", icon: Boxes, page: "Estoque" },
       { name: "Vencimentos", icon: CalendarX2, page: "CentralVencimentos" },
-      { name: "Etiquetadora", icon: Printer, page: "Etiquetadora" },
     ],
   },
   {
@@ -729,6 +733,15 @@ export const moduleSections = [
     ],
   },
   {
+    id: "etiquetadora",
+    name: "Etiquetadora",
+    icon: Printer,
+    mainPage: "Etiquetadora",
+    menu: [
+      { name: "Etiquetadora", icon: Printer, page: "Etiquetadora" },
+    ],
+  },
+  {
     id: "carrinho",
     name: "Carrinho de Parada",
     icon: Activity,
@@ -820,6 +833,15 @@ export function getCurrentSection(pageName) {
       // ignore
     }
     return moduleSections.find((sec) => sec.id === "sentinela");
+  }
+
+  if (pageName === "Etiquetadora") {
+    try {
+      sessionStorage.setItem("zorion_active_section", "etiquetadora");
+    } catch {
+      // ignore
+    }
+    return moduleSections.find((sec) => sec.id === "etiquetadora");
   }
 
   if (pageName === "Enfermagem" || pageName === "EnfermagemCarrinho") {

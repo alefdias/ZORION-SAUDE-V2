@@ -10,7 +10,7 @@
 
 Repositório: `https://github.com/alefdias/ZORION-SAUDE-V2`
 
-Um código, um banco, **onze executáveis** separados.
+Um código, um banco, **doze executáveis** separados.
 
 ## Edições
 
@@ -27,6 +27,7 @@ Um código, um banco, **onze executáveis** separados.
 | `terapia_ocupacional` | Terapia Ocupacional | Avaliação, plano, metas, atendimentos e alta |
 | `servico_social` | ServicoSocial | Estudo social, atendimentos, visitas, benefícios e alta |
 | `nir` | NIR | Núcleo Interno de Regulação: leitos, fila, transferências e altas |
+| `etiquetadora` | Etiquetadora | Codificação unitizada e etiquetas HL7 ao tracker |
 | `carrinho` | CarrinhoParada | Desativado até o módulo ficar pronto |
 
 A edição é definida por `VITE_ZORION_EDITION` no arquivo `.env.<edicao>`.
@@ -47,6 +48,7 @@ npm run tauri:dev:enfermagem
 npm run tauri:dev:to
 npm run tauri:dev:ss
 npm run tauri:dev:nir
+npm run tauri:dev:etiquetadora
 ```
 
 Ou pelo atalho:

@@ -12,6 +12,10 @@
 !.env.recepcao
 !.env.enfermagem
 !.env.terapia_ocupacional
+!.env.nir
+!.env.sentinela
+!.env.servico_social
+!.env.etiquetadora
 
 # Logs
 logs

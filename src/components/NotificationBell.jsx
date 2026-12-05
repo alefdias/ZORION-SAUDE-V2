@@ -180,6 +180,7 @@ export function NotificationBell({ activeSection }) {
     else if (path.includes("recepcao")) moduleKey = "recepcao";
     else if (path.includes("rh")) moduleKey = "rh";
     else if (path.includes("diretoria")) moduleKey = "diretoria";
+    else if (path.includes("etiquetadora")) moduleKey = "etiquetadora";
     else if (path.includes("responsaveltecnico")) moduleKey = "rt";
     else moduleKey = "estoque";
   }

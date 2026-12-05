@@ -30,6 +30,12 @@ export const EQUIPES = [
     perfis: ["regulador", "coordenador_nir"],
   },
   {
+    id: "etiquetadora",
+    label: "Etiquetadora",
+    descricao: "Operador de Etiquetadora",
+    perfis: ["operador_etiquetadora"],
+  },
+  {
     id: "administrativo",
     label: "Administrativo",
     descricao: "Gestor, Coordenador, RH, Diretoria e Recepção",

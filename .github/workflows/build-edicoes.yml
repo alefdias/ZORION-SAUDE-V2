@@ -67,6 +67,8 @@ jobs:
             label: NIR
           - edition: sentinela
             label: Sentinela
+          - edition: etiquetadora
+            label: Etiquetadora
 
     steps:
       - name: Checkout
@@ -107,6 +109,7 @@ jobs:
           npm run test:medico
           npm run test:rh
           npm run test:enfermagem
+          npm run test:etiquetadora
 
       - name: Sincronizar versão
         id: version
@@ -152,6 +155,7 @@ jobs:
             "src-tauri/target/release/zorion-ss.exe" \
             "src-tauri/target/release/zorion-nir.exe" \
             "src-tauri/target/release/zorion-terapia_ocupacional.exe" \
+            "src-tauri/target/release/zorion-etiquetadora.exe" \
             "src-tauri/target/release/zorion-saude.exe" \
             "src-tauri/target/release/Zorion Saude.exe"; do
             if [ -f "$candidate" ]; then
@@ -219,6 +223,7 @@ jobs:
             - **Serviço Social** — instalador, portátil e MSI (estudo social, atendimentos, visitas, encaminhamentos, benefícios e alta)
             - **NIR** — instalador, portátil e MSI (mapa de leitos, solicitações, fila, transferências, altas, regulação externa e indicadores)
             - **Sentinela** — instalador, portátil e MSI (painel TV de segurança do paciente e alertas em tempo real)
+            - **Etiquetadora** — instalador, portátil e MSI (códigos unitizados e etiquetas HL7 ao tracker)
 
             O Carrinho de Parada permanece desativado até o módulo estar funcional.
           files: release-artifacts/*

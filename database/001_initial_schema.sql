@@ -28,6 +28,7 @@ ALTER TABLE "Medicamento" ADD COLUMN IF NOT EXISTS "volume_frasco_ml" NUMERIC;
 ALTER TABLE "Medicamento" ADD COLUMN IF NOT EXISTS "is_liquido" BOOLEAN DEFAULT false;
 ALTER TABLE "Medicamento" ADD COLUMN IF NOT EXISTS "medicamento_origem_id" TEXT;
 ALTER TABLE "Medicamento" ADD COLUMN IF NOT EXISTS "fator_fracionamento" INTEGER DEFAULT 0;
+ALTER TABLE "Medicamento" ADD COLUMN IF NOT EXISTS "codigo_base" TEXT;
 
 -- 2. LOTE
 CREATE TABLE IF NOT EXISTS "Lote" (
@@ -46,6 +47,31 @@ CREATE TABLE IF NOT EXISTS "Lote" (
 ALTER TABLE "Lote" ADD COLUMN IF NOT EXISTS "volume_frasco_ml" NUMERIC;
 ALTER TABLE "Lote" ADD COLUMN IF NOT EXISTS "quantidade_inicial" INTEGER;
 ALTER TABLE "Lote" ADD COLUMN IF NOT EXISTS "quantidade_satelite" INTEGER DEFAULT 0;
+
+-- 2.1 ETIQUETAS UNITIZADAS (ETIQUETADORA)
+CREATE TABLE IF NOT EXISTS "MedicamentoEtiqueta" (
+    "id" TEXT PRIMARY KEY,
+    "medicamento_id" TEXT,
+    "medicamento_nome" TEXT,
+    "concentracao" TEXT,
+    "codigo_base" TEXT,
+    "sequencial" INTEGER,
+    "codigo" TEXT,
+    "lote_id" TEXT,
+    "numero_lote" TEXT,
+    "data_validade" TEXT,
+    "controlado" BOOLEAN DEFAULT false,
+    "mav" BOOLEAN DEFAULT false,
+    "status" TEXT DEFAULT 'gerada',
+    "impressa_em" TEXT,
+    "created_at" TEXT,
+    "deleted_at" TEXT
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "ux_medicamento_etiqueta_codigo" ON "MedicamentoEtiqueta" ("codigo");
+CREATE INDEX IF NOT EXISTS "ix_medicamento_etiqueta_med" ON "MedicamentoEtiqueta" ("medicamento_id");
+CREATE INDEX IF NOT EXISTS "ix_medicamento_etiqueta_created" ON "MedicamentoEtiqueta" ("created_at");
+CREATE INDEX IF NOT EXISTS "ix_medicamento_codigo_base" ON "Medicamento" ("codigo_base");
 
 -- 3. ENTRADA DE ESTOQUE
 CREATE TABLE IF NOT EXISTS "Entrada" (

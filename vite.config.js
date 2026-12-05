@@ -17,6 +17,7 @@ const PORTAS_POR_EDICAO = {
   servico_social: 5183,
   nir: 5184,
   sentinela: 5185,
+  etiquetadora: 5186,
 }
 
 // https://vite.dev/config/

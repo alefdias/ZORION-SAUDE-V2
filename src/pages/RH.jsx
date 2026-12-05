@@ -90,6 +90,7 @@ const PERFIS = [
       "terapia_ocupacional",
       "servico_social",
       "nir",
+      "etiquetadora",
     ],
     niveis: "gerenciar",
   },
@@ -253,6 +254,15 @@ const PERFIS = [
     modulos: ["recepcao"],
     niveis: { recepcao: "operar" },
   },
+  {
+    value: "operador_etiquetadora",
+    label: "Operador de Etiquetadora",
+    grupo: "ativo",
+    descricao:
+      "Gera os códigos unitizados e envia as etiquetas ao tracker HL7.",
+    modulos: ["etiquetadora"],
+    niveis: { etiquetadora: "operar" },
+  },
 ];
 
 const MODULOS = [
@@ -284,6 +294,7 @@ const MODULOS = [
     label: "NIR — Núcleo Interno de Regulação",
     disponivel: true,
   },
+  { id: "etiquetadora", label: "Etiquetadora", disponivel: true },
   { id: "carrinho_parada", label: "Carrinho de Parada", disponivel: false },
 ];
 
@@ -337,6 +348,7 @@ function normalizarPerfil(valor) {
   }
   if (raw.includes("regulador") || raw === "nir") return "regulador";
   if (raw.includes("tec")) return "tecnico_enfermagem";
+  if (raw.includes("etiquet")) return "operador_etiquetadora";
   if (raw.includes("medic")) return "medico";
   if (raw.includes("recepc")) return "recepcionista";
   if (raw.includes("diret")) return "diretoria";
