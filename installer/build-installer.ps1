@@ -1,4 +1,4 @@
-﻿param(
+param(
   [string]$Edition = "all",
   [switch]$SkipBuild
 )

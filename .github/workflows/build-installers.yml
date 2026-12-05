@@ -74,3 +74,13 @@ jobs:
           name: zorion-${{ matrix.edition }}-setup
           path: installer/output/*.exe
 
+      - name: Publish to GitHub Release
+        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'latest-installers' }}
+          name: ${{ github.ref_type == 'tag' && format('ZORION {0} — Instaladores', github.ref_name) || 'ZORION — Instaladores (Inno Setup 6)' }}
+          files: installer/output/*.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
