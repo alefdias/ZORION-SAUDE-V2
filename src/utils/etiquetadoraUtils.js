@@ -21,13 +21,16 @@ export function normalizarCodigoBase(valor) {
   return digitos.padStart(3, "0");
 }
 
-/** Extrai o código-base do cadastro, com fallback para o código `MED-0001`. */
+/** Extrai o código-base do cadastro, aceitando `0001` e o legado `MED-0001`. */
 export function extrairCodigoBaseDoMedicamento(medicamento) {
   if (!medicamento) return "";
   const direto = normalizarCodigoBase(medicamento.codigo_base);
   if (direto) return direto;
 
-  const encontrado = String(medicamento.codigo || "").match(/^MED-(\d+)$/i);
+  const codigo = String(medicamento.codigo || "").trim();
+  if (/^\d+$/.test(codigo)) return normalizarCodigoBase(codigo);
+
+  const encontrado = codigo.match(/^MED-(\d+)$/i);
   return encontrado ? normalizarCodigoBase(encontrado[1]) : "";
 }
 

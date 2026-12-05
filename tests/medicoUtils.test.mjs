@@ -21,6 +21,25 @@ import {
   notificacaoPendente,
 } from "../src/utils/notificacaoUtils.js";
 
+import {
+  formatarCodigoMedicamento,
+  numeroCodigoMedicamento,
+} from "../src/utils/medicamentoUtils.js";
+
+test("código do medicamento exibe apenas o número", () => {
+  assert.equal(formatarCodigoMedicamento("MED-0001"), "0001");
+  assert.equal(formatarCodigoMedicamento("0001"), "0001");
+  assert.equal(formatarCodigoMedicamento("5001"), "5001");
+  assert.equal(formatarCodigoMedicamento(""), "");
+  assert.equal(formatarCodigoMedicamento(null), "");
+});
+
+test("número do código aceita formato novo e legado", () => {
+  assert.equal(numeroCodigoMedicamento("MED-5001"), 5001);
+  assert.equal(numeroCodigoMedicamento("5001"), 5001);
+  assert.equal(numeroCodigoMedicamento("abc"), 0);
+});
+
 test("dose diária pelos campos legados", () => {
   const prescricao = { dose06: 0, dose08: 1, dose14: 1, dose22: 2 };
   assert.equal(doseDiaria(prescricao), 4);
@@ -50,6 +69,49 @@ test("quantidade arredonda para cima", () => {
   assert.equal(quantidadeParaDias({ dose08: 1, dose14: 1 }, 8), 16);
   assert.equal(quantidadeParaDias({ dose08: 0.5 }, 15), 8);
   assert.equal(quantidadeParaDias({ dose08: 1 }, 1), 1);
+});
+
+test("líquidos dispensam sempre frascos fechados inteiros", () => {
+  const gotas = {
+    medicamentoNome: "Dexclorfeniramina",
+    apresentacao: "FRASCO 100 ML",
+    unidade_dose: "gotas",
+    dose08: 20,
+    dose14: 20,
+  };
+  // Padrão: 1 frasco, independentemente da posologia em gotas/mL.
+  assert.equal(quantidadeParaDias(gotas, 8), 1);
+  // Médico pode aumentar a quantidade manualmente.
+  assert.equal(quantidadeParaDias({ ...gotas, frascos_dispensa: 2 }, 8), 2);
+  // Nunca fração de frasco.
+  assert.equal(quantidadeParaDias({ ...gotas, frascos_dispensa: 3.9 }, 15), 3);
+});
+
+test("dispensação de frasco inteiro não depende da posologia", () => {
+  assert.equal(
+    quantidadeParaDias({ medicamentoNome: "Óleo Mineral", apresentacao: "FRASCO 100 ML" }, 8),
+    1
+  );
+});
+
+test("colírio/tópico dispensa 1 embalagem por ciclo", () => {
+  assert.equal(
+    quantidadeParaDias({ medicamentoNome: "Colírio", apresentacao: "FRASCO 5 ML" }, 8),
+    1
+  );
+});
+
+test("calculatePrescQtdParaDias usa frascos inteiros em prescrições líquidas", async () => {
+  const { calculatePrescQtdParaDias } = await import("../src/utils/prescricaoUtils.js");
+  const gotas = {
+    medicamentoNome: "Dexclorfeniramina",
+    apresentacao: "FRASCO 100 ML",
+    unidade_dose: "gotas",
+    dose08: 20,
+    totalDiario: 20,
+  };
+  assert.equal(calculatePrescQtdParaDias(gotas, 8), 1);
+  assert.equal(calculatePrescQtdParaDias({ ...gotas, frascos_dispensa: 2 }, 15), 2);
 });
 
 test("tipo do ciclo", () => {

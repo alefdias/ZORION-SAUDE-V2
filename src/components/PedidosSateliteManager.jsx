@@ -17,8 +17,9 @@ import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { isLiquido, extrairVolumeMl, converterGotasParaMl, calcularDuracaoFrascoDias } from "@/utils/liquidUtils";
+import { isLiquido, extrairVolumeMl, converterGotasParaMl, calcularDuracaoFrascoDias, DURACAO_PADRAO_FRASCO_DIAS } from "@/utils/liquidUtils";
 import { isPsicotropico, getPortaria344List } from "@/utils/mavUtils";
+import { formatarCodigoMedicamento } from "@/utils/medicamentoUtils";
 import { escapeHtml, printHtmlDocument } from "@/lib/printDocument";
 import {
   ShoppingCart,
@@ -257,13 +258,18 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
 
       // TRATAMENTO INTELIGENTE PARA MEDICAMENTOS LÍQUIDOS MULTIDOSE
       if (isLiq) {
-        const volFrasco = Number(p.volume_frasco_ml) || extrairVolumeMl(finalMed) || extrairVolumeMl(med) || 100;
+        const frascosDispensa = Math.max(1, Math.floor(Number(p.frascos_dispensa) || 1));
+        // Volume apenas como referência do rótulo; não define a quantidade dispensada.
+        const volFrasco = extrairVolumeMl(finalMed) || extrairVolumeMl(med) || null;
         let consumoDiarioMl = dailyDose;
         if (p.unidade_dose === "gotas") {
           consumoDiarioMl = converterGotasParaMl(dailyDose);
         }
 
-        const duracaoDias = Number(p.duracao_frasco_dias) || calcularDuracaoFrascoDias(volFrasco, consumoDiarioMl) || 10;
+        const duracaoDiasUnidade =
+          Number(p.duracao_frasco_dias) ||
+          calcularDuracaoFrascoDias(volFrasco, consumoDiarioMl) ||
+          DURACAO_PADRAO_FRASCO_DIAS;
         const dataProximo = p.data_proximo_frasco ? String(p.data_proximo_frasco).slice(0, 10) : null;
         const dataUltimo = p.data_ultimo_frasco ? String(p.data_ultimo_frasco).slice(0, 10) : null;
 
@@ -281,16 +287,17 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
             (p.pacienteNome && patient.nome && patient.nome.trim().toLowerCase() === p.pacienteNome.trim().toLowerCase())
           );
 
-          frascosAtivosNasAlas.push({
+              frascosAtivosNasAlas.push({
             prescricaoId: p.id,
             pacienteNome: p.pacienteNome || pac?.nome || "Paciente",
             alaNome: pac?.alaNome || p.alaNome || "Ala",
             leito: pac?.leito || p.leito || "-",
             medicamentoNome: finalMed.nome,
             concentracao: p.concentracao || finalMed.concentracao || "",
-            volumeFrascoMl: volFrasco,
+            apresentacao: finalMed.apresentacao || p.apresentacao || "FRASCO",
             consumoDiario: `${consumoDiarioMl} mL/dia${p.unidade_dose === 'gotas' ? ` (${dailyDose} gotas)` : ''}`,
-            duracaoDias: duracaoDias,
+            duracaoDias: duracaoDiasUnidade,
+            frascosDispensa,
             dataUltimoFrasco: dataUltimo,
             dataProximoFrasco: dataProximo,
             diasRestantes: Math.max(1, diasRest)
@@ -312,15 +319,14 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
             medicamentoId: med?.id || medId || groupKey,
             nome: finalMed.nome || p.medicamentoNome || "Medicamento",
             codigo: finalMed.codigo || p.medicamentoCodigo || "-",
-            apresentacao: `FRASCO (${volFrasco} mL)`,
+            apresentacao: finalMed.apresentacao || "FRASCO",
             concentracao: p.concentracao || finalMed.concentracao || "",
             estoqueSatelite: Number(finalMed.estoque_satelite) || 0,
-            qtdDiaria: 1,
+            qtdDiaria: frascosDispensa,
             qtdCalculada: 0,
             totalPacientes: 0,
             isLiquido: true,
-            volumeFrascoMl: volFrasco,
-            duracaoDias: duracaoDias,
+            duracaoDias: duracaoDiasUnidade,
             unidadeMedida: "FRASCO",
             motivoReposicao: !dataProximo ? "1º Frasco (Início de tratamento)" : "Frasco anterior acabou hoje!",
             isPsicotropico: Boolean(
@@ -334,7 +340,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
           };
         }
 
-        medMap[groupKey].qtdCalculada += 1;
+        medMap[groupKey].qtdCalculada += frascosDispensa;
         medMap[groupKey].totalPacientes += 1;
         if (!medMap[groupKey].prescricaoIds.includes(p.id)) {
           medMap[groupKey].prescricaoIds.push(p.id);
@@ -578,7 +584,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
           for (const prId of item.prescricaoIds) {
             const pr = prescricoes.find(p => p.id === prId);
             if (pr) {
-              const dur = Number(pr.duracao_frasco_dias) || Number(item.duracaoDias) || 10;
+              const dur = (Number(pr.duracao_frasco_dias) || Number(item.duracaoDias) || DURACAO_PADRAO_FRASCO_DIAS) * Math.max(1, Math.floor(Number(pr.frascos_dispensa) || 1));
               const prox = format(addDays(new Date(), dur), "yyyy-MM-dd");
               try {
                 await db.entities.PrescricaoPaciente.update(pr.id, {
@@ -612,14 +618,14 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
   const handleEntregarFrascoAgora = async (frasco) => {
     try {
       const hoje = format(new Date(), "yyyy-MM-dd");
-      const dur = Number(frasco.duracaoDias) || 10;
+      const dur = (Number(frasco.duracaoDias) || DURACAO_PADRAO_FRASCO_DIAS) * Math.max(1, Number(frasco.frascosDispensa) || 1);
       const prox = format(addDays(new Date(), dur), "yyyy-MM-dd");
       await db.entities.PrescricaoPaciente.update(frasco.prescricaoId, {
         data_ultimo_frasco: hoje,
         data_proximo_frasco: prox
       });
       queryClient.invalidateQueries({ queryKey: ['prescricoes_paciente'] });
-      toast.success(`Frasco entregue para ${frasco.pacienteNome}! Próxima reposição em ${format(parseISO(prox), "dd/MM/yyyy")} (${dur} dias).`);
+      toast.success(`${frasco.frascosDispensa || 1} frasco(s) entregue(s) para ${frasco.pacienteNome}! Próxima reposição em ${format(parseISO(prox), "dd/MM/yyyy")} (${dur} dias).`);
     } catch {
       toast.error("Erro ao registrar entrega do frasco.");
     }
@@ -1861,7 +1867,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
 
                       return (
                         <TableRow key={item.medicamentoId} className="hover:bg-slate-50/80">
-                          <TableCell className="font-mono text-xs text-slate-500">{item.codigo || "-"}</TableCell>
+                          <TableCell className="font-mono text-xs text-slate-500">{formatarCodigoMedicamento(item.codigo) || "-"}</TableCell>
                           <TableCell className="max-w-[280px] min-w-[170px] break-words whitespace-normal [overflow-wrap:anywhere] [word-break:break-word]">
                             <div className="flex items-center flex-wrap gap-1">
                               <span className="font-bold text-slate-900 dark:text-slate-100 break-words whitespace-normal [overflow-wrap:anywhere] [word-break:break-word] leading-snug">{item.nome}</span>
@@ -1876,7 +1882,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
                               )}
                               {item.isLiquido && (
                                 <Badge variant="outline" className="text-[10px] bg-sky-50 text-sky-700 border-sky-300 font-bold inline-flex items-center gap-0.5">
-                                  <Droplet className="w-2.5 h-2.5" /> Frasco {item.volumeFrascoMl} mL
+                                  <Droplet className="w-2.5 h-2.5" /> {item.apresentacao || "Frasco fechado"}
                                 </Badge>
                               )}
                             </div>
@@ -1890,7 +1896,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
                             )}
                           </TableCell>
                           <TableCell className="text-center font-mono font-semibold">
-                            {item.isLiquido ? "1 frasco (reposição)" : `${item.qtdDiaria} un/dia`}
+                            {item.isLiquido ? `${item.qtdDiaria} frasco(s) (reposição)` : `${item.qtdDiaria} un/dia`}
                           </TableCell>
                           <TableCell className="text-center font-mono font-bold text-slate-700 dark:text-slate-300">
                             {item.isLiquido ? `${item.qtdCalculada} frasco(s)` : `${item.qtdCalculada} un`}
@@ -1987,7 +1993,10 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
                         </div>
 
                         <div className="text-[11px] text-slate-600 dark:text-slate-400">
-                          Frasco {frasco.volumeFrascoMl} mL • Consumo: <strong className="text-slate-800 dark:text-slate-200">{frasco.consumoDiario}</strong>
+                          {frasco.apresentacao || "Frasco fechado"} • Consumo: <strong className="text-slate-800 dark:text-slate-200">{frasco.consumoDiario}</strong>
+                        </div>
+                        <div className="text-[11px] font-bold text-sky-800 dark:text-sky-300">
+                          Próxima dispensação: {frasco.frascosDispensa || 1} frasco(s) fechado(s)
                         </div>
 
                         <div className="flex items-center justify-between text-[11px] pt-1">

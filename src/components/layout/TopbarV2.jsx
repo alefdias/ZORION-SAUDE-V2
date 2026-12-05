@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Menu,
   Search,
@@ -5,6 +6,7 @@ import {
   ChevronDown,
   ChevronRight,
   LogOut,
+  LifeBuoy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -18,6 +20,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ServerConnectionBadge } from "@/components/ServerConnectionBadge";
 import { NotificationBell } from "@/components/NotificationBell";
+import { AbrirChamadoModal } from "@/components/ti/AbrirChamadoModal";
 import { PlantaoHojePopover } from "./PlantaoHojePopover";
 import {
   THEMES_LIST,
@@ -38,6 +41,7 @@ export function TopbarV2({
   onOpenMobileMenu,
   onOpenCommandSearch,
 }) {
+  const [suporteOpen, setSuporteOpen] = useState(false);
   const branding = getEditionBranding(edition.id);
   const breadcrumb = getPageBreadcrumb(
     activeSection,
@@ -151,7 +155,26 @@ export function TopbarV2({
         </DropdownMenu>
 
         <PlantaoHojePopover edition={edition} />
+        {edition?.id !== "ti" && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setSuporteOpen(true)}
+            title="Abrir chamado de Suporte TI"
+            className="h-8 px-2.5 gap-1.5 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50/70 dark:hover:bg-blue-950/40"
+          >
+            <LifeBuoy className="w-4 h-4" />
+            <span className="hidden md:inline text-xs font-medium">Suporte TI</span>
+          </Button>
+        )}
         <NotificationBell activeSection={activeSection} />
+        <AbrirChamadoModal
+          open={suporteOpen}
+          onOpenChange={setSuporteOpen}
+          user={user}
+          moduloOrigem={edition?.shortName || activeSection?.name || "Geral"}
+        />
         <ServerConnectionBadge />
 
         {/* User Profile Dropdown */}

@@ -197,6 +197,17 @@ const MODULES = [
     ],
     Icon: Printer,
   },
+  {
+    key: "ti",
+    label: "TI & Suporte",
+    sub: "Central de chamados, manutenção, auditoria e infraestrutura",
+    highlights: [
+      "Fila de chamados de todos os módulos com SLA",
+      "Diagnóstico do sistema, banco de dados e impressoras",
+      "Auditoria, logs, usuários e configurações globais",
+    ],
+    Icon: ShieldCheck,
+  },
 ];
 
 const ALL_MODULES_FALLBACK = [
@@ -214,6 +225,7 @@ const ALL_MODULES_FALLBACK = [
   "nir",
   "sentinela",
   "etiquetadora",
+  "ti",
 ];
 
 function mapDbUsers(data) {
@@ -818,7 +830,7 @@ export function WelcomeScreen({ onEnter }) {
           ) : !isFirstLogin ? (
             /* FORMULÁRIO DE LOGIN */
             <form onSubmit={handleLoginSubmit} className="space-y-4">
-              {bootstrapPassword && (
+              {bootstrapPassword && edition?.id === "ti" && (
                 <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-800 dark:text-amber-200">
                   <KeyRound className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
                   <span>
@@ -826,6 +838,15 @@ export function WelcomeScreen({ onEnter }) {
                     provisória{" "}
                     <code className="font-mono font-bold">{bootstrapPassword}</code>.
                     Troque a senha ao entrar.
+                  </span>
+                </div>
+              )}
+
+              {bootstrapPassword && edition?.id !== "ti" && (
+                <div className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300">
+                  <KeyRound className="w-4 h-4 shrink-0 mt-0.5 text-slate-500" />
+                  <span>
+                    Primeiro acesso pendente. Solicite à equipe de <strong>TI</strong> as credenciais de acesso.
                   </span>
                 </div>
               )}

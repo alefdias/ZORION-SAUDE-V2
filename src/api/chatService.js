@@ -126,6 +126,14 @@ export const CHAT_CHANNELS = [
     cor: "amber",
     tag: "Gestão",
   },
+  {
+    id: "modulo_ti",
+    nome: "Suporte TI",
+    descricao: "Canal direto com a equipe de TI para dúvidas e chamados",
+    categoria: "modulo",
+    cor: "slate",
+    tag: "TI",
+  },
 ];
 
 export function normalizeModuleLabel(raw) {

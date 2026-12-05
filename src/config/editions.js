@@ -230,18 +230,19 @@ export const EDITIONS = {
     pages: ["Sentinela"],
   },
 
-  carrinho: {
-    id: "carrinho",
-    name: "ZORION Carrinho",
-    shortName: "Carrinho",
-    description: "Carrinho de parada — módulo em implantação",
-    defaultPage: "CarrinhoParada",
+  ti: {
+    id: "ti",
+    name: "ZORION TI",
+    shortName: "TI",
+    description:
+      "Central de chamados, suporte técnico, manutenção, auditoria e infraestrutura",
+    defaultPage: "TI",
     readOnly: false,
-    enabled: false,
-    dbUser: "zorion_carrinho",
-    moduleKey: "carrinho_parada",
-    sections: ["carrinho"],
-    pages: ["CarrinhoParada", "PacientesMedicao"],
+    enabled: true,
+    dbUser: "zorion_ti",
+    moduleKey: "ti",
+    sections: ["ti"],
+    pages: ["TI"],
   },
 };
 

@@ -17,6 +17,7 @@ const PORTAS_POR_EDICAO = {
   servico_social: 5183,
   nir: 5184,
   sentinela: 5185,
+  ti: 5186,
   etiquetadora: 5186,
 }
 
@@ -33,6 +34,7 @@ export default defineConfig(({ mode }) => {
       react(),
     ],
     resolve: {
+      dedupe: ['react', 'react-dom'],
       extensions: ['.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json'],
       alias: {
         '@': path.resolve(__dirname, './src'),

@@ -20,6 +20,7 @@ const getLocalDateString = () => {
 import { isMav, isPsicotropico } from "@/utils/mavUtils";
 import { isMedicamentoAntibiotico } from "@/utils/prescricaoUtils";
 import { calcularLotesSatelite } from "@/utils/sateliteLoteUtils";
+import { isLiquido } from "@/utils/liquidUtils";
 
 const emptyForm = {
     itens: [], // { medicamento_id, medicamento_nome, lote_id, numero_lote, quantidade }
@@ -234,6 +235,9 @@ export default function SaidaForm({ open, onClose, onSave, initialData = null, i
         if (!currentItem.quantidade || Number(currentItem.quantidade) <= 0) {
             toast.error("Informe uma quantidade válida"); return;
         }
+        if (!Number.isInteger(Number(currentItem.quantidade))) {
+            toast.error("A quantidade deve ser inteira. Líquidos saem por frasco fechado, nunca fracionado."); return;
+        }
 
         const med = medicamentos.find(m => m.id === currentItem.medicamento_id);
         const saldoDisponivel = Number(med?.estoque_satelite) || 0;
@@ -271,6 +275,10 @@ export default function SaidaForm({ open, onClose, onSave, initialData = null, i
         // Se o usuário preencheu o item atual mas não clicou em "Adicionar", vamos adicionar silenciosamente se for uma nova saída
         let finalItens = [...form.itens];
         if (!initialData && currentItem.medicamento_id && (currentItem.lote_id || filteredLotes.length === 0) && Number(currentItem.quantidade) > 0) {
+            if (!Number.isInteger(Number(currentItem.quantidade))) {
+                toast.error("A quantidade deve ser inteira. Líquidos saem por frasco fechado, nunca fracionado.");
+                return;
+            }
             const med = medicamentos.find(m => m.id === currentItem.medicamento_id);
             const saldoDisponivel = Number(med?.estoque_satelite) || 0;
             const jaAdicionado = finalItens
@@ -331,6 +339,11 @@ export default function SaidaForm({ open, onClose, onSave, initialData = null, i
 
     const selectedMed = medicamentos.find(m => m.id === currentItem.medicamento_id);
     const selectedLote = filteredLotes.find(l => l.id === currentItem.lote_id);
+    const ehLiquido = (medId) => {
+        const med = medicamentos.find(m => m.id === medId);
+        return Boolean(med && isLiquido(med));
+    };
+    const unidadeDoItem = (medId) => (ehLiquido(medId) ? "frasco(s)" : "un");
 
     return (
         <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
@@ -454,7 +467,9 @@ export default function SaidaForm({ open, onClose, onSave, initialData = null, i
                             <div className="flex gap-3 items-end pt-1">
                                 <div className="flex-1 space-y-1.5">
                                     <div className="flex items-center justify-between">
-                                        <Label className="text-xs font-semibold text-slate-700">Quantidade</Label>
+                                        <Label className="text-xs font-semibold text-slate-700">
+                                            {selectedMed && isLiquido(selectedMed) ? "Frascos inteiros" : "Quantidade"}
+                                        </Label>
                                         {selectedLote ? (
                                             <span className="text-[10px] text-emerald-700 font-semibold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
                                                 Saldo Satélite no Lote: <strong className="font-bold">{selectedLote.saldoSatelite} un</strong>
@@ -468,8 +483,9 @@ export default function SaidaForm({ open, onClose, onSave, initialData = null, i
                                     <Input
                                         type="number"
                                         min="1"
+                                        step="1"
                                         max={selectedLote ? selectedLote.saldoSatelite : (selectedMed ? (selectedMed.estoque_satelite || 0) : undefined)}
-                                        placeholder="Qtd a dispensar..."
+                                        placeholder={selectedMed && isLiquido(selectedMed) ? "Qtd de frascos fechados..." : "Qtd a dispensar..."}
                                         value={currentItem.quantidade}
                                         onChange={(e) => setCurrentItem({ ...currentItem, quantidade: e.target.value })}
                                         className="text-xs h-9 bg-white"
@@ -503,7 +519,7 @@ export default function SaidaForm({ open, onClose, onSave, initialData = null, i
                                     Medicamentos a Baixar ({form.itens.length})
                                 </span>
                                 <span className="text-[11px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full border border-red-200">
-                                    Total: -{form.itens.reduce((acc, i) => acc + (Number(i.quantidade) || 0), 0)} un
+                                    Total: -{form.itens.reduce((acc, i) => acc + (Number(i.quantidade) || 0), 0)} un/frascos
                                 </span>
                             </div>
                             <table className="w-full text-xs">
@@ -526,7 +542,7 @@ export default function SaidaForm({ open, onClose, onSave, initialData = null, i
                                             </td>
                                             <td className="p-2.5 text-center">
                                                 <span className="inline-flex items-center font-bold text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200">
-                                                    -{item.quantidade} un
+                                                    -{item.quantidade} {unidadeDoItem(item.medicamento_id)}
                                                 </span>
                                             </td>
                                             {!initialData && (

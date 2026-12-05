@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { db } from "@/api/db";
 import { isPsicotropico } from "@/utils/mavUtils";
+import { formatarCodigoMedicamento } from "@/utils/medicamentoUtils";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -345,7 +346,7 @@ export function PrevisaoRupturaCard({
                   <td className="px-3 py-2">
                     <p className="font-semibold text-slate-800">{item.nome}</p>
                     <p className="text-[10px] text-slate-400">
-                      {item.codigo ? `${item.codigo} · ` : ""}
+                      {item.codigo ? `${formatarCodigoMedicamento(item.codigo)} · ` : ""}
                       {item.concentracao} {item.apresentacao}
                     </p>
                   </td>

@@ -168,9 +168,10 @@ Também existe o atalho:
 ```
 
 > **Linux:** se a janela do Tauri abrir totalmente branca, veja
-> [`docs/DESKTOP_LINUX_WEBKIT.md`](docs/DESKTOP_LINUX_WEBKIT.md). O binário já
-> aplica a correção por padrão; a variável `WEBKIT_DISABLE_COMPOSITING_MODE=0`
-> reativa o compositing acelerado.
+> [`docs/DESKTOP_LINUX_WEBKIT.md`](docs/DESKTOP_LINUX_WEBKIT.md). A causa mais
+> comum no Tauri é o `freezePrototype` quebrando o `d3-color`/`recharts` no boot;
+> o compositing do WebKitGTK é a segunda hipótese. No navegador
+> (`npm run dev:central`) a interface funciona normalmente.
 
 ---
 

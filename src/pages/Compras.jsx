@@ -42,6 +42,7 @@ import {
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { formatarCodigoMedicamento } from "@/utils/medicamentoUtils";
 
 export default function Compras() {
   // Período de projeção desejado e parâmetros de cálculo inteligente
@@ -858,7 +859,7 @@ export default function Compras() {
                   >
                     {/* Código */}
                     <TableCell className="font-mono text-xs text-slate-500">
-                      {item.codigo}
+                      {formatarCodigoMedicamento(item.codigo)}
                     </TableCell>
 
                     {/* Medicamento */}

@@ -1,4 +1,8 @@
-import { isEmbalagemTopicaOuBisnaga, isLiquido } from "./liquidUtils.js";
+import {
+  isEmbalagemTopicaOuBisnaga,
+  isPrescricaoLiquida,
+  quantidadeFrascosDispensacao,
+} from "./liquidUtils.js";
 
 const HORAS = ["06:00", "08:00", "14:00", "22:00"];
 
@@ -52,8 +56,6 @@ export function doseDiaria(prescricao) {
 
 export function quantidadeParaDias(prescricao, dias) {
   const numDias = Math.max(1, Number(dias) || 1);
-  const doseDia = doseDiaria(prescricao);
-  if (doseDia <= 0) return 0;
 
   const medRef = {
     nome: prescricao?.medicamentoNome || prescricao?.medicamento_nome || "",
@@ -66,21 +68,16 @@ export function quantidadeParaDias(prescricao, dias) {
     return 1;
   }
 
-  const unidade = String(prescricao?.unidade_dose || "").toLowerCase();
-  const ehLiquido =
-    Boolean(prescricao?.is_liquido) ||
-    unidade === "gotas" ||
-    unidade === "ml" ||
-    isLiquido(medRef);
-
-  // Líquidos, xaropes, suspensões (Domperidona, Dexclorfeniramina), Óleo Mineral e Gotas:
-  // a farmácia libera sempre em FRASCOS INTEIROS (nunca fracionado)
-  if (ehLiquido) {
-    const volFrasco = Number(prescricao?.volume_frasco_ml) || (unidade === "gotas" ? 20 : 100);
-    const consumoDiaMl = unidade === "gotas" ? doseDia / 20 : doseDia;
-    const consumoTotalMl = consumoDiaMl * numDias;
-    return Math.max(1, Math.ceil(consumoTotalMl / volFrasco));
+  // Líquidos, xaropes, suspensões, óleo mineral e gotas:
+  // a farmácia libera sempre FRASCOS FECHADOS INTEIROS (nunca fração/mL).
+  // O padrão é 1 frasco; o médico pode aumentar manualmente a quantidade.
+  // A dispensação independe da posologia, por isso vem antes da checagem de dose.
+  if (isPrescricaoLiquida(prescricao)) {
+    return quantidadeFrascosDispensacao(prescricao);
   }
+
+  const doseDia = doseDiaria(prescricao);
+  if (doseDia <= 0) return 0;
 
   const total = doseDia * numDias;
   return Math.ceil(total);

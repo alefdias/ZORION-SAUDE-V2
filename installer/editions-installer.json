@@ -1,0 +1,101 @@
+{
+  "central": {
+    "name": "ZORION Central",
+    "binary": "zorion-central",
+    "appId": "{{7A1B2C3D-1001-4E5F-8A9B-000000000001}",
+    "welcomeMessage": "Este assistente instalará o ZORION Central — módulo de Farmácia Central, medicamentos, estoque e controle de validades.",
+    "finishMessage": "ZORION Central instalado com sucesso! Conecte-se ao servidor PostgreSQL na primeira abertura."
+  },
+  "etiquetadora": {
+    "name": "ZORION Etiquetadora",
+    "binary": "zorion-etiquetadora",
+    "appId": "{{7A1B2C3D-1002-4E5F-8A9B-000000000002}",
+    "welcomeMessage": "Este assistente instalará o ZORION Etiquetadora — codificação unitizada de medicamentos e envio HL7 ao tracker.",
+    "finishMessage": "ZORION Etiquetadora instalado com sucesso! Verifique a porta TCP do tracker antes de imprimir."
+  },
+  "satelite": {
+    "name": "ZORION Satélite",
+    "binary": "zorion-satelite",
+    "appId": "{{7A1B2C3D-1003-4E5F-8A9B-000000000003}",
+    "welcomeMessage": "Este assistente instalará o ZORION Satélite — dispensação, pacientes, balanço e Portaria 344.",
+    "finishMessage": "ZORION Satélite instalado com sucesso!"
+  },
+  "rt": {
+    "name": "ZORION RT",
+    "binary": "zorion-rt",
+    "appId": "{{7A1B2C3D-1004-4E5F-8A9B-000000000004}",
+    "welcomeMessage": "Este assistente instalará o ZORION RT — Responsabilidade Técnica, Portaria 344 e auditoria.",
+    "finishMessage": "ZORION RT instalado com sucesso!"
+  },
+  "diretoria": {
+    "name": "ZORION Diretoria",
+    "binary": "zorion-diretoria",
+    "appId": "{{7A1B2C3D-1005-4E5F-8A9B-000000000005}",
+    "welcomeMessage": "Este assistente instalará o ZORION Diretoria — indicadores gerenciais, relatórios e auditoria somente leitura.",
+    "finishMessage": "ZORION Diretoria instalado com sucesso!"
+  },
+  "rh": {
+    "name": "ZORION RH",
+    "binary": "zorion-rh",
+    "appId": "{{7A1B2C3D-1006-4E5F-8A9B-000000000006}",
+    "welcomeMessage": "Este assistente instalará o ZORION RH — gestão de funcionários, escalas e perfis.",
+    "finishMessage": "ZORION RH instalado com sucesso!"
+  },
+  "medico": {
+    "name": "ZORION Médico",
+    "binary": "zorion-medico",
+    "appId": "{{7A1B2C3D-1007-4E5F-8A9B-000000000007}",
+    "welcomeMessage": "Este assistente instalará o ZORION Médico — prescrição, prontuário e acompanhamento clínico.",
+    "finishMessage": "ZORION Médico instalado com sucesso!"
+  },
+  "recepcao": {
+    "name": "ZORION Recepção",
+    "binary": "zorion-recepcao",
+    "appId": "{{7A1B2C3D-1008-4E5F-8A9B-000000000008}",
+    "welcomeMessage": "Este assistente instalará o ZORION Recepção — admissão, alta, leitos, pacientes e visitas.",
+    "finishMessage": "ZORION Recepção instalado com sucesso!"
+  },
+  "enfermagem": {
+    "name": "ZORION Enfermagem",
+    "binary": "zorion-enfermagem",
+    "appId": "{{7A1B2C3D-1009-4E5F-8A9B-000000000009}",
+    "welcomeMessage": "Este assistente instalará o ZORION Enfermagem — checagem de medicação, sinais vitais e evolução.",
+    "finishMessage": "ZORION Enfermagem instalado com sucesso!"
+  },
+  "terapia_ocupacional": {
+    "name": "ZORION Terapia Ocupacional",
+    "binary": "zorion-terapia-ocupacional",
+    "appId": "{{7A1B2C3D-1010-4E5F-8A9B-000000000010}",
+    "welcomeMessage": "Este assistente instalará o ZORION Terapia Ocupacional — avaliação, plano terapêutico, grupos e alta.",
+    "finishMessage": "ZORION Terapia Ocupacional instalado com sucesso!"
+  },
+  "servico_social": {
+    "name": "ZORION Serviço Social",
+    "binary": "zorion-servico-social",
+    "appId": "{{7A1B2C3D-1011-4E5F-8A9B-000000000011}",
+    "welcomeMessage": "Este assistente instalará o ZORION Serviço Social — estudo social, atendimentos, visitas e benefícios.",
+    "finishMessage": "ZORION Serviço Social instalado com sucesso!"
+  },
+  "nir": {
+    "name": "ZORION NIR",
+    "binary": "zorion-nir",
+    "appId": "{{7A1B2C3D-1012-4E5F-8A9B-000000000012}",
+    "welcomeMessage": "Este assistente instalará o ZORION NIR — Núcleo Interno de Regulação, leitos, fila e transferências.",
+    "finishMessage": "ZORION NIR instalado com sucesso!"
+  },
+  "sentinela": {
+    "name": "ZORION Sentinela",
+    "binary": "zorion-sentinela",
+    "appId": "{{7A1B2C3D-1013-4E5F-8A9B-000000000013}",
+    "welcomeMessage": "Este assistente instalará o ZORION Sentinela — painel TV e alertas sonoros de segurança do paciente.",
+    "finishMessage": "ZORION Sentinela instalado com sucesso!"
+  },
+  "ti": {
+    "name": "ZORION TI",
+    "binary": "zorion-ti",
+    "appId": "{{7A1B2C3D-1014-4E5F-8A9B-000000000014}",
+    "welcomeMessage": "Este assistente instalará o ZORION TI — central de chamados, manutenção, auditoria e infraestrutura.",
+    "finishMessage": "ZORION TI instalado com sucesso!"
+  }
+}
+

@@ -874,3 +874,4 @@ export default function IndicadoresHospitalaresTab() {
     </div>
   );
 }
+

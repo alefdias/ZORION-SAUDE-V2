@@ -1,0 +1,23 @@
+{
+  "productName": "ZORION TI",
+  "identifier": "com.zorion.ti",
+  "mainBinaryName": "zorion-ti",
+  "build": {
+    "beforeDevCommand": "npm run dev:ti",
+    "beforeBuildCommand": "npm run build:ti",
+    "devUrl": "http://localhost:5186"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ZORION TI — Central de Chamados e Manutenção",
+        "width": 1360,
+        "height": 850,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  }
+}
+

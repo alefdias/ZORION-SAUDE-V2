@@ -68,10 +68,9 @@ import {
   suspenderPrescricao as suspenderPrescricaoService,
 } from "@/api/medicoService";
 import {
-  converterGotasParaMl,
-  extrairVolumeMl,
   isLiquido,
 } from "@/utils/liquidUtils";
+import { formatarCodigoMedicamento } from "@/utils/medicamentoUtils";
 import { ProntuarioMedicoModal } from "@/components/medico/ProntuarioMedicoModal";
 import { ReceitaUnificadaModal } from "@/components/medico/ReceitaUnificadaModal";
 import { MemorandoCompraPanel } from "@/components/medico/MemorandoCompraPanel";
@@ -266,7 +265,7 @@ export default function Medico() {
     dose22: "",
     isLiquido: false,
     unidadeDose: "comp",
-    volumeFrascoMl: "",
+    frascosDispensa: "1",
     horarioInicio: "08:00",
     diasSemana: [],
     viaAdministracao: "Oral",
@@ -540,22 +539,10 @@ export default function Medico() {
         ? "gotas"
         : "mL"
       : "comp";
-    const consumoMlDia = form.isLiquido
-      ? form.unidadeDose === "gotas"
-        ? converterGotasParaMl(total)
-        : total
-      : 0;
-    const volMl = toNumber(form.volumeFrascoMl);
-    const duracaoFrascoDias =
-      form.isLiquido && volMl > 0 && consumoMlDia > 0
-        ? Math.max(1, Math.floor(volMl / consumoMlDia))
-        : null;
     return {
       dosesAtivas,
       total,
       unidade,
-      consumoMlDia,
-      duracaoFrascoDias,
       esquema: dosesAtivas.map((d) => `${d.dose} ${unidade} (${d.hora})`).join(" · "),
     };
   }, [form]);
@@ -573,7 +560,7 @@ export default function Medico() {
       dose22: "",
       isLiquido: false,
       unidadeDose: "comp",
-      volumeFrascoMl: "",
+      frascosDispensa: "1",
       horarioInicio: "08:00",
       diasSemana: [],
       viaAdministracao: "Oral",
@@ -611,7 +598,7 @@ export default function Medico() {
       dose22: prescricao.dose22 ?? "",
       isLiquido: ehLiq,
       unidadeDose: ehLiq ? (unRaw === "gotas" ? "gotas" : "ml") : "comp",
-      volumeFrascoMl: prescricao.volume_frasco_ml ? String(prescricao.volume_frasco_ml) : "",
+      frascosDispensa: String(Math.max(1, Number(prescricao.frascos_dispensa) || 1)),
       horarioInicio: horaIni,
       diasSemana: parsedDias,
       viaAdministracao: prescricao.viaAdministracao || "Oral",
@@ -666,17 +653,6 @@ export default function Medico() {
     const esquema = doses
       .map((d) => `${d.dose} ${unidade} às ${d.hora}`)
       .join(" | ");
-    const volFrascoNum = form.isLiquido ? toNumber(form.volumeFrascoMl) || extrairVolumeMl(medicamento) : null;
-    const consumoMl = form.isLiquido
-      ? unidade === "gotas"
-        ? converterGotasParaMl(totalDiario)
-        : totalDiario
-      : 0;
-    const duracaoFrasco =
-      form.isLiquido && volFrascoNum > 0 && consumoMl > 0
-        ? Math.max(1, Math.floor(volFrascoNum / consumoMl))
-        : null;
-
     if (editingPresc && !alterReason.trim()) {
       toast.error("Informe o motivo da alteração.");
       return;
@@ -710,8 +686,9 @@ export default function Medico() {
       horarios: doses.map((d) => d.hora).join(","),
       unidade_dose: unidade,
       is_liquido: Boolean(form.isLiquido),
-      volume_frasco_ml: volFrascoNum,
-      duracao_frasco_dias: duracaoFrasco,
+      volume_frasco_ml: null,
+      duracao_frasco_dias: null,
+      frascos_dispensa: form.isLiquido ? Math.max(1, Math.floor(toNumber(form.frascosDispensa) || 1)) : null,
       observacoes: form.observacoes,
       dataInicio: form.dataInicio,
       dataFim: form.dataFim || null,
@@ -757,7 +734,7 @@ export default function Medico() {
         dose22: "",
         isLiquido: false,
         unidadeDose: "comp",
-        volumeFrascoMl: "",
+        frascosDispensa: "1",
         observacoes: "",
         dataFim: "",
         diasTratamento: "",
@@ -1967,7 +1944,7 @@ export default function Medico() {
                         {selectedMedObj.nome}
                       </p>
                       <p className="text-[11px] text-blue-700 truncate">
-                        {[selectedMedObj.concentracao, selectedMedObj.apresentacao, selectedMedObj.codigo]
+                        {[selectedMedObj.concentracao, selectedMedObj.apresentacao, formatarCodigoMedicamento(selectedMedObj.codigo)]
                           .filter(Boolean)
                           .join(" · ") || "Selecionado"}
                       </p>
@@ -2004,7 +1981,6 @@ export default function Medico() {
                           onClick={() => {
                             const isAnti = isMedicamentoAntibiotico(m);
                             const ehLiq = isLiquido(m);
-                            const volMl = ehLiq ? extrairVolumeMl(m) : "";
                             const ehGotas = `${m.nome || ""} ${m.apresentacao || ""}`
                               .toLowerCase()
                               .includes("gota");
@@ -2014,7 +1990,7 @@ export default function Medico() {
                                 medicamentoId: m.id,
                                 isLiquido: ehLiq,
                                 unidadeDose: ehLiq ? (ehGotas ? "gotas" : "ml") : "comp",
-                                volumeFrascoMl: ehLiq ? String(volMl || 20) : "",
+                                frascosDispensa: "1",
                               };
                               if (isAnti && !prev.dataFim) {
                                 const inicio = prev.dataInicio || hoje();
@@ -2039,7 +2015,7 @@ export default function Medico() {
                           </div>
                           {m.codigo && (
                             <span className="text-[10px] font-mono font-semibold text-slate-500 shrink-0">
-                              {m.codigo}
+                              {formatarCodigoMedicamento(m.codigo)}
                             </span>
                           )}
                         </button>
@@ -2144,16 +2120,13 @@ export default function Medico() {
                             ? "ml"
                             : "gotas"
                           : "comp",
-                        volumeFrascoMl:
-                          checked && !prev.volumeFrascoMl
-                            ? String(extrairVolumeMl(selectedMedObj) || 20)
-                            : prev.volumeFrascoMl,
+                        frascosDispensa: checked ? (prev.frascosDispensa || "1") : "1",
                       }));
                     }}
                     className="h-4 w-4 rounded border-sky-400 text-blue-600 accent-blue-600 cursor-pointer"
                   />
                   <Droplets className="w-4 h-4 text-sky-600" />
-                  Prescrição em Gotas ou Líquido (mL / Frasco)
+                  Posologia líquida em gotas/mL · dispensação por frasco inteiro
                 </label>
                 {form.isLiquido && (
                   <div className="inline-flex rounded-lg border border-sky-200 bg-white p-0.5">
@@ -2182,36 +2155,20 @@ export default function Medico() {
               </div>
 
               {form.isLiquido && (
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-sky-200/70">
-                  <div className="flex items-center gap-2">
-                    <Label className="text-[11px] font-bold text-slate-700 whitespace-nowrap">
-                      Volume do Frasco (mL):
-                    </Label>
-                    <Input
-                      type="number"
-                      min="1"
-                      step="1"
-                      value={form.volumeFrascoMl}
-                      onChange={(e) =>
-                        setForm((prev) => ({ ...prev, volumeFrascoMl: e.target.value }))
-                      }
-                      placeholder="Ex: 20"
-                      className="h-8 w-24 text-xs font-bold bg-white rounded-lg"
-                    />
-                  </div>
-                  <div className="text-[11px] font-semibold text-sky-900">
-                    {form.unidadeDose === "gotas" && formResumoPosologia.total > 0 && (
-                      <span>
-                        {formResumoPosologia.total} gotas/dia ≈{" "}
-                        <strong>{formResumoPosologia.consumoMlDia} mL/dia</strong> (20 gotas = 1 mL)
-                      </span>
-                    )}
-                    {formResumoPosologia.duracaoFrascoDias && (
-                      <span className="ml-2 px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold">
-                        1 frasco dura ~{formResumoPosologia.duracaoFrascoDias} dia(s)
-                      </span>
-                    )}
-                  </div>
+                <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-sky-200/70">
+                  <Label htmlFor="frascos-dispensa" className="text-[11px] font-bold text-slate-700">
+                    Quantidade para a Farmácia (frascos inteiros):
+                  </Label>
+                  <Input
+                    id="frascos-dispensa"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={form.frascosDispensa || "1"}
+                    onChange={(e) => setForm((prev) => ({ ...prev, frascosDispensa: e.target.value }))}
+                    className="h-8 w-20 rounded-lg bg-white text-xs font-bold"
+                  />
+                  <span className="text-[11px] text-sky-800">A posologia permanece em gotas ou mL.</span>
                 </div>
               )}
             </div>

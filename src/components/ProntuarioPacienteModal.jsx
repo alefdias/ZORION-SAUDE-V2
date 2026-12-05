@@ -1201,7 +1201,7 @@ export function ProntuarioPacienteModal({
                                         </span>
                                       )}
                                       <Badge variant="outline" className="bg-sky-50 text-sky-700 border-sky-200 text-[10px] font-bold mt-1 block w-max">
-                                        💧 Frasco {pr.volume_frasco_ml || 100} mL ({pr.duracao_frasco_dias || 10}d)
+                                        💧 Dispensação: {Math.max(1, Number(pr.frascos_dispensa) || 1)} frasco(s) fechado(s)
                                       </Badge>
                                     </div>
                                   ) : (

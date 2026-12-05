@@ -527,6 +527,11 @@ export function ReceitaUnificadaModal({
                           <span>
                             <strong>Via:</strong> {p.viaAdministracao || p.via_administracao || "Oral"}
                           </span>
+                          {p.is_liquido && (
+                            <span className="font-bold text-sky-800">
+                              <strong>Dispensação:</strong> {Math.max(1, Number(p.frascos_dispensa) || 1)} frasco(s) fechado(s)
+                            </span>
+                          )}
                           {isFrequenciaEspecial(p.tipoFrequencia) && (
                             <span>
                               <strong>Freq.:</strong> {p.tipoFrequencia}

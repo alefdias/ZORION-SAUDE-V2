@@ -1152,15 +1152,24 @@ export default function RH() {
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs font-semibold">
-                  {editingId ? "Nova senha provisória (opcional)" : "Senha provisória"}
+                  {editingId ? "Senha (exclusivo TI)" : "Senha provisória"}
                 </Label>
-                <Input
-                  type="password"
-                  value={form.senha}
-                  onChange={(e) => setForm((prev) => ({ ...prev, senha: e.target.value }))}
-                  placeholder={editingId ? "Deixe em branco para manter" : "Senha inicial"}
-                  className="h-9 text-xs"
-                />
+                {editingId ? (
+                  <Input
+                    type="text"
+                    disabled
+                    value="Troca de senha exclusiva da TI"
+                    className="h-9 text-xs bg-slate-100 text-slate-500"
+                  />
+                ) : (
+                  <Input
+                    type="password"
+                    value={form.senha}
+                    onChange={(e) => setForm((prev) => ({ ...prev, senha: e.target.value }))}
+                    placeholder="Senha inicial"
+                    className="h-9 text-xs"
+                  />
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs font-semibold">Perfil</Label>

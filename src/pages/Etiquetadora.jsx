@@ -164,10 +164,6 @@ export default function Etiquetadora() {
               {config.host}:{config.porta}
             </Badge>
           </Button>
-          <Button variant="outline" className="gap-2" onClick={atualizar} disabled={isFetching}>
-            <RefreshCw className={`w-4 h-4 ${isFetching ? "animate-spin" : ""}`} />
-            Atualizar
-          </Button>
         </div>
       </div>
 

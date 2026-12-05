@@ -37,6 +37,9 @@ import {
   DoorOpen,
   Send,
   Gauge,
+  LifeBuoy,
+  Wrench,
+  BookOpen,
 } from "lucide-react";
 
 export const THEMES_LIST = [
@@ -151,6 +154,11 @@ export const EDITION_BRANDING = {
   sentinela: {
     label: "Sentinela",
     tagline: "Painel de Segurança do Paciente",
+    ...DYNAMIC_THEME_BRANDING,
+  },
+  ti: {
+    label: "TI & Suporte",
+    tagline: "Central de Chamados e Manutenção",
     ...DYNAMIC_THEME_BRANDING,
   },
   etiquetadora: {
@@ -733,6 +741,21 @@ export const moduleSections = [
     ],
   },
   {
+    id: "ti",
+    name: "TI & Suporte",
+    icon: LifeBuoy,
+    mainPage: "TI",
+    menu: [
+      { name: "Painel TI", icon: LayoutDashboard, page: "TI", tab: "painel", defaultTab: true },
+      { name: "Chamados", icon: LifeBuoy, page: "TI", tab: "chamados" },
+      { name: "Base de Conhecimento", icon: BookOpen, page: "TI", tab: "kb" },
+      { name: "Manutenção", icon: Wrench, page: "TI", tab: "manutencao" },
+      { name: "Usuários & Acessos", icon: Users, page: "TI", tab: "usuarios" },
+      { name: "Auditoria & Logs", icon: FileText, page: "TI", tab: "auditoria" },
+      { name: "Configurações TI", icon: Settings, page: "TI", tab: "config" },
+    ],
+  },
+  {
     id: "etiquetadora",
     name: "Etiquetadora",
     icon: Printer,
@@ -833,6 +856,15 @@ export function getCurrentSection(pageName) {
       // ignore
     }
     return moduleSections.find((sec) => sec.id === "sentinela");
+  }
+
+  if (pageName === "TI") {
+    try {
+      sessionStorage.setItem("zorion_active_section", "ti");
+    } catch {
+      // ignore
+    }
+    return moduleSections.find((sec) => sec.id === "ti");
   }
 
   if (pageName === "Etiquetadora") {

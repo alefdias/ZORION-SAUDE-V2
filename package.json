@@ -31,6 +31,7 @@
     "lint": "eslint . --quiet",
     "lint:fix": "eslint . --fix",
     "test:medico": "node --test tests/medicoUtils.test.mjs",
+    "test:catalogo": "node --test tests/catalogoAnvisaUtils.test.mjs",
     "test:rh": "node --test tests/escalaUtils.test.mjs",
     "test:enfermagem": "node --test tests/enfermagemUtils.test.mjs",
     "test:etiquetadora": "node --test tests/etiquetadoraUtils.test.mjs",
@@ -90,7 +91,11 @@
     "dev:sentinela": "vite --mode sentinela",
     "build:sentinela": "vite build --mode sentinela",
     "tauri:dev:sentinela": "tauri dev --config src-tauri/tauri.sentinela.conf.json",
-    "tauri:build:sentinela": "tauri build --config src-tauri/tauri.sentinela.conf.json"
+    "tauri:build:sentinela": "tauri build --config src-tauri/tauri.sentinela.conf.json",
+    "dev:ti": "vite --mode ti",
+    "build:ti": "vite build --mode ti",
+    "tauri:dev:ti": "tauri dev --config src-tauri/tauri.ti.conf.json",
+    "tauri:build:ti": "tauri build --config src-tauri/tauri.ti.conf.json"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^17.0.0",

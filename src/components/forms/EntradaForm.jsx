@@ -7,10 +7,9 @@ import { ComboboxMedicamento } from "@/components/ui/combobox-medicamento";
 import { ComboboxFornecedor } from "@/components/ui/combobox-fornecedor";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { AlertTriangle, Droplet } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { differenceInDays, parseISO } from "date-fns";
 import { toast } from "sonner";
-import { isLiquido, extrairVolumeMl } from "@/utils/liquidUtils";
+import { isLiquido } from "@/utils/liquidUtils";
 
 const getLocalDateString = () => {
     const d = new Date();
@@ -24,8 +23,6 @@ const emptyForm = {
     data_validade: "",
     data_entrada: getLocalDateString(),
     quantidade: "",
-    volume_frasco_ml: "",
-    atualizar_cadastro_med: false,
     valor_unitario: "",
     valor_total: "",
     fornecedor_id: "",
@@ -45,8 +42,6 @@ export default function EntradaForm({ open, onClose, onSave, medicamentos = [], 
                     data_entrada: entrada.data_entrada ? entrada.data_entrada.split("T")[0] : getLocalDateString(),
                     data_validade: entrada.data_validade ? entrada.data_validade.split("T")[0] : "",
                     quantidade: entrada.quantidade?.toString() || "",
-                    volume_frasco_ml: entrada.volume_frasco_ml?.toString() || "",
-                    atualizar_cadastro_med: false,
                     valor_unitario: entrada.valor_unitario?.toString() || "",
                     valor_total: entrada.valor_total?.toString() || "",
                 });
@@ -66,14 +61,10 @@ export default function EntradaForm({ open, onClose, onSave, medicamentos = [], 
 
     const handleMedicamento = (id) => {
         const med = medicamentos.find((m) => m.id === id);
-        const isLiq = med ? (isLiquido(med) || med.is_liquido) : false;
-        const vol = isLiq ? (med.volume_frasco_ml || extrairVolumeMl(med) || "") : "";
         setForm((prev) => ({ 
             ...prev, 
             medicamento_id: id, 
             medicamento_nome: med?.nome || "",
-            volume_frasco_ml: vol ? String(vol) : prev.volume_frasco_ml,
-            atualizar_cadastro_med: false
         }));
     };
 
@@ -111,8 +102,6 @@ export default function EntradaForm({ open, onClose, onSave, medicamentos = [], 
         onSave({
             ...form,
             quantidade: Number(form.quantidade),
-            volume_frasco_ml: form.volume_frasco_ml ? Number(form.volume_frasco_ml) : null,
-            atualizar_cadastro_med: Boolean(form.atualizar_cadastro_med),
             valor_unitario: form.valor_unitario ? Number(form.valor_unitario) : null,
             valor_total: form.valor_total ? Number(form.valor_total) : null,
             fornecedor_id: form.fornecedor_id || null, // Garantir NULL para FK opcional
@@ -148,61 +137,11 @@ export default function EntradaForm({ open, onClose, onSave, medicamentos = [], 
                             onChange={handleMedicamento}
                         />
 
-                        {/* Indicador e Ajuste de Volume por Frasco/Lote para Medicamento Líquido */}
+                        {/* Líquidos entram e saem como frascos fechados. */}
                         {selectedMed && (isLiquido(selectedMed) || selectedMed.is_liquido) && (
-                            <div className="mt-2.5 rounded-xl p-3.5 border bg-sky-50/90 dark:bg-sky-950/40 border-sky-300 dark:border-sky-800 text-xs space-y-3 shadow-sm">
-                                <div className="flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-2">
-                                        <Droplet className="w-5 h-5 text-sky-600 animate-pulse shrink-0" />
-                                        <div>
-                                            <p className="font-bold text-sky-950 dark:text-sky-100 text-sm">
-                                                Medicamento Líquido Multidose
-                                            </p>
-                                            <p className="text-[11px] text-sky-700 dark:text-sky-300">
-                                                A quantidade desta entrada deve ser registrada em <strong>unidades de FRASCOS</strong>.
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <Badge className="bg-sky-600 text-white font-mono text-xs px-2.5 py-0.5 shadow-sm">
-                                        {form.volume_frasco_ml ? `${form.volume_frasco_ml} mL / frasco` : "Defina o volume"}
-                                    </Badge>
-                                </div>
-
-                                <div className="bg-white dark:bg-slate-900 p-3 rounded-lg border border-sky-200 dark:border-sky-900 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-                                    <div>
-                                        <Label htmlFor="vol-frasco-lote" className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
-                                            Volume do Frasco deste Lote (mL):
-                                        </Label>
-                                        <div className="flex items-center gap-1.5 mt-1">
-                                            <Input
-                                                id="vol-frasco-lote"
-                                                type="number"
-                                                min="1"
-                                                placeholder="Ex: 10, 20, 100, 120"
-                                                value={form.volume_frasco_ml}
-                                                onChange={(e) => setForm(prev => ({ ...prev, volume_frasco_ml: e.target.value }))}
-                                                className="h-8 font-bold text-sky-900 dark:text-sky-100 bg-sky-50/60 border-sky-300 focus:bg-white"
-                                            />
-                                            <span className="text-xs font-bold text-slate-500">mL</span>
-                                        </div>
-                                        <p className="text-[10px] text-slate-500 mt-1">
-                                            * Se este lote veio com frasco diferente (ex: 100 mL em vez de 120 mL), altere aqui.
-                                        </p>
-                                    </div>
-
-                                    <div className="flex items-start space-x-2 pt-1 sm:pt-0">
-                                        <input
-                                            type="checkbox"
-                                            id="chk-atualizar-cadastro"
-                                            checked={Boolean(form.atualizar_cadastro_med)}
-                                            onChange={(e) => setForm(prev => ({ ...prev, atualizar_cadastro_med: e.target.checked }))}
-                                            className="h-4 w-4 mt-0.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500 cursor-pointer"
-                                        />
-                                        <Label htmlFor="chk-atualizar-cadastro" className="text-xs text-slate-600 dark:text-slate-300 font-normal cursor-pointer leading-tight">
-                                            Atualizar também o cadastro padrão deste medicamento para <strong>{form.volume_frasco_ml || '...'} mL</strong>
-                                        </Label>
-                                    </div>
-                                </div>
+                            <div className="mt-2 flex items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 p-2.5 text-xs text-sky-900">
+                                <Droplet className="h-4 w-4 shrink-0 text-sky-600" />
+                                Entrada contabilizada por frasco fechado. Informe a quantidade de frascos inteiros.
                             </div>
                         )}
                     </div>

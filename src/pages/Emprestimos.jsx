@@ -15,6 +15,7 @@ import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from "lucide-reac
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { formatarCodigoMedicamento } from "@/utils/medicamentoUtils";
 import EmprestimoForm from "@/components/forms/EmprestimoForm";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -469,7 +470,7 @@ export default function Emprestimos() {
                   {columns.codigo && (
                     <TableCell>
                       <Badge variant="outline" className="font-mono text-[10px] uppercase">
-                        {medicamentos.find(m => m.id === emp.medicamento_id)?.codigo || "S/C"}
+                        {formatarCodigoMedicamento(medicamentos.find(m => m.id === emp.medicamento_id)?.codigo) || "S/C"}
                       </Badge>
                     </TableCell>
                   )}

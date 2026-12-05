@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { format, addDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { formatarCodigoMedicamento } from "@/utils/medicamentoUtils";
 import { 
   Users, 
   Pill, 
@@ -73,6 +74,10 @@ import {
   isPrescricaoAtiva,
   calculatePrescQtdParaDias,
 } from "@/utils/prescricaoUtils";
+import {
+  isPrescricaoLiquida,
+  quantidadeFrascosDispensacao,
+} from "@/utils/liquidUtils";
 
 export {
   DIAS_SEMANA_MAP,
@@ -326,9 +331,18 @@ export default function PacientesMedicao() {
       const calculatedDaily = d08 + d14 + d22 + d06;
       const totalDiario = calculatedDaily > 0 ? calculatedDaily : (parseFloat(pr.totalDiario) || 0);
       const med = medicamentos.find(m => m.id === (pr.medicamentoId || pr.medicamento_id));
-      const qtdLeito = totalDiario * altaDiasCobertos;
-      const qtdEntregar = totalDiario * altaDiasFaltantes;
-      const qtdTotal = totalDiario * altaDiasMedicao;
+      // Líquidos: o kit de alta também sai em FRASCOS FECHADOS inteiros.
+      // A posologia em gotas/mL serve à enfermagem, nunca vira baixa de estoque.
+      const liquido = isPrescricaoLiquida(pr);
+      const frascos = quantidadeFrascosDispensacao(pr);
+      const qtdLeito = liquido ? 0 : totalDiario * altaDiasCobertos;
+      const qtdEntregar = liquido
+        ? (altaDiasFaltantes > 0 ? frascos : 0)
+        : totalDiario * altaDiasFaltantes;
+      const qtdTotal = liquido ? frascos : totalDiario * altaDiasMedicao;
+      const unidadeDose = liquido
+        ? (String(pr.unidade_dose || "").toLowerCase() === "gotas" ? "gotas/dia" : "mL/dia")
+        : "un/dia";
       return {
         prescId: pr.id,
         medNome: med ? med.nome : pr.medicamentoNome,
@@ -338,6 +352,8 @@ export default function PacientesMedicao() {
         qtdLeito,
         qtdEntregar,
         qtdTotal,
+        unidade: liquido ? "frasco(s)" : "un",
+        unidadeDose,
         estoqueSatelite: med ? (med.estoque_satelite || 0) : 0,
         medId: med?.id
       };
@@ -1031,9 +1047,13 @@ export default function PacientesMedicao() {
           const d22 = getDoseForHora(pr.horarios, "22:00");
           const d06 = getDoseForHora(pr.horarios, "06:00");
           const totalDiario = d08 + d14 + d22 + d06;
-          const totalEntregar = totalDiario * diasFaltantesEntregar;
+          // Líquidos: 1 frasco fechado (ou frascos_dispensa), nunca mL.
+          const liquido = isPrescricaoLiquida(pr);
+          const totalEntregar = liquido
+            ? (diasFaltantesEntregar > 0 ? quantidadeFrascosDispensacao(pr) : 0)
+            : totalDiario * diasFaltantesEntregar;
           
-          if (totalDiario > 0) {
+          if (liquido || totalDiario > 0) {
             const med = medicamentos.find(m => m.id === (pr.medicamentoId || pr.medicamento_id));
             relatorioAlta.push({
               medNome: med ? med.nome : pr.medicamentoNome,
@@ -1042,7 +1062,12 @@ export default function PacientesMedicao() {
               diasFaltantes: diasFaltantesEntregar,
               diasCobertos: diasJaCobertos,
               diasSolicitados: dias,
-              total: totalEntregar
+              total: totalEntregar,
+              unidade: liquido ? "frasco(s)" : "un",
+              unidadeDose: liquido
+                ? (String(pr.unidade_dose || "").toLowerCase() === "gotas" ? "gotas/dia" : "mL/dia")
+                : "un/dia",
+              qtdLeito: liquido ? 0 : totalDiario * diasJaCobertos,
             });
 
             // Dar baixa automática no estoque satélite se a opção estiver marcada e houver necessidade de entrega
@@ -3193,7 +3218,7 @@ export default function PacientesMedicao() {
                                     </Badge>
                                   )}
                                 </div>
-                                <p className="text-[10px] text-slate-500">Cód: {pr.medicamentoCodigo || "N/A"}</p>
+                                <p className="text-[10px] text-slate-500">Cód: {formatarCodigoMedicamento(pr.medicamentoCodigo) || "N/A"}</p>
                               </TableCell>
 
                               {/* Lote da Saída (FEFO) */}
@@ -3702,7 +3727,7 @@ export default function PacientesMedicao() {
                   <tbody>
                     {printData.consolidadoMeds.map(item => (
                       <tr key={item.medicamentoId}>
-                        <td className="border border-slate-300 p-2 font-mono">{item.codigo || "-"}</td>
+                        <td className="border border-slate-300 p-2 font-mono">{formatarCodigoMedicamento(item.codigo) || "-"}</td>
                         <td className="border border-slate-300 p-2 font-bold">{item.nome} {item.concentracao ? `(${item.concentracao})` : ""}</td>
                         <td className="border border-slate-300 p-2 text-center font-mono">{item.qtdDiaria}</td>
                         <td className="border border-slate-300 p-2 text-center font-mono font-bold text-blue-900">{item.qtdPeriodo}</td>
@@ -3884,7 +3909,7 @@ export default function PacientesMedicao() {
                       <div className="space-y-1.5 pt-1">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 flex items-center justify-between">
                           <span>Quantidades a Fornecer no Kit de Alta:</span>
-                          <span className="text-emerald-700 font-extrabold">Total: {altaTotalUnidadesEntregar} un</span>
+                          <span className="text-emerald-700 font-extrabold">Total: {altaTotalUnidadesEntregar} un/frascos</span>
                         </span>
                         <div className="max-h-36 overflow-y-auto border border-blue-300 dark:border-blue-800 rounded bg-white dark:bg-slate-900">
                           <table className="w-full text-xs">
@@ -3902,10 +3927,10 @@ export default function PacientesMedicao() {
                                   <td className="p-1.5 font-medium text-slate-800 dark:text-slate-200">
                                     {item.medNome} {item.concentracao && `(${item.concentracao})`}
                                   </td>
-                                  <td className="p-1.5 text-center font-mono text-slate-600">{item.totalDiario} un</td>
-                                  <td className="p-1.5 text-center font-mono text-blue-700">{item.qtdLeito} un</td>
+                                  <td className="p-1.5 text-center font-mono text-slate-600">{item.totalDiario} {item.unidadeDose}</td>
+                                  <td className="p-1.5 text-center font-mono text-blue-700">{item.qtdLeito} {item.unidade}</td>
                                   <td className="p-1.5 text-center font-mono font-bold text-emerald-700 bg-emerald-50/50 dark:bg-emerald-950/20">
-                                    {item.qtdEntregar} un
+                                    {item.qtdEntregar} {item.unidade}
                                   </td>
                                 </tr>
                               ))}
@@ -3931,7 +3956,7 @@ export default function PacientesMedicao() {
                         <span className="text-slate-600 dark:text-slate-400 block mt-0.5 leading-tight">
                           {altaBaixaEstoque ? (
                             <>
-                              O sistema deduzirá <strong>{altaTotalUnidadesEntregar} un</strong> da Farmácia Satélite e gerará registro de saída de alta para <strong>{altaPacienteObj?.nome}</strong>.
+                              O sistema deduzirá <strong>{altaTotalUnidadesEntregar} un/frascos</strong> da Farmácia Satélite e gerará registro de saída de alta para <strong>{altaPacienteObj?.nome}</strong>.
                             </>
                           ) : (
                             <>
@@ -4074,7 +4099,7 @@ export default function PacientesMedicao() {
               <div>
                 <span className="font-bold text-slate-700">Total Itens no Kit: </span>
                 <span className="font-mono font-bold text-emerald-700">
-                  {altaReportData?.relatorioAlta?.reduce((acc, r) => acc + (r.total || 0), 0) || 0} un
+                  {altaReportData?.relatorioAlta?.reduce((acc, r) => acc + (r.total || 0), 0) || 0} un/frascos
                 </span>
               </div>
             </div>
@@ -4093,12 +4118,12 @@ export default function PacientesMedicao() {
                 {altaReportData?.relatorioAlta?.map((item, idx) => (
                   <TableRow key={idx}>
                     <TableCell className="border border-slate-300 font-medium">{item.medNome}</TableCell>
-                    <TableCell className="border border-slate-300 text-center font-mono">{item.posologia} ({item.totalDiario} un/dia)</TableCell>
+                    <TableCell className="border border-slate-300 text-center font-mono">{item.posologia} ({item.totalDiario} {item.unidadeDose || "un/dia"})</TableCell>
                     <TableCell className="border border-slate-300 text-center font-mono text-slate-600">
-                      {(item.totalDiario || 0) * (item.diasCobertos || 0)} un
+                      {item.qtdLeito ?? ((item.totalDiario || 0) * (item.diasCobertos || 0))} {item.unidade || "un"}
                     </TableCell>
                     <TableCell className="border border-slate-300 text-center font-bold text-blue-700 font-mono text-base bg-blue-50">
-                      {item.total} un
+                      {item.total} {item.unidade || "un"}
                     </TableCell>
                     <TableCell className="border border-slate-300 text-center font-mono">[ &nbsp; ]</TableCell>
                   </TableRow>

@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { isMav, isPsicotropico } from "@/utils/mavUtils";
 import MedicamentoForm, { normalizeApresentacao } from "@/components/forms/MedicamentoForm";
 import CatalogoAnvisaTab from "@/components/medicamentos/CatalogoAnvisaTab";
+import { formatarCodigoMedicamento, numeroCodigoMedicamento } from "@/utils/medicamentoUtils";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
@@ -54,7 +55,7 @@ export default function Medicamentos() {
   const [activeTab, setActiveTab] = useState(
     tabFromUrl && ["padronizados", "nao_padronizados", "catalogo_anvisa"].includes(tabFromUrl)
       ? tabFromUrl
-      : "padronizados"
+      : "catalogo_anvisa"
   );
 
   useEffect(() => {
@@ -64,6 +65,7 @@ export default function Medicamentos() {
   }, [tabFromUrl]);
   const [formOpen, setFormOpen] = useState(false);
   const [editingMed, setEditingMed] = useState(null);
+  const [manualMode, setManualMode] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState({ open: false, id: null });
   const [visibleColumns, setVisibleColumns] = useState({
     codigo: true,
@@ -107,7 +109,9 @@ export default function Medicamentos() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['medicamentos'] });
       setFormOpen(false);
-      toast.success("Medicamento cadastrado com sucesso!");
+      setEditingMed(null);
+      setManualMode(false);
+      toast.success("Medicamento adicionado ao catálogo do hospital!");
     },
   });
 
@@ -117,6 +121,7 @@ export default function Medicamentos() {
       queryClient.invalidateQueries({ queryKey: ['medicamentos'] });
       setFormOpen(false);
       setEditingMed(null);
+      setManualMode(false);
       toast.success("Medicamento atualizado com sucesso!");
     },
   });
@@ -132,23 +137,30 @@ export default function Medicamentos() {
   const gerarProximoCodigoMed = () => {
     let maior = 5000;
     for (const m of medicamentos || []) {
-      const match = /^MED-(\d+)$/i.exec(String(m?.codigo || "").trim());
-      if (match) {
-        const n = parseInt(match[1], 10);
-        if (n > maior) maior = n;
-      }
+      const numero = numeroCodigoMedicamento(m?.codigo);
+      if (numero > maior) maior = numero;
     }
-    return `MED-${String(maior + 1).padStart(4, "0")}`;
+    return String(maior + 1).padStart(4, "0");
   };
 
   const handleSave = (data) => {
+    const codigoFinal =
+      String(data.codigo || "").trim() ||
+      (editingMed ? editingMed.codigo : "") ||
+      gerarProximoCodigoMed();
+
     if (editingMed) {
-      const codigoFinal = String(data.codigo || "").trim() || editingMed.codigo || gerarProximoCodigoMed();
       updateMutation.mutate({ id: editingMed.id, data: { ...data, codigo: codigoFinal } });
-    } else {
-      const codigoFinal = String(data.codigo || "").trim() || gerarProximoCodigoMed();
-      createMutation.mutate({ ...data, codigo: codigoFinal, estoque_atual: 0 });
+      return;
     }
+
+    // Cadastro manual: exceção discreta ao catálogo ANVISA.
+    createMutation.mutate({
+      ...data,
+      codigo: formatarCodigoMedicamento(codigoFinal) || gerarProximoCodigoMed(),
+      origem: data.origem || "Manual",
+      estoque_atual: 0,
+    });
   };
 
   const handleTogglePadronizado = async (med) => {
@@ -184,7 +196,20 @@ export default function Medicamentos() {
 
   const handleEdit = (med) => {
     setEditingMed(med);
+    setManualMode(false);
     setFormOpen(true);
+  };
+
+  const handleCadastrarManual = () => {
+    setEditingMed(null);
+    setManualMode(true);
+    setFormOpen(true);
+  };
+
+  const handleCloseForm = () => {
+    setFormOpen(false);
+    setEditingMed(null);
+    setManualMode(false);
   };
 
   const handleDelete = (id) => {
@@ -262,9 +287,9 @@ export default function Medicamentos() {
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button onClick={() => { setEditingMed(null); setFormOpen(true); }} className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-xs gap-2 transition-all h-9 text-xs font-bold">
+          <Button title="Adicionar do Catálogo ANVISA" aria-label="Adicionar do Catálogo ANVISA" onClick={() => { setEditingMed(null); setManualMode(false); setFormOpen(false); setActiveTab("catalogo_anvisa"); }} className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-xs gap-2 transition-all h-9 text-xs font-bold">
             <Plus className="w-4 h-4" />
-            <span className="hidden sm:inline">Novo Medicamento</span>
+            <span className="hidden sm:inline">Adicionar do Catálogo ANVISA</span>
           </Button>
         </div>
       </div>
@@ -302,6 +327,7 @@ export default function Medicamentos() {
         <CatalogoAnvisaTab
           medicamentosExistentes={medicamentosComEstoqueReal}
           onImportar={handleImportarAnvisa}
+          onCadastrarManual={handleCadastrarManual}
           isSaving={createMutation.isPending}
         />
       ) : (
@@ -347,7 +373,7 @@ export default function Medicamentos() {
                   {visibleColumns.codigo && (
                     <TableCell>
                       <Badge variant="outline" className="font-mono text-[10px] uppercase">
-                        {med.codigo || "S/C"}
+                        {formatarCodigoMedicamento(med.codigo) || "S/C"}
                       </Badge>
                     </TableCell>
                   )}
@@ -448,13 +474,13 @@ export default function Medicamentos() {
       </Card>
       )}
 
-      <MedicamentoForm
+      {(editingMed || manualMode) && <MedicamentoForm
         open={formOpen}
-        onClose={() => setFormOpen(false)}
+        onClose={handleCloseForm}
         onSave={handleSave}
         medicamento={editingMed}
-        isLoading={createMutation.isPending || updateMutation.isPending}
-      />
+        isLoading={editingMed ? updateMutation.isPending : createMutation.isPending}
+      />}
 
       <ConfirmDialog
         open={deleteConfirm.open}
@@ -492,7 +518,7 @@ export default function Medicamentos() {
             {filteredMeds.map((med, idx) => (
               <tr key={med.id} className={idx % 2 === 0 ? "bg-slate-50/50" : "bg-white"}>
                 <td className="border border-slate-200 py-2 px-3 text-[10px] font-mono text-center">
-                  {med.codigo || "S/C"}
+                  {formatarCodigoMedicamento(med.codigo) || "S/C"}
                 </td>
                 <td className="border border-slate-200 py-2 px-3 text-sm">
                   <p className={cn("font-bold", isMav(med.nome) && "text-red-900")}>

@@ -90,7 +90,7 @@ Foco: fechar a porta de entrada do XSS (C2) e reduzir a superfície do IPC (H4).
 
 | Item | O que foi feito | Arquivos |
 |---|---|---|
-| **C2 (parte) — CSP** | `"csp": null` substituído por política estrita: `script-src 'self'` (sem `unsafe-inline`/`unsafe-eval`), `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`, `frame-ancestors 'none'`, `connect-src` restrito ao IPC do Tauri. `freezePrototype: true` habilitado. Em desenvolvimento existe `devCsp` separado, que libera `'unsafe-inline'` apenas para o preamble do React Fast Refresh. | `src-tauri/tauri.conf.json` |
+| **C2 (parte) — CSP** | `"csp": null` substituído por política estrita: `script-src 'self'` (sem `unsafe-inline`/`unsafe-eval`), `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`, `frame-ancestors 'none'`, `connect-src` restrito ao IPC do Tauri. `freezePrototype` foi habilitado e depois **desativado em 2026-12-05** porque congelava `Object.prototype` e quebrava o `d3-color`/`recharts` no boot, deixando a janela do Tauri em branco (ver `docs/DESKTOP_LINUX_WEBKIT.md`). Em desenvolvimento existe `devCsp` separado, que libera `'unsafe-inline'` apenas para o preamble do React Fast Refresh. | `src-tauri/tauri.conf.json` |
 | **C2 (parte) — `document.write`** | Os três pontos de impressão (`AjusteDiasEntregaModal`, `PedidosSateliteManager`, `EscalasTab`) passaram a usar `printHtmlDocument()` (iframe com `srcdoc`) em vez de `document.write`. Não há mais `document.write` no `src/`. | `src/lib/printDocument.js` (novo), `src/components/AjusteDiasEntregaModal.jsx`, `src/components/PedidosSateliteManager.jsx`, `src/components/rh/EscalasTab.jsx` |
 | **C2 (parte) — XSS armazenado nos relatórios** | Todos os valores dinâmicos dos relatórios impressos (paciente, prontuário, leito, ala, medicamento, dosagem, via, posologia, horários, lote, validade, observação, status, prioridade) passam por `escapeHtml()` antes da interpolação. | mesmos arquivos acima |
 | **H4 — capacidades Tauri** | `fs:write-all`, `fs:default`, `shell:default`, `dialog:default` e `dialog:allow-save` removidos. Restaram apenas `core:default` (IPC/eventos) e `dialog:allow-open` (seleção de pasta/arquivo de backup). Os plugins `fs` e `shell` foram removidos do Rust e das dependências JS. | `src-tauri/capabilities/default.json`, `src-tauri/src/lib.rs`, `src-tauri/Cargo.toml`, `package.json` |
@@ -351,7 +351,7 @@ O login (`WelcomeScreen.jsx:383-407`) não tem throttling, bloqueio ou timeout d
 - [ ] Autorização verificada — **FALHA** (papéis por edição não usados, superusuário padrão)
 - [ ] Rate limiting ativo — **FALHA** (sem throttling/bloqueio de login)
 - [ ] HTTPS/TLS obrigatório — **FALHA** (`NoTls`)
-- [x] Cabeçalhos de segurança — **CORRIGIDO** (CSP estrita + `freezePrototype`)
+- [x] Cabeçalhos de segurança — **CORRIGIDO** (CSP estrita; `freezePrototype` desativado em 2026-12-05 por incompatibilidade com `d3-color`/`recharts`)
 - [x] Dependências atualizadas — **CORRIGIDO** (`react-router` 7.18.7)
 - [x] Sem pacotes vulneráveis — **CORRIGIDO** (`npm audit` → 0)
 - [ ] Logs sanitizados — **PARCIAL** (senhas removidas da auditoria; ator ainda vem do cliente)

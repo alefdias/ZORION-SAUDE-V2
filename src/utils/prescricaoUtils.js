@@ -1,4 +1,8 @@
 import { format } from "date-fns";
+import {
+  isPrescricaoLiquida,
+  quantidadeFrascosDispensacao,
+} from "./liquidUtils.js";
 
 export const DIAS_SEMANA_MAP = [
   { id: 1, label: "Seg", full: "Segunda-feira" },
@@ -151,6 +155,13 @@ export const calculatePrescQtdParaDias = (pr, diasCount, dataReferencia = new Da
   if (!pr) return 0;
   const numDias = Math.max(0, parseInt(diasCount, 10) || 0);
   if (numDias === 0) return 0;
+
+  // Líquidos/gotas/xaropes: a farmácia dispensa sempre FRASCOS FECHADOS
+  // INTEIROS, nunca fração em mL. A posologia em gotas/mL fica apenas para
+  // a enfermagem; a baixa de estoque é por frasco inteiro.
+  if (isPrescricaoLiquida(pr)) {
+    return quantidadeFrascosDispensacao(pr);
+  }
 
   // 1. Extração segura e puramente numérica das doses de horarios
   const horariosList = safeParseHorarios(pr.horarios);

@@ -14,6 +14,7 @@ import { format, differenceInDays, parseISO, isValid, startOfDay } from "date-fn
 import { ptBR } from "date-fns/locale";
 import { safeFormatDate } from "@/utils/dateUtils";
 import { isMav, isPsicotropico } from "@/utils/mavUtils";
+import { formatarCodigoMedicamento } from "@/utils/medicamentoUtils";
 import { Calendar as CalendarIcon } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -140,25 +141,22 @@ export default function Entradas({ isTab = false }) {
             soData(l.data_validade) === soData(data.data_validade)
         );
 
-        const volFrasco = data.volume_frasco_ml ? Number(data.volume_frasco_ml) : null;
-
         const qtdNum = Number(data.quantidade) || 0;
         let finalLoteId;
         if (loteParam) {
           console.log("Lote existente encontrado:", loteParam);
-          // Atualizar quantidade do lote existente e volume se informado
+          // Atualizar quantidade do lote existente
           const novaQtd = (Number(loteParam.quantidade_atual) || 0) + qtdNum;
           const novaQtdInicial = (Number(loteParam.quantidade_inicial) || 0) + qtdNum;
           await db.entities.Lote.update(loteParam.id, {
             quantidade_atual: novaQtd,
             quantidade_inicial: novaQtdInicial,
             status: "disponivel",
-            volume_frasco_ml: volFrasco || loteParam.volume_frasco_ml || null,
           });
           finalLoteId = loteParam.id;
         } else {
           console.log("Criando novo lote...");
-          // Criar novo lote com volume do frasco
+          // Líquidos são controlados por frasco fechado; não gravamos volume.
           const newLote = await db.entities.Lote.create({
             medicamento_id: data.medicamento_id,
             numero_lote: (data.numero_lote || "").trim(),
@@ -166,13 +164,12 @@ export default function Entradas({ isTab = false }) {
             quantidade_inicial: qtdNum,
             quantidade_atual: qtdNum,
             quantidade_satelite: 0,
-            volume_frasco_ml: volFrasco,
             status: "disponivel",
           });
           finalLoteId = newLote.id;
         }
 
-        // 2. Criar a entrada com o lote_id vinculado e volume_frasco_ml
+        // 2. Criar a entrada com o lote_id vinculado
         // Obter dados do usuário logado para vinculação oficial
         let responsavel = "Farmacêutico";
         let responsavelCrf = "";
@@ -193,7 +190,6 @@ export default function Entradas({ isTab = false }) {
           data_validade: data.data_validade,
           data_entrada: data.data_entrada,
           quantidade: qtdNum,
-          volume_frasco_ml: volFrasco,
           fornecedor_id: data.fornecedor_id,
           fornecedor_nome: data.fornecedor_nome,
           lote_id: finalLoteId,
@@ -214,10 +210,6 @@ export default function Entradas({ isTab = false }) {
           const medUpdate = {
             estoque_atual: novoEstoque,
           };
-          if (data.atualizar_cadastro_med && volFrasco) {
-            medUpdate.volume_frasco_ml = volFrasco;
-            medUpdate.is_liquido = true;
-          }
           await db.entities.Medicamento.update(med.id, medUpdate);
         }
 
@@ -252,7 +244,6 @@ export default function Entradas({ isTab = false }) {
         const oldLote = lotes.find(l => l.id === oldEntrada.lote_id);
         
         const mudouMedicamento = data.medicamento_id && String(data.medicamento_id) !== String(oldEntrada.medicamento_id);
-        const volFrasco = data.volume_frasco_ml ? Number(data.volume_frasco_ml) : null;
         
         if (mudouMedicamento) {
           // 1. Reverter estoque do medicamento antigo
@@ -269,10 +260,6 @@ export default function Entradas({ isTab = false }) {
             const medUp = {
               estoque_atual: (Number(newMed.estoque_atual) || 0) + Number(data.quantidade),
             };
-            if (data.atualizar_cadastro_med && volFrasco) {
-              medUp.volume_frasco_ml = volFrasco;
-              medUp.is_liquido = true;
-            }
             await db.entities.Medicamento.update(newMed.id, medUp);
           }
 
@@ -284,7 +271,6 @@ export default function Entradas({ isTab = false }) {
               numero_lote: data.numero_lote,
               quantidade_atual: Math.max(0, (Number(oldLote.quantidade_atual) || 0) + qtyDiff),
               data_validade: data.data_validade,
-              volume_frasco_ml: volFrasco || oldLote.volume_frasco_ml || null,
             });
           }
         } else {
@@ -294,7 +280,6 @@ export default function Entradas({ isTab = false }) {
               quantidade_atual: (Number(oldLote.quantidade_atual) || 0) + qtyDiff,
               numero_lote: data.numero_lote,
               data_validade: data.data_validade,
-              volume_frasco_ml: volFrasco || oldLote.volume_frasco_ml || null,
             });
           }
 
@@ -303,10 +288,6 @@ export default function Entradas({ isTab = false }) {
             const medUp = {
               estoque_atual: (Number(oldMed.estoque_atual) || 0) + qtyDiff,
             };
-            if (data.atualizar_cadastro_med && volFrasco) {
-              medUp.volume_frasco_ml = volFrasco;
-              medUp.is_liquido = true;
-            }
             await db.entities.Medicamento.update(oldMed.id, medUp);
           }
         }
@@ -319,7 +300,6 @@ export default function Entradas({ isTab = false }) {
           data_validade: data.data_validade,
           data_entrada: data.data_entrada,
           quantidade: data.quantidade,
-          volume_frasco_ml: volFrasco,
           fornecedor_id: data.fornecedor_id,
           fornecedor_nome: data.fornecedor_nome,
         };
@@ -676,7 +656,7 @@ export default function Entradas({ isTab = false }) {
                   {visibleColumns.codigo && (
                     <TableCell>
                       <Badge variant="outline" className="font-mono text-[10px] uppercase">
-                        {medicamentosMap[entrada.medicamento_id]?.codigo || "S/C"}
+                        {formatarCodigoMedicamento(medicamentosMap[entrada.medicamento_id]?.codigo) || "S/C"}
                       </Badge>
                     </TableCell>
                   )}

@@ -193,7 +193,7 @@ const ensureTableQuery = {
     UPDATE "Medicamento" SET "alto_risco_mav" = true WHERE "is_mav" = true AND ("alto_risco_mav" IS NULL OR "alto_risco_mav" = false);
     UPDATE "Medicamento" SET "apresentacao" = 'COMPRIMIDO' WHERE "apresentacao" IS NULL OR TRIM("apresentacao") = '';
     WITH base AS (
-      SELECT COALESCE(MAX(CASE WHEN "codigo" ~ '^MED-[0-9]+$' THEN CAST(SUBSTRING("codigo" FROM 5) AS INTEGER) ELSE 0 END), 0) AS max_num
+      SELECT COALESCE(MAX(CASE WHEN "codigo" ~ '^(MED-)?[0-9]+$' THEN CAST(REGEXP_REPLACE("codigo", '^MED-', '') AS INTEGER) ELSE 0 END), 0) AS max_num
       FROM "Medicamento"
     ),
     sem_cod AS (
@@ -202,11 +202,13 @@ const ensureTableQuery = {
       WHERE "codigo" IS NULL OR TRIM("codigo") = ''
     )
     UPDATE "Medicamento" m
-    SET "codigo" = 'MED-' || LPAD((GREATEST((SELECT max_num FROM base), 5000) + sc.rn)::TEXT, 4, '0')
+    SET "codigo" = LPAD((GREATEST((SELECT max_num FROM base), 5000) + sc.rn)::TEXT, 4, '0')
     FROM sem_cod sc
     WHERE m."id" = sc."id";
-    UPDATE "Medicamento" SET "codigo_base" = LPAD(SUBSTRING("codigo" FROM 5), 3, '0')
-      WHERE ("codigo_base" IS NULL OR TRIM("codigo_base") = '') AND "codigo" ~ '^MED-[0-9]+$';
+    UPDATE "Medicamento" SET "codigo_base" = LPAD(
+        CASE WHEN "codigo" ~ '^MED-[0-9]+$' THEN SUBSTRING("codigo" FROM 5) ELSE "codigo" END, 3, '0')
+      WHERE ("codigo_base" IS NULL OR TRIM("codigo_base") = '')
+        AND ("codigo" ~ '^MED-[0-9]+$' OR "codigo" ~ '^[0-9]+$');
     WITH base AS (
       SELECT COALESCE(MAX(CASE WHEN "codigo_base" ~ '^[0-9]+$' THEN "codigo_base"::INTEGER ELSE 0 END), 0) AS max_num
       FROM "Medicamento"
@@ -546,6 +548,7 @@ const ensureTableQuery = {
     ALTER TABLE "PrescricaoPaciente" ADD COLUMN IF NOT EXISTS "unidade_dose" TEXT DEFAULT 'comp';
     ALTER TABLE "PrescricaoPaciente" ADD COLUMN IF NOT EXISTS "volume_frasco_ml" NUMERIC;
     ALTER TABLE "PrescricaoPaciente" ADD COLUMN IF NOT EXISTS "duracao_frasco_dias" INTEGER;
+    ALTER TABLE "PrescricaoPaciente" ADD COLUMN IF NOT EXISTS "frascos_dispensa" INTEGER DEFAULT 1;
     ALTER TABLE "PrescricaoPaciente" ADD COLUMN IF NOT EXISTS "data_ultimo_frasco" TEXT;
     ALTER TABLE "PrescricaoPaciente" ADD COLUMN IF NOT EXISTS "data_proximo_frasco" TEXT;
     ALTER TABLE "PrescricaoPaciente" ADD COLUMN IF NOT EXISTS "medico_nome" TEXT;
@@ -587,6 +590,78 @@ const ensureTableQuery = {
         "detalhes" TEXT,
         "usuario" TEXT,
         "data_hora" TEXT,
+        "created_at" TEXT,
+        "deleted_at" TEXT
+    );
+  `,
+  ChamadoTI: `
+    CREATE TABLE IF NOT EXISTS "ChamadoTI" (
+        "id" TEXT PRIMARY KEY,
+        "numero" TEXT,
+        "titulo" TEXT,
+        "descricao" TEXT,
+        "categoria" TEXT,
+        "prioridade" TEXT DEFAULT 'Normal',
+        "status" TEXT DEFAULT 'Aberto',
+        "modulo_origem" TEXT,
+        "solicitante_id" TEXT,
+        "solicitante_nome" TEXT,
+        "responsavel_id" TEXT,
+        "responsavel_nome" TEXT,
+        "contexto_tipo" TEXT,
+        "contexto_id" TEXT,
+        "contexto_label" TEXT,
+        "anexo_nome" TEXT,
+        "anexo_data" TEXT,
+        "sla_prazo" TEXT,
+        "artigo_kb_id" TEXT,
+        "resolvido_em" TEXT,
+        "fechado_em" TEXT,
+        "created_at" TEXT,
+        "updated_at" TEXT,
+        "deleted_at" TEXT
+    );
+  `,
+  ChamadoTIInteracao: `
+    CREATE TABLE IF NOT EXISTS "ChamadoTIInteracao" (
+        "id" TEXT PRIMARY KEY,
+        "chamado_id" TEXT,
+        "autor_id" TEXT,
+        "autor_nome" TEXT,
+        "tipo" TEXT DEFAULT 'comentario',
+        "mensagem" TEXT,
+        "status_anterior" TEXT,
+        "status_novo" TEXT,
+        "created_at" TEXT,
+        "deleted_at" TEXT
+    );
+  `,
+  BaseConhecimentoTI: `
+    CREATE TABLE IF NOT EXISTS "BaseConhecimentoTI" (
+        "id" TEXT PRIMARY KEY,
+        "titulo" TEXT,
+        "categoria" TEXT,
+        "modulo" TEXT,
+        "conteudo" TEXT,
+        "tags" TEXT,
+        "autor_nome" TEXT,
+        "visualizacoes" INTEGER DEFAULT 0,
+        "util_count" INTEGER DEFAULT 0,
+        "ativo" BOOLEAN DEFAULT TRUE,
+        "created_at" TEXT,
+        "updated_at" TEXT,
+        "deleted_at" TEXT
+    );
+  `,
+  TILogOperacao: `
+    CREATE TABLE IF NOT EXISTS "TILogOperacao" (
+        "id" TEXT PRIMARY KEY,
+        "tipo" TEXT,
+        "operacao" TEXT,
+        "status" TEXT,
+        "detalhes" TEXT,
+        "usuario_nome" TEXT,
+        "duracao_ms" INTEGER,
         "created_at" TEXT,
         "deleted_at" TEXT
     );
@@ -1141,7 +1216,7 @@ const ensureTableQuery = {
 
 // Versão do conjunto de colunas acima. Ao acrescentar colunas em
 // `ensureTableQuery`, troque a data: os terminais reaplicam o lote uma vez.
-const VERSAO_SCHEMA = "2026-12-05-etiquetadora";
+const VERSAO_SCHEMA = "2026-12-05-codigo-numerico";
 const schemaGarantido = new Set();
 
 /** O erro é "coluna/tabela não existe" (vale tentar corrigir o schema)? */
@@ -1810,7 +1885,11 @@ export const db = {
     ProtocoloContencao: createEntityProxy("ProtocoloContencao"),
     TermoPertences: createEntityProxy("TermoPertences"),
     RestricaoVisita: createEntityProxy("RestricaoVisita"),
-    AgendaInternacao: createEntityProxy("AgendaInternacao")
+    AgendaInternacao: createEntityProxy("AgendaInternacao"),
+    ChamadoTI: createEntityProxy("ChamadoTI"),
+    ChamadoTIInteracao: createEntityProxy("ChamadoTIInteracao"),
+    BaseConhecimentoTI: createEntityProxy("BaseConhecimentoTI"),
+    TILogOperacao: createEntityProxy("TILogOperacao")
   }
 };
 

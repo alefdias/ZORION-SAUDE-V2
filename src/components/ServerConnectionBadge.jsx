@@ -220,6 +220,20 @@ export function ServerConnectionBadge() {
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setTechModalOpen(false)}>Cancelar</Button>
+            {status === "off" && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setTechModalOpen(false);
+                  setTechUser("");
+                  setTechPass("");
+                  setTechError("");
+                  setConfigModalOpen(true);
+                }}
+              >
+                Reconfigurar conexão
+              </Button>
+            )}
             <Button onClick={handleTechLogin}>Entrar</Button>
           </div>
         </DialogContent>

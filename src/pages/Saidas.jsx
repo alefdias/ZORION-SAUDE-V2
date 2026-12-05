@@ -21,6 +21,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils";
 import { isMav, isPsicotropico } from "@/utils/mavUtils";
 import { isMedicamentoAntibiotico } from "@/utils/prescricaoUtils";
+import { isLiquido } from "@/utils/liquidUtils";
+import { formatarCodigoMedicamento } from "@/utils/medicamentoUtils";
 import { calcularLotesSatelite } from "@/utils/sateliteLoteUtils";
 import SaidaForm from "@/components/forms/SaidaForm";
 import CancelarBaixaModal from "@/components/CancelarBaixaModal";
@@ -89,6 +91,12 @@ export default function Saidas({ isTab = false }) {
     queryKey: ['medicamentos'],
     queryFn: () => db.entities.Medicamento.list(),
   });
+
+  // Líquidos saem por frasco fechado; o rótulo acompanha essa unidade.
+  const unidadeSaida = (saida) => {
+    const med = medicamentos.find((m) => String(m.id) === String(saida?.medicamento_id));
+    return isLiquido(med) ? "frasco(s)" : "un";
+  };
 
   const { data: alas = [] } = useQuery({
     queryKey: ['alas'],
@@ -625,7 +633,7 @@ export default function Saidas({ isTab = false }) {
                   </td>
                   <td className="py-2 px-3 border border-slate-200 text-sm">{saida.numero_lote}</td>
                   <td className="py-2 px-3 border border-slate-200 text-center font-bold text-red-700 text-sm">
-                    -{saida.quantidade}
+                    -{saida.quantidade} {unidadeSaida(saida)}
                   </td>
                   <td className="py-2 px-3 border border-slate-200 text-sm">{saida.ala_nome || "-"}</td>
                   <td className="py-2 px-3 border border-slate-200 text-xs text-slate-500">{saida.observacao || "-"}</td>
@@ -1266,7 +1274,7 @@ export default function Saidas({ isTab = false }) {
                       {visibleColumns.codigo && (
                         <TableCell>
                           <span className="font-mono text-[11px] font-bold text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">
-                            {med?.codigo || "S/C"}
+                            {formatarCodigoMedicamento(med?.codigo) || "S/C"}
                           </span>
                         </TableCell>
                       )}
@@ -1312,7 +1320,7 @@ export default function Saidas({ isTab = false }) {
                         <TableCell className="text-center">
                           <span className="inline-flex items-center gap-1 font-bold text-xs bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/50 px-2.5 py-0.5 rounded-full">
                             <ArrowDownRight className="w-3 h-3 text-rose-600" />
-                            {saida.quantidade} un
+                            {saida.quantidade} {unidadeSaida(saida)}
                           </span>
                         </TableCell>
                       )}
@@ -1441,7 +1449,7 @@ export default function Saidas({ isTab = false }) {
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-700 space-y-1 font-medium">
                     <p><strong>Medicamento:</strong> {saidaSel.medicamento_nome}</p>
                     <p><strong>Lote:</strong> {saidaSel.numero_lote || "S/ Lote"}</p>
-                    <p><strong>Quantidade a devolver:</strong> <span className="text-emerald-700 font-bold">+{saidaSel.quantidade} un</span></p>
+                    <p><strong>Quantidade a devolver:</strong> <span className="text-emerald-700 font-bold">+{saidaSel.quantidade} {unidadeSaida(saidaSel)}</span></p>
                     {saidaSel.paciente_nome && <p><strong>Paciente:</strong> {saidaSel.paciente_nome}</p>}
                     <p><strong>Destino:</strong> {saidaSel.ala_nome || saidaSel.destino || "Geral"}</p>
                   </div>

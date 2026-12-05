@@ -82,6 +82,7 @@ import TerapiaOcupacional from './pages/TerapiaOcupacional';
 import ServicoSocial from './pages/ServicoSocial';
 import NIR from './pages/NIR';
 import Sentinela from './pages/Sentinela';
+import TI from './pages/TI';
 import SateliteCarrinho from './pages/SateliteCarrinho';
 import EnfermagemCarrinho from './pages/EnfermagemCarrinho';
 import __Layout from './Layout.jsx';
@@ -118,6 +119,7 @@ export const PAGES = {
   "Medico": Medico,
   "Recepcao": Recepcao,
   "Enfermagem": Enfermagem,
+  "TI": TI,
   "TerapiaOcupacional": TerapiaOcupacional,
   "ServicoSocial": ServicoSocial,
   "NIR": NIR,

@@ -1,0 +1,76 @@
+name: Build Windows Installers (Inno Setup 6)
+
+on:
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: "Edição específica (ou 'all' para todas)"
+        required: false
+        default: "all"
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-installer:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        edition:
+          - central
+          - etiquetadora
+          - satelite
+          - rt
+          - diretoria
+          - rh
+          - medico
+          - recepcao
+          - enfermagem
+          - terapia_ocupacional
+          - servico_social
+          - nir
+          - sentinela
+          - ti
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Filter edition (workflow_dispatch)
+        if: github.event_name == 'workflow_dispatch' && inputs.edition != 'all' && inputs.edition != matrix.edition
+        run: |
+          Write-Host "Pulando ${{ matrix.edition }} (selecionado: ${{ inputs.edition }})"
+          exit 0
+
+      - name: Setup Node.js
+        if: github.event_name != 'workflow_dispatch' || inputs.edition == 'all' || inputs.edition == matrix.edition
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+
+      - name: Setup Rust
+        if: github.event_name != 'workflow_dispatch' || inputs.edition == 'all' || inputs.edition == matrix.edition
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Inno Setup 6
+        if: github.event_name != 'workflow_dispatch' || inputs.edition == 'all' || inputs.edition == matrix.edition
+        run: choco install innosetup -y
+
+      - name: Install npm dependencies
+        if: github.event_name != 'workflow_dispatch' || inputs.edition == 'all' || inputs.edition == matrix.edition
+        run: npm ci
+
+      - name: Build Tauri & Inno Setup Installer (${{ matrix.edition }})
+        if: github.event_name != 'workflow_dispatch' || inputs.edition == 'all' || inputs.edition == matrix.edition
+        shell: pwsh
+        run: ./installer/build-installer.ps1 -Edition "${{ matrix.edition }}"
+
+      - name: Upload Installer Artifact
+        if: github.event_name != 'workflow_dispatch' || inputs.edition == 'all' || inputs.edition == matrix.edition
+        uses: actions/upload-artifact@v4
+        with:
+          name: zorion-${{ matrix.edition }}-setup
+          path: installer/output/*.exe
+

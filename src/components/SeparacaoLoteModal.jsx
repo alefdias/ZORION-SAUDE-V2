@@ -330,6 +330,15 @@ export function SeparacaoLoteModal({
         }
       }
 
+      const unidadeDose = String(pr.unidade_dose || "").trim().toLowerCase();
+      const medicamentoLiquido = Boolean(pr.is_liquido) || unidadeDose === "gotas" || unidadeDose === "ml";
+      if (medicamentoLiquido) {
+        // A posologia define o cuidado clínico; a farmácia entrega frascos fechados.
+        qtdSugerida = jaCoberto
+          ? 0
+          : Math.max(1, Math.floor(Number(pr.frascos_dispensa) || 1));
+      }
+
       // Agrupa por NOME + CONCENTRACAO (nao por id): assim dois cadastros
       // duplicados do mesmo medicamento viram uma linha so, e 25 MG nunca
       // se mistura com 100 MG.
@@ -342,6 +351,7 @@ export function SeparacaoLoteModal({
           medicamentoNome: medNome,
           concentracao,
           codigo,
+          isLiquido: medicamentoLiquido,
           isPsicotropico: psico,
           estoqueSatelite: med ? Number(med.estoque_satelite) || 0 : 0,
           qtdSugerida: 0,
@@ -674,7 +684,7 @@ export function SeparacaoLoteModal({
         const atualSatelite = med ? Number(med.estoque_satelite) || 0 : 0;
         if (atualSatelite < item.qtdTotal) {
           throw new Error(
-            `Estoque insuficiente na Satélite para: "${item.medicamentoNome}". Necessário: ${item.qtdTotal} un, Disponível: ${atualSatelite} un.`
+            `Estoque insuficiente na Satélite para: "${item.medicamentoNome}". Necessário: ${item.qtdTotal} ${item.isLiquido ? "frasco(s)" : "un"}, Disponível: ${atualSatelite} ${item.isLiquido ? "frasco(s)" : "un"}.`
           );
         }
       }
@@ -1460,11 +1470,11 @@ export function SeparacaoLoteModal({
                                           className="w-24 min-w-[5.5rem] h-8 px-1 text-center font-mono font-black text-sm bg-white dark:bg-slate-900 border-slate-300 text-indigo-900"
                                           title="Total somado de todos os pacientes (você pode editar antes da baixa)"
                                         />
-                                        <span className="text-xs text-slate-600 font-bold">un</span>
+                                        <span className="text-xs text-slate-600 font-bold">{item.isLiquido ? "frascos" : "un"}</span>
                                       </div>
                                       {item.qtdTotal !== item.qtdSugerida && (
                                         <span className="text-[9px] text-amber-700 bg-amber-50 px-1 rounded font-medium">
-                                          Sugerido: {item.qtdSugerida} un
+                                          Sugerido: {item.qtdSugerida} {item.isLiquido ? "frascos" : "un"}
                                         </span>
                                       )}
                                     </>
@@ -1557,11 +1567,11 @@ export function SeparacaoLoteModal({
                                     <div className="text-[10px] font-mono">
                                       {isAlocacaoCorreta ? (
                                         <span className="text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-bold border border-emerald-200">
-                                          ✓ Lotes OK: {somaAlocacoes} un
+                                          ✓ Lotes OK: {somaAlocacoes} {item.isLiquido ? "frascos" : "un"}
                                         </span>
                                       ) : (
                                         <span className="text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded font-bold border border-amber-200">
-                                          ⚠️ Alocado: {somaAlocacoes}/{item.qtdTotal} un
+                                          ⚠️ Alocado: {somaAlocacoes}/{item.qtdTotal} {item.isLiquido ? "frascos" : "un"}
                                         </span>
                                       )}
                                     </div>
@@ -2003,7 +2013,7 @@ function SingleDepotGuiaSheet({
                     isPsico ? "bg-purple-50/50" : "bg-blue-50/50"
                   )}
                 >
-                  {item.qtdTotal} un
+                  {item.qtdTotal} {item.isLiquido ? "frascos" : "un"}
                 </td>
                 <td className="border border-slate-300 p-1 text-left font-mono text-[10px] text-slate-900 font-semibold bg-amber-50/30 leading-tight">
                   {alocsComLote.length > 0 ? (
@@ -2027,7 +2037,7 @@ function SingleDepotGuiaSheet({
                             <span className="text-slate-400">|</span>
                             <span className="font-black text-blue-950">VAL: {val}</span>
                             <span className="bg-amber-200 text-amber-950 px-1 rounded font-black text-[9px] border border-amber-300 ml-auto">
-                              [{qtd} un]
+                              [{qtd} {item.isLiquido ? "frascos" : "un"}]
                             </span>
                           </div>
                         );
@@ -2041,7 +2051,7 @@ function SingleDepotGuiaSheet({
                         VAL: {medLotes[0].data_validade ? safeFormatDate(medLotes[0].data_validade) : "-"}
                       </span>
                       <span className="bg-amber-200 text-amber-950 px-1 rounded font-black text-[9px] border border-amber-300 ml-auto">
-                        [{item.qtdTotal} un]
+                        [{item.qtdTotal} {item.isLiquido ? "frascos" : "un"}]
                       </span>
                     </div>
                   ) : (

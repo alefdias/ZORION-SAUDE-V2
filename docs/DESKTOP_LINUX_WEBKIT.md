@@ -1,61 +1,98 @@
-# Janela branca no Linux (WebKitGTK)
+# Janela branca no Linux / no Tauri
 
 ## Sintoma
 
-No Linux, a janela do aplicativo abre **totalmente branca**: nenhum texto, logo ou
-tela de carregamento aparece. A aplicação está viva (o processo responde, o
-servidor de desenvolvimento recebe a requisição e o DOM é montado normalmente),
-apenas nada é desenhado na tela.
+A janela do aplicativo abre **totalmente branca**: nenhum texto, logo ou tela de
+carregamento aparece. O processo está vivo, o Vite recebe a requisição e o
+`#root` fica vazio.
 
-## Causa
+## Causa principal (Tauri): `freezePrototype` + recharts/d3
 
-É uma falha do **compositing acelerado do WebKitGTK** em algumas combinações de
-driver de vídeo com o Mesa. O HTML, o CSS e o JavaScript rodam normalmente; o
-compositor é que não entrega os quadros para a janela.
+O `src-tauri/tauri.conf.json` tinha `"freezePrototype": true`. Essa opção congela
+`Object.prototype` e `Array.prototype` para reduzir risco de *prototype
+pollution*. O problema é que o `d3-color` (usado pelo `recharts`) faz, no boot:
 
-Diagnóstico reproduzido nesta máquina (Intel Broadwell + Mesa 26.0.3, Wayland):
-
-| Verificação | Resultado |
-| --- | --- |
-| DOM carregado no WebKitGTK | OK (tela de carregamento presente no `#root`) |
-| Requisição ao Vite | OK (conexão estabelecida pelo `WebKitNetworkProcess`) |
-| Captura de pixels do WebView | **em branco** |
-| Captura com `WEBKIT_DISABLE_COMPOSITING_MODE=1` | **renderiza corretamente** |
-
-O mesmo comportamento acontece fora do Tauri, em qualquer janela `WebKit2 4.1`,
-o que confirma que o problema é do motor de renderização e não do código da
-aplicação.
-
-## Correção aplicada
-
-O binário Tauri define a variável automaticamente no Linux, antes de criar a
-webview (`src-tauri/src/lib.rs`, função `ajustar_renderizacao_linux`):
-
-```rust
-std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
+```js
+prototype.constructor = constructor;
 ```
 
-A variável só é definida quando o usuário **não** definiu nada. Para reativar o
-compositing acelerado em uma máquina onde ele funciona:
+Com `Object.prototype` congelado, `constructor` herdado fica **não gravável** e a
+atribuição lança, em modo estrito:
+
+```text
+TypeError: Attempted to assign to readonly property.
+```
+
+Como o `recharts` é carregado na inicialização, o erro aborta o boot do React e
+a janela fica branca. No navegador (`npm run dev:central`) o `freezePrototype` do
+Tauri não existe, por isso o mesmo código funciona em `http://localhost:5173`.
+
+### Evidência
+
+Inspecionando o WebView do Tauri (WebKit Inspector):
+
+| Verificação | `freezePrototype: true` | `freezePrototype: false` |
+| --- | --- | --- |
+| `document.getElementById("root").children.length` | `0` | `3` |
+| Texto renderizado | vazio | Dashboard/Catálogo |
+| Console | `TypeError: Attempted to assign to readonly property.` em `recharts.js` | sem esse erro |
+| Captura do WebView | em branco | renderiza normalmente |
+
+O teste também foi repetido com o compositing acelerado **ligado**
+(`WEBKIT_DISABLE_COMPOSITING_MODE=0`) e a tela continuou renderizando, o que
+confirma que o problema não era o compositor do WebKitGTK.
+
+### Correção
+
+`src-tauri/tauri.conf.json`:
+
+```json
+"security": {
+  "csp": "...",
+  "freezePrototype": false
+}
+```
+
+A CSP estrita continua ativa; a proteção de `freezePrototype` foi trocada pela
+compatibilidade com o `d3-color`. Se um dia for necessário reativá-la, será
+preciso antes tornar o `d3-color` compatível (por exemplo, trocando a atribuição
+por `Object.defineProperty`) ou remover o `recharts` do bundle inicial.
+
+## Causa secundária (WebKitGTK): compositing/DMA-BUF
+
+Em algumas combinações de driver de vídeo + Mesa, o WebKitGTK também pode abrir
+branco por falha de compositing. Se, com `freezePrototype: false`, a janela
+continuar branca, teste os diagnósticos abaixo **um por vez**:
+
+```bash
+# Desliga o compositing acelerado
+WEBKIT_DISABLE_COMPOSITING_MODE=1 npm run tauri:dev:central
+
+# Desliga o renderizador DMA-BUF (WebKitGTK 2.42+)
+WEBKIT_DISABLE_DMABUF_RENDERER=1 npm run tauri:dev:central
+
+# Força OpenGL por software
+LIBGL_ALWAYS_SOFTWARE=1 npm run tauri:dev:central
+```
+
+O binário Tauri já define `WEBKIT_DISABLE_COMPOSITING_MODE=1` por padrão no Linux
+(`src-tauri/src/lib.rs`, `ajustar_renderizacao_linux`). Para reativar o
+compositing acelerado:
 
 ```bash
 WEBKIT_DISABLE_COMPOSITING_MODE=0 npm run tauri:dev:central
 ```
 
-## Alternativa (software GL)
+## Como confirmar que o problema é do Tauri e não do frontend
 
-Se for necessário manter o compositing ligado, forçar o OpenGL por software
-também resolve:
+1. Rode `npm run dev:central` e abra `http://localhost:5173` no navegador.
+2. Se a interface aparecer no navegador, o código do frontend está OK.
+3. Abra o WebView do Tauri com o inspector:
 
 ```bash
-LIBGL_ALWAYS_SOFTWARE=1 npm run tauri:dev:central
+WEBKIT_INSPECTOR_HTTP_SERVER=127.0.0.1:9223 npm run tauri:dev:central
 ```
 
-O custo é maior uso de CPU; a correção padrão (compositing desligado) é a mais
-leve das duas para o tipo de tela usada pelo sistema.
-
-## Como confirmar que não é a aplicação
-
-No navegador (`npm run dev:central` e abrir `http://localhost:5173`) a interface
-aparece normalmente. Se a tela branca só ocorre na janela do Tauri, é este
-problema de renderização.
+Abra `http://127.0.0.1:9223/` e clique em **Inspect** para ver o console real do
+WebView. Erros que só acontecem dentro do Tauri (CSP, `freezePrototype`, APIs
+ausentes no WebKit) aparecem ali.

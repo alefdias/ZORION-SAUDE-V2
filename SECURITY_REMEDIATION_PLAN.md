@@ -18,9 +18,15 @@ Nenhuma mudança de arquitetura. Aplicar e testar em uma estação antes de dist
 ```json
 "security": {
   "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-  "freezePrototype": true
+  "freezePrototype": false
 }
 ```
+
+> **Atualização (2026-12-05):** `freezePrototype` foi desativado (`false`). Com
+> `true`, o `Object.prototype` congelado quebra o `d3-color`/`recharts` no boot
+> (`prototype.constructor = constructor` lança `TypeError`), deixando a janela do
+> Tauri em branco. A CSP estrita continua ativa. Ver
+> [`docs/DESKTOP_LINUX_WEBKIT.md`](./docs/DESKTOP_LINUX_WEBKIT.md).
 
 Notas de verificação:
 - `index.html` só carrega `<script type="module" src="/src/main.jsx">` — não há script inline, então `script-src 'self'` não quebra o build.
