@@ -111,6 +111,93 @@ pub async fn enviar_hl7_tracker(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::net::TcpListener;
+
+    /// Sobe um tracker de mentira em uma porta efêmera do loopback.
+    ///
+    /// A thread lê até o terminador HL7 (`\r`), responde com `resposta` (ou
+    /// fecha sem responder quando `None`) e devolve os bytes recebidos.
+    fn tracker_de_uma_resposta(
+        resposta: Option<&'static [u8]>,
+    ) -> (u16, std::thread::JoinHandle<String>) {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind do tracker falso");
+        let porta = listener.local_addr().expect("endereco do tracker").port();
+
+        let servidor = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().expect("accept do cliente");
+            stream
+                .set_read_timeout(Some(TIMEOUT))
+                .expect("timeout de leitura");
+
+            let mut recebido = Vec::new();
+            let mut buffer = [0u8; 1024];
+            loop {
+                match stream.read(&mut buffer) {
+                    Ok(0) => break,
+                    Ok(lidos) => {
+                        recebido.extend_from_slice(&buffer[..lidos]);
+                        // A mensagem do app termina em `\r`; a partir daí já
+                        // podemos responder, sem esperar o cliente fechar.
+                        if recebido.last() == Some(&b'\r') {
+                            break;
+                        }
+                    }
+                    Err(_) => break,
+                }
+            }
+
+            if let Some(dados) = resposta {
+                let _ = stream.write_all(dados);
+                let _ = stream.flush();
+            }
+
+            String::from_utf8_lossy(&recebido).to_string()
+        });
+
+        (porta, servidor)
+    }
+
+    #[test]
+    fn envia_hl7_e_le_resposta_do_tracker() {
+        let (porta, servidor) = tracker_de_uma_resposta(Some(b"OK"));
+        let mensagem = concat!(
+            "MSH|^~\\&|ZORION|FARMACIA|TRACKER|ETIQUETADORA|20261205140309||ZLB^Z01|ETQ-1|P|2.5\r",
+            "ZLB|1|123+001|DIPIRONA|500MG|L001|12/2026|N|N\r",
+            "ZLB|2|123+002|DIPIRONA|500MG|L001|12/2026|N|N\r"
+        );
+
+        let resposta = enviar("127.0.0.1", porta, mensagem).expect("envio ao tracker");
+        let recebido = servidor.join().expect("thread do tracker");
+
+        assert_eq!(resposta, "OK");
+        assert_eq!(recebido, mensagem.to_string());
+    }
+
+    #[test]
+    fn resposta_vazia_do_tracker_e_sucesso() {
+        let (porta, servidor) = tracker_de_uma_resposta(None);
+
+        let resposta =
+            enviar("127.0.0.1", porta, "MSH|^~\\&|ZORION\r").expect("envio ao tracker");
+        servidor.join().expect("thread do tracker");
+
+        assert_eq!(resposta, "");
+    }
+
+    #[test]
+    fn tracker_desligado_retorna_erro_de_conexao() {
+        // Reserva uma porta e libera em seguida: ninguém escutando nela.
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind temporario");
+        let porta = listener.local_addr().expect("endereco temporario").port();
+        drop(listener);
+
+        let erro = enviar("127.0.0.1", porta, "MSH|^~\\&|ZORION\r")
+            .expect_err("conexao deveria falhar");
+        assert!(
+            erro.starts_with("conexao_falhou"),
+            "erro inesperado: {erro}"
+        );
+    }
 
     #[test]
     fn aceita_hosts_validos() {
