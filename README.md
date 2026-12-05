@@ -159,6 +159,11 @@ Também existe o atalho:
 /home/alef/zorion-v2-dev.sh ss
 ```
 
+> **Linux:** se a janela do Tauri abrir totalmente branca, veja
+> [`docs/DESKTOP_LINUX_WEBKIT.md`](docs/DESKTOP_LINUX_WEBKIT.md). O binário já
+> aplica a correção por padrão; a variável `WEBKIT_DISABLE_COMPOSITING_MODE=0`
+> reativa o compositing acelerado.
+
 ---
 
 ## Banco de dados

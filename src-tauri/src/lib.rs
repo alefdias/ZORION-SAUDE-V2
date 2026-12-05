@@ -58,8 +58,39 @@ fn stop_speak_pt_br() -> Result<(), String> {
   Ok(())
 }
 
+/// Decide se o compositing acelerado do WebKitGTK deve ser desligado.
+///
+/// Devolve `true` apenas quando o usuário não definiu a variável de ambiente.
+/// Assim, `WEBKIT_DISABLE_COMPOSITING_MODE=0` continua reativando o compositing
+/// acelerado em máquinas onde ele funciona.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn precisa_desativar_compositing(valor_atual: Option<&str>) -> bool {
+  valor_atual.is_none()
+}
+
+/// Algumas combinações de driver de vídeo + Mesa entregam uma janela totalmente
+/// branca no WebKitGTK (o DOM carrega, mas nada é pintado). Desligar o compositing
+/// acelerado faz o conteúdo voltar a aparecer. A variável de ambiente do usuário
+/// sempre tem prioridade.
+///
+/// Deve rodar no início de `run()`, antes de qualquer thread ou webview, porque
+/// `set_var` não é seguro com outras threads lendo o ambiente ao mesmo tempo.
+#[cfg(target_os = "linux")]
+fn ajustar_renderizacao_linux() {
+  if precisa_desativar_compositing(
+    std::env::var("WEBKIT_DISABLE_COMPOSITING_MODE")
+      .ok()
+      .as_deref(),
+  ) {
+    std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
+  }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+  #[cfg(target_os = "linux")]
+  ajustar_renderizacao_linux();
+
   tauri::Builder::default()
     .plugin(tauri_plugin_log::Builder::new().level(log::LevelFilter::Info).build())
     .plugin(tauri_plugin_dialog::init())
@@ -92,3 +123,20 @@ pub fn run() {
     .run(tauri::generate_context!())
     .expect("error while running tauri application");
 }
+
+#[cfg(test)]
+mod tests {
+  use super::precisa_desativar_compositing;
+
+  #[test]
+  fn desativa_compositing_quando_variavel_nao_existe() {
+    assert!(precisa_desativar_compositing(None));
+  }
+
+  #[test]
+  fn respeita_escolha_explicita_do_usuario() {
+    assert!(!precisa_desativar_compositing(Some("0")));
+    assert!(!precisa_desativar_compositing(Some("1")));
+  }
+}
+
