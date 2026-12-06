@@ -1299,5 +1299,149 @@ export const POPS = [
       ),
     ],
   },
+
+  // ─── POP-ZORION-013: ZORION ETIQUETADORA ───────────────────────────────────
+  {
+    editionKey: "etiquetadora",
+    codigo: "POP-ZORION-013",
+    arquivo: "POP-ZORION-013_Etiquetadora.pdf",
+    titulo: "Codificação Unitizada e Impressão de Etiquetas HL7 (ZORION Etiquetadora)",
+    setor: "Farmácia Central / Unitização de Medicamentos",
+    versao: "3.5",
+    objetivo:
+      "Padronizar a geração de códigos unitizados sequenciais (código-base + sequencial) e o envio de etiquetas de medicamentos via protocolo HL7 para o tracker na porta TCP 21000.",
+    responsaveis: "Farmacêuticos, Auxiliares de Farmácia e Operadores de Etiquetadora.",
+    regrasSeguranca: [
+      "Conferir sempre o lote, a data de validade e a concentração antes de enviar o lote de etiquetas ao tracker.",
+      "Medicamentos controlados (Portaria 344) e de Alta Vigilância (MAV) recebem sinalização destacada na tela e na etiqueta.",
+      "Toda emissão ou reimpressão de etiqueta fica registrada na auditoria do sistema.",
+    ],
+    passos: [
+      passo(
+        "etiquetadora", "etiquetadora", "etiquetadora",
+        "etiq_principal", "#/Etiquetadora",
+        "Passo 1 — Listagem de Medicamentos com Estoque, Tracker HL7 e Emissão",
+        "Tela principal da ZORION Etiquetadora com indicadores, busca de medicamentos e botão Tracker",
+        "Exibe os medicamentos com saldo disponível, códigos-base, controlados e etiquetas emitidas recentemente. O botão 'Tracker' permite conferir o IP e a porta TCP (padrão 21000).",
+        [
+          "Abra o ZORION Etiquetadora e localize o medicamento desejado pela busca (nome, concentração ou código).",
+          "Se necessário, marque 'Incluir estoque do satélite' para visualizar também lotes do satélite.",
+          "Clique em 'Tracker' no topo direito para verificar/ajustar o IP e a porta TCP 21000.",
+          "Clique em 'Etiquetar' na linha do medicamento, selecione o lote, informe a quantidade e envie para o tracker HL7.",
+          "Na aba 'Etiquetas recentes', consulte o histórico e utilize a opção de reimpressão quando necessário.",
+        ],
+        "As consultas atualizam automaticamente em segundo plano para refletir novas entradas de estoque."
+      ),
+    ],
+  },
+
+  // ─── POP-ZORION-014: ZORION TI & SUPORTE ───────────────────────────────────
+  {
+    editionKey: "ti",
+    codigo: "POP-ZORION-014",
+    arquivo: "POP-ZORION-014_TI_e_Suporte.pdf",
+    titulo: "Console de TI, Central de Chamados, Manutenção e Controle de Acessos",
+    setor: "Tecnologia da Informação (TI)",
+    versao: "3.5",
+    objetivo:
+      "Estabelecer os procedimentos da equipe de TI para atendimento de chamados abertos pelos módulos hospitalares, gestão da Base de Conhecimento, diagnósticos e correções auditadas, controle exclusivo de senhas/administradores e comunicação global de manutenção.",
+    responsaveis: "Equipe de TI e Administradores do Sistema.",
+    regrasSeguranca: [
+      "Apenas a edição ZORION TI possui permissão de Administrador completo, criação de contas de administrador e reset/troca de senhas.",
+      "O banner de senha provisória de primeiro acesso aparece exclusivamente no ZORION TI.",
+      "Todas as correções de dados, exportações, resets de senha e limpezas de logs exigem confirmação e são gravadas na Auditoria.",
+    ],
+    passos: [
+      passo(
+        "ti", "ti", "ti",
+        "ti_painel", "#/TI?tab=painel",
+        "Passo 1 — Painel TI (Indicadores e SLA)",
+        "Visão geral de chamados abertos, SLA estourado, prioridades Alta/Crítica e volume por módulo",
+        "Apresenta em tempo real (atualização automática a cada 15s) os chamados ativos, alertas de SLA vencido e distribuição por módulo e categoria.",
+        [
+          "Acesse o ZORION TI — o Painel TI abre como tela inicial.",
+          "Acompanhe os cartões de 'SLA Estourado' e 'Alta / Crítica' para priorizar atendimentos urgentes.",
+        ],
+        "Usuários de todos os outros módulos abrem chamados pelo botão 'Suporte TI' no topo da tela ou pelo canal 'Suporte TI' no chat."
+      ),
+      passo(
+        "ti", "ti", "ti",
+        "ti_chamados", "#/TI?tab=chamados",
+        "Passo 2 — Fila de Chamados, Ciclo de Vida e Vínculo com Base de Conhecimento",
+        "Fila de chamados com filtros, timeline de interações, notas internas e seletor de artigos da Base (KB)",
+        "Permite filtrar por status/prioridade, assumir chamados, alternar status (Aberto → Em análise → Aguardando solicitante → Resolvido → Fechado / Reaberto) e responder com comentários públicos ou notas internas.",
+        [
+          "Clique em 'Chamados' no menu lateral e selecione um chamado na fila.",
+          "Clique em 'Assumir' para atribuir o atendimento a você e atualize o status conforme o andamento.",
+          "Use o seletor 'Inserir artigo da Base (KB)...' para anexar rapidamente um tutorial na resposta.",
+          "Cada alteração de status ou comentário público envia notificação automática de volta ao solicitante.",
+        ],
+        "Notas internas (ícone de cadeado) ficam visíveis exclusivamente para a equipe de TI."
+      ),
+      passo(
+        "ti", "ti", "ti",
+        "ti_kb", "#/TI?tab=kb",
+        "Passo 3 — Base de Conhecimento",
+        "Biblioteca de guias e soluções passo a passo organizadas por módulo e tags",
+        "Centraliza tutoriais ('como fazer') para reduzir chamados repetitivos e padronizar respostas.",
+        [
+          "Clique em 'Base de Conhecimento' no menu lateral.",
+          "Clique em 'Novo Artigo' para publicar guias por módulo e categoria, ou edite artigos existentes.",
+        ],
+        "Os artigos publicados ficam disponíveis imediatamente no seletor dentro dos chamados."
+      ),
+      passo(
+        "ti", "ti", "ti",
+        "ti_manutencao", "#/TI?tab=manutencao",
+        "Passo 4 — Manutenção do Sistema, Integridade e Aviso Global",
+        "Diagnóstico PostgreSQL e Tracker HL7, checagem de integridade, exportação JSON e aviso global de manutenção",
+        "Concentra testes de conectividade, validação de estoque x lotes, detecção de duplicados ANVISA, exportação de tabelas, limpeza de auditoria antiga e publicação de banner global/modo somente leitura.",
+        [
+          "Use 'Testar PostgreSQL' e 'Testar Tracker HL7' para diagnosticar latência e falhas de rede.",
+          "Clique em 'Executar Checagem' para auditar contagens, saldos negativos, divergências de lotes e duplicados.",
+          "Para janelas de manutenção, ative o banner global (e opcionalmente o modo somente leitura) no cartão 'Aviso Global & Modo Manutenção'.",
+        ],
+        "Quando o modo somente leitura está ativo, todos os outros módulos exibem o aviso e bloqueiam gravações até a TI desativar."
+      ),
+      passo(
+        "ti", "ti", "ti",
+        "ti_usuarios", "#/TI?tab=usuarios",
+        "Passo 5 — Usuários & Acessos (Exclusivo TI)",
+        "Gestão de contas, cadastro de administradores, reset de senha com troca obrigatória e bloqueio de acesso",
+        "Permite à TI cadastrar usuários de qualquer perfil, gerar senhas provisórias seguras com cópia automática, forçar troca no próximo login e bloquear/desbloquear contas.",
+        [
+          "Clique em 'Usuários & Acessos' no menu lateral e busque o colaborador.",
+          "Clique em 'Resetar Senha' para gerar uma senha provisória e forçar a troca no próximo login.",
+          "Use 'Bloquear' para revogar imediatamente o acesso de colaboradores desligados.",
+        ],
+        "O módulo RH não pode alterar senhas nem criar contas de Administrador — essas ações são exclusivas desta tela."
+      ),
+      passo(
+        "ti", "ti", "ti",
+        "ti_auditoria", "#/TI?tab=auditoria",
+        "Passo 6 — Auditoria & Logs (Filtro por Data)",
+        "Consulta completa da trilha de auditoria do sistema com busca e filtro por intervalo de datas",
+        "Exibe todas as ações registradas automaticamente pelas entidades do Zorion, com atualização automática e filtros por período e texto.",
+        [
+          "Clique em 'Auditoria & Logs' no menu lateral.",
+          "Selecione a Data inicial, Data final ou digite um termo de busca (usuário, entidade ou ação).",
+        ],
+        "Ideal para rastrear movimentações críticas de estoque, prescrições e alterações de acesso."
+      ),
+      passo(
+        "ti", "ti", "ti",
+        "ti_config", "#/TI?tab=config",
+        "Passo 7 — Configurações TI (SLA, Categorias e Plantão)",
+        "Personalização dos prazos de SLA por prioridade, lista de categorias e contatos do plantão TI",
+        "Define as regras operacionais da Central de Chamados persistidas no PostgreSQL.",
+        [
+          "Clique em 'Configurações TI' no menu lateral.",
+          "Ajuste os prazos de SLA (em horas), adicione ou remova categorias e informe o plantonista atual.",
+          "Clique em 'Salvar Configurações TI'.",
+        ],
+        "Todas as alterações de configuração ficam gravadas na auditoria do sistema."
+      ),
+    ],
+  },
 ];
 
