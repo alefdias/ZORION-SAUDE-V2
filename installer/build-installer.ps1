@@ -1,4 +1,4 @@
-param(
+﻿param(
   [string]$Edition = "all",
   [switch]$SkipBuild
 )
@@ -61,13 +61,27 @@ foreach ($ed in $TargetEditions) {
 
   @(
     "============================================================"
-    "  $($cfg.name) (v$AppVersion)"
+    "  $($cfg.name) — Versão $AppVersion"
+    "  ZORION Saúde · Gestão Hospitalar Integrada"
     "============================================================"
     ""
     $cfg.welcomeMessage
     ""
-    "Este instalador configurará o módulo $($cfg.name) de forma"
-    "independente no seu computador, com atalhos e ícone próprios."
+    "O QUE SERÁ INSTALADO:"
+    "  • Aplicativo dedicado $($cfg.name) ($($cfg.binary).exe)"
+    "  • Atalho no Menu Iniciar e na Área de Trabalho"
+    "  • Desinstalador próprio no Painel de Controle do Windows"
+    ""
+    "REQUISITOS E ACESSO:"
+    "  • Windows 10 ou Windows 11 (64 bits)"
+    "  • Conexão de rede com o servidor PostgreSQL do hospital"
+    "  • Credenciais de acesso fornecidas pela equipe de TI"
+    ""
+    "SEGURANÇA E AUDITORIA:"
+    "  • Todas as operações realizadas no sistema são registradas"
+    "    automaticamente na trilha de auditoria institucional."
+    ""
+    "Desenvolvido por Alef de Araujo Dias — ZORION Saúde."
   ) | Set-Content -Path $InfoBefore -Encoding UTF8
 
   @(
@@ -77,8 +91,14 @@ foreach ($ed in $TargetEditions) {
     ""
     $cfg.finishMessage
     ""
-    "Dica: Caso precise de suporte técnico, utilize o botão"
-    "'Suporte TI' no topo do sistema para abrir um chamado."
+    "PRIMEIROS PASSOS:"
+    "  1. Abra o $($cfg.name) pelo atalho na Área de Trabalho."
+    "  2. Na primeira execução, informe o IP/servidor PostgreSQL."
+    "  3. Entre com seu usuário e senha fornecidos pela TI."
+    ""
+    "SUPORTE TÉCNICO:"
+    "  • Caso precise de ajuda, clique no botão 'Suporte TI'"
+    "    no topo do sistema para abrir um chamado direto."
   ) | Set-Content -Path $InfoAfter -Encoding UTF8
 
   & $Iscc `
