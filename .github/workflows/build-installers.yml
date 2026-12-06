@@ -68,14 +68,18 @@ jobs:
       - name: Build Tauri & Inno Setup Installer (${{ matrix.edition }})
         if: github.event_name != 'workflow_dispatch' || inputs.edition == 'all' || inputs.edition == matrix.edition
         shell: pwsh
-        run: ./installer/build-installer.ps1 -Edition "${{ matrix.edition }}"
+        run: |
+          ./installer/build-installer.ps1 -Edition "${{ matrix.edition }}"
+          Get-FileHash installer/output/*.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path -Leaf $_.Path)" } | Set-Content -Path "installer/output/SHA256SUMS-${{ matrix.edition }}.txt" -Encoding UTF8
 
       - name: Upload Installer Artifact
         if: github.event_name != 'workflow_dispatch' || inputs.edition == 'all' || inputs.edition == matrix.edition
         uses: actions/upload-artifact@v4
         with:
           name: zorion-${{ matrix.edition }}-setup
-          path: installer/output/*.exe
+          path: |
+            installer/output/*.exe
+            installer/output/SHA256SUMS-*.txt
 
       - name: Publish to GitHub Release
         if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
@@ -83,7 +87,9 @@ jobs:
         with:
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'latest-installers' }}
           name: ${{ github.ref_type == 'tag' && format('ZORION {0} — Instaladores', github.ref_name) || 'ZORION — Instaladores (Inno Setup 6)' }}
-          files: installer/output/*.exe
+          files: |
+            installer/output/*.exe
+            installer/output/SHA256SUMS-*.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
