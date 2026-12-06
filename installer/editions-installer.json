@@ -64,14 +64,14 @@
   },
   "terapia_ocupacional": {
     "name": "ZORION Terapia Ocupacional",
-    "binary": "zorion-terapia-ocupacional",
+    "binary": "zorion-to",
     "appId": "{{7A1B2C3D-1010-4E5F-8A9B-000000000010}",
     "welcomeMessage": "Este assistente instalará o ZORION Terapia Ocupacional — avaliação, plano terapêutico, grupos e alta.",
     "finishMessage": "ZORION Terapia Ocupacional instalado com sucesso!"
   },
   "servico_social": {
     "name": "ZORION Serviço Social",
-    "binary": "zorion-servico-social",
+    "binary": "zorion-ss",
     "appId": "{{7A1B2C3D-1011-4E5F-8A9B-000000000011}",
     "welcomeMessage": "Este assistente instalará o ZORION Serviço Social — estudo social, atendimentos, visitas e benefícios.",
     "finishMessage": "ZORION Serviço Social instalado com sucesso!"
