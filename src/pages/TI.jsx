@@ -104,6 +104,7 @@ export default function TI() {
   // Detalhe do chamado
   const [selecionado, setSelecionado] = useState(null);
   const [interacoes, setInteracoes] = useState([]);
+  const [artigosKb, setArtigosKb] = useState([]);
   const [novaMensagem, setNovaMensagem] = useState("");
   const [tipoMensagem, setTipoMensagem] = useState("comentario");
   const [enviandoMsg, setEnviandoMsg] = useState(false);
@@ -120,6 +121,10 @@ export default function TI() {
         (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
       );
       setChamados(ordenados);
+
+      db.entities.BaseConhecimentoTI.list()
+        .then((kbs) => setArtigosKb((kbs || []).filter((k) => !k.deleted_at)))
+        .catch(() => {});
 
       if (selecionado) {
         const atualizado = ordenados.find((c) => c.id === selecionado.id);
@@ -253,6 +258,24 @@ export default function TI() {
       await carregarInteracoes(chamado.id);
     } catch {
       toast.error("Erro ao assumir chamado.");
+    }
+  };
+
+  const vincularArtigoNoChamado = async (artigoId) => {
+    const art = artigosKb.find((a) => a.id === artigoId);
+    if (!art || !selecionado) return;
+    const texto = `📘 Artigo da Base de Conhecimento: ${art.titulo}\n\n${art.conteudo}`;
+    setTipoMensagem("comentario");
+    setNovaMensagem((prev) => (prev.trim() ? `${prev}\n\n${texto}` : texto));
+    try {
+      await db.entities.ChamadoTI.update(selecionado.id, {
+        artigo_kb_id: art.id,
+        updated_at: new Date().toISOString(),
+      });
+      setSelecionado((prev) => (prev ? { ...prev, artigo_kb_id: art.id } : prev));
+      toast.success(`Artigo "${art.titulo}" vinculado e inserido na resposta.`);
+    } catch {
+      // mantém o texto inserido mesmo se o vínculo falhar
     }
   };
 
@@ -640,25 +663,41 @@ export default function TI() {
 
                     {/* Nova interação */}
                     <form onSubmit={enviarInteracao} className="space-y-2 pt-2 border-t">
-                      <div className="flex items-center gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant={tipoMensagem === "comentario" ? "default" : "outline"}
-                          onClick={() => setTipoMensagem("comentario")}
-                          className="h-7 text-xs gap-1"
-                        >
-                          <MessageSquare className="w-3 h-3" /> Comentário público
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant={tipoMensagem === "nota_interna" ? "default" : "outline"}
-                          onClick={() => setTipoMensagem("nota_interna")}
-                          className="h-7 text-xs gap-1"
-                        >
-                          <Lock className="w-3 h-3" /> Nota interna (só TI)
-                        </Button>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={tipoMensagem === "comentario" ? "default" : "outline"}
+                            onClick={() => setTipoMensagem("comentario")}
+                            className="h-7 text-xs gap-1"
+                          >
+                            <MessageSquare className="w-3 h-3" /> Comentário público
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={tipoMensagem === "nota_interna" ? "default" : "outline"}
+                            onClick={() => setTipoMensagem("nota_interna")}
+                            className="h-7 text-xs gap-1"
+                          >
+                            <Lock className="w-3 h-3" /> Nota interna (só TI)
+                          </Button>
+                        </div>
+                        {artigosKb.length > 0 && (
+                          <Select onValueChange={vincularArtigoNoChamado}>
+                            <SelectTrigger className="w-[230px] h-7 text-xs">
+                              <SelectValue placeholder="Inserir artigo da Base (KB)..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {artigosKb.map((art) => (
+                                <SelectItem key={art.id} value={art.id} className="text-xs">
+                                  [{art.modulo || "Geral"}] {art.titulo}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
                       </div>
                       <Textarea
                         placeholder={

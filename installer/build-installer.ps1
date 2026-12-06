@@ -33,6 +33,33 @@ New-Item -ItemType Directory -Force -Path (Join-Path $PSScriptRoot "output") | O
 $TmpDir = Join-Path $PSScriptRoot "tmp"
 New-Item -ItemType Directory -Force -Path $TmpDir | Out-Null
 
+# Suporte opcional a Code Signing (quando ZORION_SIGN_CERT_BASE64 e ZORION_SIGN_CERT_PASSWORD estiverem definidos)
+$SignCertPath = $null
+$SignTool = $null
+if ($env:ZORION_SIGN_CERT_BASE64 -and $env:ZORION_SIGN_CERT_PASSWORD) {
+  $SignCertPath = Join-Path $TmpDir "zorion-codesign.pfx"
+  [IO.File]::WriteAllBytes($SignCertPath, [Convert]::FromBase64String($env:ZORION_SIGN_CERT_BASE64))
+  $SignTool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue |
+    Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+  if (-not $SignTool) {
+    $SignTool = (Get-Command "signtool.exe" -ErrorAction SilentlyContinue)?.Source
+  }
+  if ($SignTool) {
+    Write-Host "Code Signing habilitado via $SignTool" -ForegroundColor Green
+  } else {
+    Write-Warning "Certificado fornecido, mas signtool.exe não foi encontrado."
+  }
+}
+
+function Invoke-CodeSign([string]$FilePath) {
+  if (-not $SignTool -or -not $SignCertPath -or -not (Test-Path $FilePath)) { return }
+  Write-Host "Assinando digitalmente: $(Split-Path -Leaf $FilePath)" -ForegroundColor Yellow
+  & $SignTool sign /f $SignCertPath /p $env:ZORION_SIGN_CERT_PASSWORD /fd SHA256 /tr "http://timestamp.digicert.com" /td SHA256 $FilePath
+  if ($LASTEXITCODE -ne 0) {
+    throw "Falha ao assinar $FilePath"
+  }
+}
+
 foreach ($ed in $TargetEditions) {
   $cfg = $EditionsMap.$ed
   if (-not $cfg) {
@@ -55,6 +82,7 @@ foreach ($ed in $TargetEditions) {
   if (-not (Test-Path $ExePath)) {
     throw "Executável não encontrado: $ExePath"
   }
+  Invoke-CodeSign $ExePath
 
   $InfoBefore = Join-Path $TmpDir "LEIA-ME-ANTES-$ed.txt"
   $InfoAfter = Join-Path $TmpDir "LEIA-ME-DEPOIS-$ed.txt"
@@ -118,6 +146,13 @@ foreach ($ed in $TargetEditions) {
   if ($LASTEXITCODE -ne 0) {
     throw "Falha ao compilar instalador Inno Setup para $ed"
   }
+
+  $SetupExe = Join-Path $PSScriptRoot "output\$($cfg.binary)-$AppVersion-Setup.exe"
+  Invoke-CodeSign $SetupExe
+}
+
+if ($SignCertPath -and (Test-Path $SignCertPath)) {
+  Remove-Item -Force $SignCertPath -ErrorAction SilentlyContinue
 }
 
 Write-Host "Instaladores gerados em: $(Join-Path $PSScriptRoot 'output')" -ForegroundColor Green

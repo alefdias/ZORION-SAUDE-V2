@@ -68,6 +68,9 @@ jobs:
       - name: Build Tauri & Inno Setup Installer (${{ matrix.edition }})
         if: github.event_name != 'workflow_dispatch' || inputs.edition == 'all' || inputs.edition == matrix.edition
         shell: pwsh
+        env:
+          ZORION_SIGN_CERT_BASE64: ${{ secrets.ZORION_SIGN_CERT_BASE64 }}
+          ZORION_SIGN_CERT_PASSWORD: ${{ secrets.ZORION_SIGN_CERT_PASSWORD }}
         run: |
           ./installer/build-installer.ps1 -Edition "${{ matrix.edition }}"
           Get-FileHash installer/output/*.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path -Leaf $_.Path)" } | Set-Content -Path "installer/output/SHA256SUMS-${{ matrix.edition }}.txt" -Encoding UTF8
