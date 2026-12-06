@@ -337,3 +337,194 @@ export async function limparAuditoriaAntiga(diasRetencao = 90) {
   return Number(removidos || 0);
 }
 
+// ─── Consolidação de medicamentos duplicados (ANVISA) ────────────────────────
+
+export async function consolidarDuplicadosAnvisa(grupo) {
+  const ids = grupo?.ids || [];
+  if (ids.length < 2) return { consolidados: 0 };
+  const inicio = performance.now();
+  const [principalId, ...duplicadosIds] = ids;
+  const now = new Date().toISOString();
+
+  for (const dupId of duplicadosIds) {
+    for (const tabela of ["Lote", "Entrada", "Saida", "MedicamentoEtiqueta"]) {
+      try {
+        await invoke("execute_postgres_params", {
+          query: `UPDATE "${tabela}" SET "medicamento_id" = $1 WHERE "medicamento_id" = $2`,
+          params: [principalId, dupId],
+        });
+      } catch {
+        // tabela pode não ter registros
+      }
+    }
+    await invoke("execute_postgres_params", {
+      query: `UPDATE "Medicamento" SET "deleted_at" = $1 WHERE "id" = $2`,
+      params: [now, dupId],
+    });
+  }
+
+  // Recalcula estoque do principal após unificar os lotes
+  const soma = await invoke("query_postgres_params", {
+    query: `SELECT COALESCE(SUM("quantidade_atual"), 0)::int AS central,
+                   COALESCE(SUM("quantidade_satelite"), 0)::int AS satelite
+            FROM "Lote"
+            WHERE "medicamento_id" = $1 AND "deleted_at" IS NULL`,
+    params: [principalId],
+  }).catch(() => []);
+
+  if (soma?.[0]) {
+    await db.entities.Medicamento.update(principalId, {
+      estoque_atual: Number(soma[0].central || 0),
+      estoque_satelite: Number(soma[0].satelite || 0),
+    });
+  }
+
+  const duracao = Math.round(performance.now() - inicio);
+  await registrarAuditoria("ConsolidarDuplicados", "Medicamento", principalId, {
+    nome: grupo.nome,
+    principalId,
+    removidos: duplicadosIds,
+  });
+  await registrarLogTI(
+    "correcao",
+    `Consolidar duplicados (${grupo.nome})`,
+    "ok",
+    { principalId, removidos: duplicadosIds.length },
+    duracao
+  );
+  return { consolidados: duplicadosIds.length, principalId };
+}
+
+// ─── Correção rápida: Reatribuir Leito/Ala e Prescrições ─────────────────────
+
+export async function reatribuirLeitoPaciente({ pacienteId, alaId, alaNome, leito }) {
+  await db.entities.Paciente.update(pacienteId, {
+    alaId: alaId || "",
+    alaNome: alaNome || "",
+    leito: String(leito || "").trim(),
+  });
+  await registrarAuditoria("ReatribuirLeitoTI", "Paciente", pacienteId, {
+    alaId,
+    alaNome,
+    leito,
+  });
+  await registrarLogTI("correcao", `Reatribuir leito (${alaNome} - ${leito})`, "ok", {
+    pacienteId,
+    alaNome,
+    leito,
+  });
+}
+
+export async function corrigirPrescricoesVencidas() {
+  const hoje = new Date().toISOString().slice(0, 10);
+  const todas = await db.entities.PrescricaoPaciente.list().catch(() => []);
+  const inconsistentes = (todas || []).filter(
+    (p) =>
+      String(p.status || "").toLowerCase() === "ativa" &&
+      p.dataFim &&
+      String(p.dataFim).slice(0, 10) < hoje
+  );
+  for (const p of inconsistentes) {
+    await db.entities.PrescricaoPaciente.update(p.id, {
+      status: "Encerrada",
+    });
+  }
+  if (inconsistentes.length > 0) {
+    await registrarAuditoria("CorrigirPrescricoesTI", "PrescricaoPaciente", "lote_batch", {
+      corrigidas: inconsistentes.length,
+    });
+    await registrarLogTI("correcao", "Encerrar prescrições vencidas", "ok", {
+      corrigidas: inconsistentes.length,
+    });
+  }
+  return inconsistentes.length;
+}
+
+// ─── Monitoramento Automático (abre chamado sozinho) ─────────────────────────
+
+export async function executarMonitoramentoAutomatico() {
+  const pg = await testarConexaoPostgres();
+  const integ = await executarChecagemIntegridade();
+  const chamadosAbertos = (await db.entities.ChamadoTI.list().catch(() => [])).filter(
+    (c) => !["Resolvido", "Fechado"].includes(c.status)
+  );
+
+  const criados = [];
+  const criarSeNaoExiste = async ({ chave, titulo, descricao, categoria, prioridade }) => {
+    const jaExiste = chamadosAbertos.some((c) => (c.titulo || "").includes(chave));
+    if (jaExiste) return;
+    const now = new Date().toISOString();
+    const numero = `TI-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const horasSla = prioridade === "Crítica" ? 2 : 4;
+    const novo = await db.entities.ChamadoTI.create({
+      numero,
+      titulo,
+      descricao,
+      categoria,
+      prioridade,
+      status: "Aberto",
+      modulo_origem: "Monitor TI",
+      solicitante_id: "monitor_ti",
+      solicitante_nome: "Monitor Automático TI",
+      responsavel_id: "",
+      responsavel_nome: "",
+      contexto_tipo: "",
+      contexto_id: "",
+      contexto_label: "",
+      anexo_nome: "",
+      anexo_data: "",
+      sla_prazo: new Date(Date.now() + horasSla * 3600 * 1000).toISOString(),
+      artigo_kb_id: "",
+      resolvido_em: "",
+      fechado_em: "",
+      created_at: now,
+      updated_at: now,
+    });
+    criados.push(novo);
+  };
+
+  if (!pg.ok || pg.latenciaMs > 800) {
+    await criarSeNaoExiste({
+      chave: "[AUTO] Banco PostgreSQL",
+      titulo: pg.ok
+        ? `[AUTO] Banco PostgreSQL lento (${pg.latenciaMs} ms)`
+        : "[AUTO] Banco PostgreSQL indisponível",
+      descricao: pg.ok
+        ? `Latência detectada acima de 800 ms (${pg.latenciaMs} ms) no servidor ${pg.ip}.`
+        : `Falha de conexão detectada: ${pg.erro}`,
+      categoria: "Banco de dados",
+      prioridade: pg.ok ? "Alta" : "Crítica",
+    });
+  }
+
+  if (integ.estoqueNegativo.length > 0) {
+    await criarSeNaoExiste({
+      chave: "[AUTO] Estoque negativo",
+      titulo: `[AUTO] Estoque negativo detectado (${integ.estoqueNegativo.length} item(ns))`,
+      descricao: `Itens com saldo negativo: ${integ.estoqueNegativo
+        .slice(0, 10)
+        .map((i) => `${i.nome} (${i.estoque_atual})`)
+        .join(", ")}.`,
+      categoria: "Banco de dados",
+      prioridade: "Alta",
+    });
+  }
+
+  if (integ.divergencias.length > 0) {
+    await criarSeNaoExiste({
+      chave: "[AUTO] Divergência de estoque",
+      titulo: `[AUTO] Divergência de estoque x lotes (${integ.divergencias.length} item(ns))`,
+      descricao: `Execute 'Recalcular pelos lotes' em Manutenção do Sistema para regularizar.`,
+      categoria: "Correção de cadastro",
+      prioridade: "Alta",
+    });
+  }
+
+  await registrarLogTI("automacao", "Monitoramento automático", "ok", {
+    chamadosCriados: criados.length,
+    latenciaMs: pg.latenciaMs,
+  });
+
+  return { pg, integ, criados };
+}
+

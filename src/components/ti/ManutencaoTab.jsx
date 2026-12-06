@@ -5,6 +5,10 @@ import {
   testarTrackerHL7,
   executarChecagemIntegridade,
   recalcularEstoquePorLotes,
+  consolidarDuplicadosAnvisa,
+  reatribuirLeitoPaciente,
+  corrigirPrescricoesVencidas,
+  executarMonitoramentoAutomatico,
   exportarTabelaJSON,
   limparAuditoriaAntiga,
   carregarAvisoGlobal,
@@ -65,6 +69,15 @@ export function ManutencaoTab() {
   const [salvandoAviso, setSalvandoAviso] = useState(false);
 
   const [logsTI, setLogsTI] = useState([]);
+  const [pacientes, setPacientes] = useState([]);
+  const [alas, setAlas] = useState([]);
+  const [pacId, setPacId] = useState("");
+  const [novaAlaId, setNovaAlaId] = useState("");
+  const [novoLeito, setNovoLeito] = useState("");
+  const [corrigindoLeito, setCorrigindoLeito] = useState(false);
+  const [corrigindoPresc, setCorrigindoPresc] = useState(false);
+  const [rodandoMonitor, setRodandoMonitor] = useState(false);
+  const [consolidandoChave, setConsolidandoChave] = useState("");
 
   const carregarLogsTI = async () => {
     try {
@@ -82,6 +95,12 @@ export function ManutencaoTab() {
   useEffect(() => {
     carregarAvisoGlobal().then(setAviso).catch(() => {});
     carregarLogsTI();
+    db.entities.Paciente.list()
+      .then((list) => setPacientes((list || []).filter((p) => String(p.status || "Ativo") === "Ativo")))
+      .catch(() => {});
+    db.entities.Ala.list()
+      .then((list) => setAlas(list || []))
+      .catch(() => {});
   }, []);
 
   const handleTestarPg = async () => {
@@ -133,6 +152,85 @@ export function ManutencaoTab() {
       toast.error("Erro ao recalcular estoque: " + (err?.message || err));
     } finally {
       setRecalcLoading(false);
+    }
+  };
+
+  const handleConsolidarDuplicado = async (dup) => {
+    const ok = window.confirm(
+      `Consolidar ${dup.quantidade} cadastros duplicados de "${dup.nome} ${dup.concentracao || ""}" em um único registro e unificar seus lotes? Ação auditada.`
+    );
+    if (!ok) return;
+    setConsolidandoChave(dup.chave);
+    try {
+      const res = await consolidarDuplicadosAnvisa(dup);
+      toast.success(`${res.consolidados} cadastro(s) duplicado(s) consolidado(s)!`);
+      await handleIntegridade();
+    } catch (err) {
+      toast.error("Erro ao consolidar: " + (err?.message || err));
+    } finally {
+      setConsolidandoChave("");
+    }
+  };
+
+  const handleReatribuirLeito = async (e) => {
+    e.preventDefault();
+    if (!pacId || !novaAlaId) {
+      toast.error("Selecione o paciente e a nova ala.");
+      return;
+    }
+    const alaObj = alas.find((a) => a.id === novaAlaId);
+    setCorrigindoLeito(true);
+    try {
+      await reatribuirLeitoPaciente({
+        pacienteId: pacId,
+        alaId: novaAlaId,
+        alaNome: alaObj?.nome || "",
+        leito: novoLeito,
+      });
+      toast.success("Ala/leito do paciente atualizado com auditoria.");
+      setNovoLeito("");
+      carregarLogsTI();
+    } catch (err) {
+      toast.error("Erro ao atualizar leito: " + (err?.message || err));
+    } finally {
+      setCorrigindoLeito(false);
+    }
+  };
+
+  const handleCorrigirPrescricoes = async () => {
+    if (!window.confirm("Encerrar todas as prescrições ainda 'Ativa' cuja data final já passou?")) return;
+    setCorrigindoPresc(true);
+    try {
+      const qtd = await corrigirPrescricoesVencidas();
+      toast.success(
+        qtd > 0
+          ? `${qtd} prescrição(ões) vencida(s) regularizada(s).`
+          : "Nenhuma prescrição inconsistente encontrada."
+      );
+      carregarLogsTI();
+    } catch (err) {
+      toast.error("Erro ao corrigir prescrições: " + (err?.message || err));
+    } finally {
+      setCorrigindoPresc(false);
+    }
+  };
+
+  const handleMonitoramento = async () => {
+    setRodandoMonitor(true);
+    try {
+      const res = await executarMonitoramentoAutomatico();
+      setPgStatus(res.pg);
+      setIntegridade(res.integ);
+      if (res.criados.length > 0) {
+        toast.warning(`${res.criados.length} alerta(s) automático(s) aberto(s) na fila de chamados!`);
+      } else {
+        toast.success("Sistema saudável — nenhum chamado automático necessário.");
+      }
+      carregarLogsTI();
+    } catch (err) {
+      toast.error("Erro no monitoramento: " + (err?.message || err));
+    } finally {
+      setRodandoMonitor(false);
     }
   };
 
@@ -350,10 +448,21 @@ export function ManutencaoTab() {
                 {integridade.duplicados.length === 0 ? (
                   <p className="text-xs text-emerald-600">Nenhum grupo duplicado detectado.</p>
                 ) : (
-                  <div className="max-h-32 overflow-y-auto space-y-1 text-xs">
+                  <div className="max-h-32 overflow-y-auto space-y-1.5 text-xs">
                     {integridade.duplicados.slice(0, 12).map((dup) => (
-                      <div key={dup.chave}>
-                        <strong>{dup.nome}</strong> {dup.concentracao} ({dup.quantidade} cadastros)
+                      <div key={dup.chave} className="flex items-center justify-between gap-2">
+                        <span className="truncate">
+                          <strong>{dup.nome}</strong> {dup.concentracao} ({dup.quantidade})
+                        </span>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={consolidandoChave === dup.chave}
+                          onClick={() => handleConsolidarDuplicado(dup)}
+                          className="h-6 px-2 text-[10px] shrink-0"
+                        >
+                          {consolidandoChave === dup.chave ? "..." : "Consolidar"}
+                        </Button>
                       </div>
                     ))}
                   </div>
@@ -363,6 +472,85 @@ export function ManutencaoTab() {
           </CardContent>
         )}
       </Card>
+
+      {/* B2. Correções Clínicas & Monitoramento Automático */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Wrench className="w-4 h-4 text-blue-600" /> Reatribuir Leito / Ala (Auditado)
+            </CardTitle>
+            <CardDescription>Correção administrativa de ala/leito de paciente internado</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleReatribuirLeito} className="space-y-2.5">
+              <Select value={pacId} onValueChange={setPacId}>
+                <SelectTrigger className="h-9 text-xs">
+                  <SelectValue placeholder="Selecione o paciente internado..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {pacientes.map((p) => (
+                    <SelectItem key={p.id} value={p.id} className="text-xs">
+                      {p.nome} ({p.alaNome || "Sem ala"} · Leito {p.leito || "—"})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <div className="grid grid-cols-2 gap-2">
+                <Select value={novaAlaId} onValueChange={setNovaAlaId}>
+                  <SelectTrigger className="h-9 text-xs">
+                    <SelectValue placeholder="Nova Ala..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {alas.map((a) => (
+                      <SelectItem key={a.id} value={a.id} className="text-xs">{a.nome}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Input
+                  placeholder="Novo leito (ex: 08)"
+                  value={novoLeito}
+                  onChange={(e) => setNovoLeito(e.target.value)}
+                  className="h-9 text-xs"
+                />
+              </div>
+              <Button type="submit" size="sm" variant="outline" disabled={corrigindoLeito} className="gap-1.5">
+                {corrigindoLeito ? "Salvando..." : "Atualizar Leito/Ala"}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Activity className="w-4 h-4 text-blue-600" /> Prescrições & Alertas Automáticos
+            </CardTitle>
+            <CardDescription>
+              Regularize prescrições vencidas ou rode o monitor que abre chamados sozinho em caso de falha
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={handleCorrigirPrescricoes} disabled={corrigindoPresc}>
+                {corrigindoPresc ? "Verificando..." : "Encerrar Prescrições Vencidas"}
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleMonitoramento}
+                disabled={rodandoMonitor}
+                className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5"
+              >
+                <Activity className="w-4 h-4" />
+                {rodandoMonitor ? "Monitorando..." : "Executar Monitor Automático"}
+              </Button>
+            </div>
+            <p className="text-xs text-slate-500">
+              O Monitor Automático testa o PostgreSQL (&gt;800ms), saldo negativo e divergência de lotes; encontrando anomalia, abre um chamado automático na fila da TI sem duplicar chamados já abertos.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
 
       {/* C. Exportação & Retenção + D. Aviso Global */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
