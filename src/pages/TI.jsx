@@ -28,6 +28,10 @@ import {
   Paperclip,
 } from "lucide-react";
 import { toast } from "sonner";
+import { BaseConhecimentoTab } from "@/components/ti/BaseConhecimentoTab";
+import { ManutencaoTab } from "@/components/ti/ManutencaoTab";
+import { UsuariosAcessosTab } from "@/components/ti/UsuariosAcessosTab";
+import { ConfiguracoesTITab } from "@/components/ti/ConfiguracoesTITab";
 
 const STATUS_LIST = [
   "Aberto",
@@ -142,7 +146,9 @@ export default function TI() {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem("zorion_current_user");
+      const raw =
+        localStorage.getItem("pharma_user") ||
+        localStorage.getItem("zorion_current_user");
       if (raw) setUser(JSON.parse(raw));
     } catch {
       // ignore
@@ -748,43 +754,24 @@ export default function TI() {
           </Card>
         </TabsContent>
 
-        {/* FASE 2 & 3 PLACEHOLDERS */}
+        {/* BASE DE CONHECIMENTO */}
         <TabsContent value="kb">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Base de Conhecimento (Fase 2)</CardTitle>
-              <CardDescription>Artigos "como fazer" por módulo vinculados aos chamados.</CardDescription>
-            </CardHeader>
-          </Card>
+          <BaseConhecimentoTab user={user} />
         </TabsContent>
 
+        {/* MANUTENÇÃO DO SISTEMA */}
         <TabsContent value="manutencao">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Manutenção do Sistema (Fase 2 e 3)</CardTitle>
-              <CardDescription>
-                Diagnóstico de PostgreSQL/syncManager, integridade de estoque/lotes, backup e correções auditadas.
-              </CardDescription>
-            </CardHeader>
-          </Card>
+          <ManutencaoTab />
         </TabsContent>
 
+        {/* USUÁRIOS & ACESSOS */}
         <TabsContent value="usuarios">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Usuários & Acessos (Fase 3)</CardTitle>
-              <CardDescription>Reset de senha, desbloqueio e encerramento de sessões.</CardDescription>
-            </CardHeader>
-          </Card>
+          <UsuariosAcessosTab />
         </TabsContent>
 
+        {/* CONFIGURAÇÕES TI */}
         <TabsContent value="config">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Configurações TI (Fase 3)</CardTitle>
-              <CardDescription>SLAs por prioridade, categorias e plantão.</CardDescription>
-            </CardHeader>
-          </Card>
+          <ConfiguracoesTITab />
         </TabsContent>
       </Tabs>
     </div>

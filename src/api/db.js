@@ -653,6 +653,16 @@ const ensureTableQuery = {
         "deleted_at" TEXT
     );
   `,
+  ConfigTI: `
+    CREATE TABLE IF NOT EXISTS "ConfigTI" (
+        "id" TEXT PRIMARY KEY,
+        "valor" TEXT,
+        "updated_by" TEXT,
+        "updated_at" TEXT,
+        "created_at" TEXT,
+        "deleted_at" TEXT
+    );
+  `,
   TILogOperacao: `
     CREATE TABLE IF NOT EXISTS "TILogOperacao" (
         "id" TEXT PRIMARY KEY,
@@ -1414,6 +1424,32 @@ function retornoUsuario(entityName, registro) {
   return copia;
 }
 
+// ─── Modo manutenção (somente leitura) controlado pela TI ─────────────────────────
+// Quando ativo, bloqueia gravações em todas as edições, exceto na edição TI
+// e nas tabelas necessárias para abrir chamados e registrar auditoria.
+let modoManutencaoSomenteLeitura = false;
+const TABELAS_LIBERADAS_MANUTENCAO = new Set([
+  "Auditoria",
+  "ChamadoTI",
+  "ChamadoTIInteracao",
+  "NotificacaoFarmacia",
+  "TILogOperacao",
+  "ConfigTI",
+]);
+
+export function setModoManutencaoSomenteLeitura(ativo) {
+  modoManutencaoSomenteLeitura = Boolean(ativo);
+}
+
+function garantirEscritaPermitida(entityName) {
+  if (!modoManutencaoSomenteLeitura) return;
+  if (TABELAS_LIBERADAS_MANUTENCAO.has(entityName)) return;
+  if (import.meta.env?.VITE_ZORION_EDITION === "ti") return;
+  throw new Error(
+    "Sistema em manutenção programada (somente leitura). Aguarde a liberação pela equipe de TI."
+  );
+}
+
 const createEntityProxy = (entityName) => ({
   list: async (orderBy) => {
     const { ip, dbName, password } = getPgConfig();
@@ -1537,6 +1573,7 @@ const createEntityProxy = (entityName) => ({
   },
 
   create: async (data) => {
+    garantirEscritaPermitida(entityName);
     const { ip, dbName, password } = getPgConfig();
     const registro = { ...(await prepararDadosUsuario(entityName, data)) };
     if (!registro.id) registro.id = crypto.randomUUID();
@@ -1578,6 +1615,7 @@ const createEntityProxy = (entityName) => ({
   },
 
   update: async (id, data) => {
+    garantirEscritaPermitida(entityName);
     const { ip, dbName, password } = getPgConfig();
     const registro = await prepararDadosUsuario(entityName, data);
     
@@ -1621,6 +1659,7 @@ const createEntityProxy = (entityName) => ({
   },
 
   delete: async (id) => {
+    garantirEscritaPermitida(entityName);
     const { ip, dbName, password } = getPgConfig();
     
     const deletedColTables = ["Medicamento", "Lote", "Entrada", "Saida", "Emprestimo", "Fornecedor", "Ala", "Categoria", "InventarioItem", "Usuario"];
@@ -1889,7 +1928,8 @@ export const db = {
     ChamadoTI: createEntityProxy("ChamadoTI"),
     ChamadoTIInteracao: createEntityProxy("ChamadoTIInteracao"),
     BaseConhecimentoTI: createEntityProxy("BaseConhecimentoTI"),
-    TILogOperacao: createEntityProxy("TILogOperacao")
+    TILogOperacao: createEntityProxy("TILogOperacao"),
+    ConfigTI: createEntityProxy("ConfigTI")
   }
 };
 

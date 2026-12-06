@@ -1180,7 +1180,11 @@ export default function RH() {
                   <SelectContent>
                     <SelectGroup>
                       <SelectLabel>Perfis ativos</SelectLabel>
-                      {PERFIS.filter((perfil) => perfil.grupo === "ativo").map((perfil) => (
+                      {PERFIS.filter(
+                        (perfil) =>
+                          perfil.grupo === "ativo" &&
+                          perfil.value !== "administrador"
+                      ).map((perfil) => (
                         <SelectItem key={perfil.value} value={perfil.value}>
                           {perfil.label}
                         </SelectItem>

@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, Megaphone } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import { useWelcome } from "@/lib/AppInitializer";
 import { encerrarSessao } from "@/api/dbConfig";
+import { carregarAvisoGlobal } from "@/api/tiService";
 import { useEdition } from "@/lib/EditionContext";
 import { TransferenciaAcceptModal } from "@/components/TransferenciaAcceptModal";
 import { ZorionChatWidget } from "@/components/chat/ZorionChatWidget";
@@ -59,6 +60,24 @@ export default function Layout({ children, currentPageName }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [user, setUser] = useState(null);
+  const [avisoGlobal, setAvisoGlobal] = useState(null);
+
+  useEffect(() => {
+    let ativo = true;
+    const syncAviso = () => {
+      carregarAvisoGlobal()
+        .then((res) => {
+          if (ativo) setAvisoGlobal(res);
+        })
+        .catch(() => {});
+    };
+    syncAviso();
+    const timer = setInterval(syncAviso, 60000);
+    return () => {
+      ativo = false;
+      clearInterval(timer);
+    };
+  }, []);
   const [tvFullscreen, setTvFullscreen] = useState(
     () =>
       typeof document !== "undefined" &&
@@ -407,6 +426,25 @@ export default function Layout({ children, currentPageName }) {
         )}
 
         <main className="flex-1 w-full p-4 md:p-6 print:p-0">
+          {avisoGlobal?.ativo && (
+            <div
+              className={`mb-4 flex items-center gap-2.5 rounded-xl border px-4 py-2.5 text-xs font-semibold print:hidden ${
+                avisoGlobal.nivel === "critical"
+                  ? "border-red-300 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950/50 dark:text-red-200"
+                  : avisoGlobal.nivel === "info"
+                  ? "border-blue-300 bg-blue-50 text-blue-900 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-200"
+                  : "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200"
+              }`}
+            >
+              <Megaphone className="w-4 h-4 shrink-0" />
+              <span>
+                <strong>{avisoGlobal.titulo || "Aviso da TI"}:</strong>{" "}
+                {avisoGlobal.mensagem || "Manutenção em andamento."}
+                {avisoGlobal.somenteLeitura && " (Sistema em modo somente leitura)"}
+              </span>
+            </div>
+          )}
+
           {edition.readOnly && (
             <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-amber-200/90 dark:border-amber-800/70 bg-amber-50/90 dark:bg-amber-950/40 px-4 py-2.5 text-xs font-semibold text-amber-900 dark:text-amber-200 print:hidden">
               <ShieldCheck className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
