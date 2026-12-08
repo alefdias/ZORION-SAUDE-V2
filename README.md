@@ -215,6 +215,9 @@ psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO \
 
 psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO \
   -f database/migrations/2026_11_30_nir.sql
+
+psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO \
+  -f database/migrations/2026_12_08_etiquetadora_colunas.sql
 ```
 
 ### Usuários por edição

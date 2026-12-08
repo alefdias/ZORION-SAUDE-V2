@@ -63,6 +63,16 @@ CREATE TABLE IF NOT EXISTS "MedicamentoEtiqueta" (
     "controlado" BOOLEAN DEFAULT false,
     "mav" BOOLEAN DEFAULT false,
     "status" TEXT DEFAULT 'gerada',
+    "situacao" TEXT DEFAULT 'disponivel',
+    "usuario_id" TEXT,
+    "usuario_nome" TEXT,
+    "paciente_id" TEXT,
+    "paciente_nome" TEXT,
+    "separacao_id" TEXT,
+    "horario" TEXT,
+    "utilizada_em" TEXT,
+    "retirada_em" TEXT,
+    "cancelada_em" TEXT,
     "impressa_em" TEXT,
     "created_at" TEXT,
     "deleted_at" TEXT
@@ -72,6 +82,19 @@ CREATE UNIQUE INDEX IF NOT EXISTS "ux_medicamento_etiqueta_codigo" ON "Medicamen
 CREATE INDEX IF NOT EXISTS "ix_medicamento_etiqueta_med" ON "MedicamentoEtiqueta" ("medicamento_id");
 CREATE INDEX IF NOT EXISTS "ix_medicamento_etiqueta_created" ON "MedicamentoEtiqueta" ("created_at");
 CREATE INDEX IF NOT EXISTS "ix_medicamento_codigo_base" ON "Medicamento" ("codigo_base");
+
+-- Bancos criados por versões anteriores: garante as colunas do fluxo atual.
+ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "situacao" TEXT DEFAULT 'disponivel';
+ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "usuario_id" TEXT;
+ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "usuario_nome" TEXT;
+ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "paciente_id" TEXT;
+ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "paciente_nome" TEXT;
+ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "separacao_id" TEXT;
+ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "horario" TEXT;
+ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "utilizada_em" TEXT;
+ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "retirada_em" TEXT;
+ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "cancelada_em" TEXT;
+UPDATE "MedicamentoEtiqueta" SET "situacao" = 'disponivel' WHERE "situacao" IS NULL OR TRIM("situacao") = '';
 
 -- 3. ENTRADA DE ESTOQUE
 CREATE TABLE IF NOT EXISTS "Entrada" (

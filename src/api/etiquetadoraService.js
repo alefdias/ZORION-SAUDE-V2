@@ -243,8 +243,10 @@ export async function proximaSequenciaMedicamento(medicamentoId) {
 
 export async function listarEtiquetasRecentes(limite = 200) {
   const total = Math.min(Math.max(Number(limite) || 200, 1), 1000);
-  return await invoke("query_postgres_params", {
-    query: `SELECT "id", "medicamento_id", "medicamento_nome", "concentracao",
+  await ensureTable("MedicamentoEtiqueta");
+  return await comSchemaEtiqueta(() =>
+    invoke("query_postgres_params", {
+      query: `SELECT "id", "medicamento_id", "medicamento_nome", "concentracao",
                    "codigo_base", "sequencial", "codigo", "lote_id", "numero_lote",
                    "data_validade", "controlado", "mav", "status",
                    COALESCE("situacao", 'disponivel') AS "situacao",
@@ -255,8 +257,9 @@ export async function listarEtiquetasRecentes(limite = 200) {
             WHERE "deleted_at" IS NULL
             ORDER BY "created_at" DESC
             LIMIT $1`,
-    params: [total],
-  });
+      params: [total],
+    })
+  );
 }
 
 function inserirEmLotes(colunas, registros, tamanhoLote = 200) {

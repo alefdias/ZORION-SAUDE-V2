@@ -200,6 +200,7 @@ export function EtiquetarMedicamentoDialog({
         });
         setRespostaTracker(`Arquivo gravado: ${resTxt.caminhoGravado}`);
         toast.success(`Arquivo .TXT gravado na pasta (${resTxt.linha})`);
+        if (resTxt.aviso) toast.warning(resTxt.aviso);
         queryClient.invalidateQueries({ queryKey: ["etiquetadora"] });
       } else if (enviar === "termica") {
         await imprimirEtiquetasUniversal(geradas);
