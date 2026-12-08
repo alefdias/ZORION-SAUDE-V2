@@ -172,11 +172,12 @@ const PERFIS = [
     grupo: "ativo",
     descricao:
       "Dispensa, define ciclos 8/15/personalizado, gerencia estoque e relatórios. Não prescreve.",
-    modulos: ["estoque_farmacia", "farmacia_satelite", "pacientes_medicao"],
+    modulos: ["estoque_farmacia", "farmacia_satelite", "pacientes_medicao", "etiquetadora"],
     niveis: {
       estoque_farmacia: "gerenciar",
       farmacia_satelite: "gerenciar",
       pacientes_medicao: "gerenciar",
+      etiquetadora: "gerenciar",
     },
   },
   {
@@ -185,11 +186,12 @@ const PERFIS = [
     grupo: "ativo",
     descricao:
       "Separa, confere e dispensa sob supervisão. Não prescreve e não gerencia o módulo.",
-    modulos: ["estoque_farmacia", "farmacia_satelite", "pacientes_medicao"],
+    modulos: ["estoque_farmacia", "farmacia_satelite", "pacientes_medicao", "etiquetadora"],
     niveis: {
       estoque_farmacia: "operar",
       farmacia_satelite: "operar",
       pacientes_medicao: "operar",
+      etiquetadora: "operar",
     },
   },
   {

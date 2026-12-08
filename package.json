@@ -1,7 +1,7 @@
 {
   "name": "zorion-saude",
   "private": true,
-  "version": "3.5.0",
+  "version": "3.6.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -35,7 +35,7 @@
     "test:catalogo": "node --test tests/catalogoAnvisaUtils.test.mjs",
     "test:rh": "node --test tests/escalaUtils.test.mjs",
     "test:enfermagem": "node --test tests/enfermagemUtils.test.mjs",
-    "test:etiquetadora": "node --test tests/etiquetadoraUtils.test.mjs",
+    "test:etiquetadora": "node --test tests/etiquetadoraUtils.test.mjs tests/etiquetaLayout.test.mjs",
     "test:separacao": "node --test tests/separacaoUtils.test.mjs",
     "test:escala": "node --test tests/escalaUtils.test.mjs",
     "tracker:fake": "node scripts/fake-tracker.mjs",

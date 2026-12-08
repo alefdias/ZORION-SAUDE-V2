@@ -25,6 +25,7 @@ import {
   getLocalTimeString,
 } from "@/utils/separacaoUtils";
 import {
+  classificarTipoEtiqueta,
   extrairCodigoBaseDoMedicamento,
   filtrarComEstoque,
   formatarDataValidade,
@@ -38,6 +39,11 @@ import {
   proximaSequencia,
   respostaIndicaErro,
 } from "@/utils/etiquetadoraUtils";
+import {
+  LAYOUTS_PADRAO,
+  normalizarLayouts,
+  resolverRotuloLayout,
+} from "@/utils/etiquetaLayoutUtils";
 
 function getOperadorAtual() {
   try {
@@ -252,7 +258,7 @@ export async function listarEtiquetasRecentes(limite = 200) {
                    COALESCE("situacao", 'disponivel') AS "situacao",
                    "usuario_id", "usuario_nome", "paciente_id", "paciente_nome",
                    "separacao_id", "horario", "utilizada_em", "retirada_em",
-                   "impressa_em", "created_at"
+                   "impressa_em", "impresso_por_id", "impresso_por_nome", "created_at"
             FROM "MedicamentoEtiqueta"
             WHERE "deleted_at" IS NULL
             ORDER BY "created_at" DESC
@@ -484,17 +490,19 @@ async function marcarComoImpressas(etiquetas = []) {
   if (!ids.length) return { atualizadas: 0, erro: null };
 
   const agora = new Date().toISOString();
+  const operador = getOperadorAtual();
   let atualizadas = 0;
   try {
     for (let i = 0; i < ids.length; i += 500) {
       const bloco = ids.slice(i, i + 500);
-      const placeholders = bloco.map((_, indice) => `$${indice + 2}`).join(", ");
+      const placeholders = bloco.map((_, indice) => `$${indice + 4}`).join(", ");
       const afetadas = await comSchemaEtiqueta(() =>
         invoke("execute_postgres_params", {
           query: `UPDATE "MedicamentoEtiqueta"
-                  SET "status" = 'impressa', "impressa_em" = $1
+                  SET "status" = 'impressa', "impressa_em" = $1,
+                      "impresso_por_id" = $2, "impresso_por_nome" = $3
                   WHERE "id" IN (${placeholders})`,
-          params: [agora, ...bloco],
+          params: [agora, operador.id || "", operador.nome, ...bloco],
         })
       );
       atualizadas += Number(afetadas) || 0;
@@ -505,6 +513,100 @@ async function marcarComoImpressas(etiquetas = []) {
     console.warn("[etiquetadora] Falha ao marcar etiquetas como impressas:", erro);
     return { atualizadas, erro: String(erro?.message || erro) };
   }
+}
+
+/**
+ * Registra no histórico quem imprimiu quais etiquetas, por qual canal e para
+ * onde. É best-effort: uma falha de registro nunca impede a impressão em si.
+ */
+export async function registrarImpressao({
+  etiquetas = [],
+  canal = "",
+  destino = "",
+} = {}) {
+  if (!etiquetas.length) return null;
+  const operador = getOperadorAtual();
+  const primeira = etiquetas[0];
+  const ultima = etiquetas[etiquetas.length - 1];
+  const agora = new Date().toISOString();
+  const registro = {
+    id: crypto.randomUUID(),
+    medicamento_id: primeira?.medicamento_id || "",
+    medicamento_nome: primeira?.medicamento_nome || "",
+    codigo_base: primeira?.codigo_base || "",
+    primeiro_codigo: primeira?.codigo || "",
+    ultimo_codigo: ultima?.codigo || "",
+    quantidade: etiquetas.length,
+    etiqueta_ids: etiquetas.map((etiqueta) => etiqueta.id).filter(Boolean).join(","),
+    numero_lote: primeira?.numero_lote || "",
+    data_validade: primeira?.data_validade || "",
+    canal: String(canal || "").trim(),
+    destino: String(destino || "").trim(),
+    usuario_id: operador.id || "",
+    usuario_nome: operador.nome,
+    data_hora: agora,
+    created_at: agora,
+  };
+
+  try {
+    await ensureTable("EtiquetaImpressao");
+    await invoke("execute_postgres_params", {
+      query: `INSERT INTO "EtiquetaImpressao"
+                ("id", "medicamento_id", "medicamento_nome", "codigo_base",
+                 "primeiro_codigo", "ultimo_codigo", "quantidade", "etiqueta_ids",
+                 "numero_lote", "data_validade", "canal", "destino",
+                 "usuario_id", "usuario_nome", "data_hora", "created_at")
+              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+      params: [
+        registro.id,
+        registro.medicamento_id,
+        registro.medicamento_nome,
+        registro.codigo_base,
+        registro.primeiro_codigo,
+        registro.ultimo_codigo,
+        registro.quantidade,
+        registro.etiqueta_ids,
+        registro.numero_lote,
+        registro.data_validade,
+        registro.canal,
+        registro.destino,
+        registro.usuario_id,
+        registro.usuario_nome,
+        registro.data_hora,
+        registro.created_at,
+      ],
+    });
+  } catch (erro) {
+    console.warn("[etiquetadora] Falha ao registrar impressão:", erro);
+  }
+
+  try {
+    await db.logAction("Imprimir", "EtiquetaImpressao", registro.id, {
+      canal: registro.canal,
+      destino: registro.destino,
+      quantidade: registro.quantidade,
+      inicio: registro.primeiro_codigo,
+      fim: registro.ultimo_codigo,
+      operador: registro.usuario_nome,
+    });
+  } catch {
+    // log secundário não interrompe
+  }
+
+  return registro;
+}
+
+/** Histórico de impressões (mais recentes primeiro). */
+export async function listarImpressoes(limite = 500) {
+  const total = Math.min(Math.max(Number(limite) || 500, 1), 2000);
+  await ensureTable("EtiquetaImpressao");
+  return await invoke("query_postgres_params", {
+    query: `SELECT * FROM "EtiquetaImpressao"
+            WHERE "deleted_at" IS NULL
+            ORDER BY "data_hora" DESC
+            LIMIT $1`,
+    params: [total],
+  }).catch(() => []);
 }
 
 /** Envia as etiquetas ao tracker. Retorna a mensagem, a resposta e o erro. */
@@ -524,11 +626,10 @@ export async function enviarEtiquetasParaTracker({
 
   if (!erro) {
     await marcarComoImpressas(etiquetas);
-    await db.logAction("Imprimir", "MedicamentoEtiqueta", etiquetas[0]?.medicamento_id || "", {
-      quantidade: etiquetas.length,
-      host: config.host,
-      porta: config.porta,
-      resposta: textoResposta || "(sem resposta)",
+    await registrarImpressao({
+      etiquetas,
+      canal: "hl7",
+      destino: `${config.host}:${config.porta}`,
     });
   }
 
@@ -737,6 +838,84 @@ export function salvarConfigPastaTxt({ pasta, nomeArquivo }) {
   return cfg;
 }
 
+// ─── Rótulos do TXT (COMUM / alta_vigilancia / CONTROLADO + customizados) ─────
+
+export const CONFIG_KEY_LAYOUTS_ETIQUETA = "etiqueta_layouts";
+
+/** Lê os layouts salvos no banco e devolve sempre uma lista válida. */
+export async function carregarLayoutsEtiqueta() {
+  try {
+    const linhas = await invoke("query_postgres_params", {
+      query: `SELECT "valor" FROM "ConfigTI" WHERE "id" = $1 LIMIT 1`,
+      params: [CONFIG_KEY_LAYOUTS_ETIQUETA],
+    });
+    const bruto = linhas?.[0]?.valor;
+    if (!bruto) return normalizarLayouts(LAYOUTS_PADRAO);
+    const parsed = typeof bruto === "string" ? JSON.parse(bruto) : bruto;
+    return normalizarLayouts(parsed);
+  } catch (erro) {
+    console.warn("[etiquetadora] Falha ao carregar layouts do TXT:", erro);
+    return normalizarLayouts(LAYOUTS_PADRAO);
+  }
+}
+
+/** Salva a lista de layouts no banco (ConfigTI). Devolve a lista normalizada. */
+export async function salvarLayoutsEtiqueta(layouts) {
+  const normalizados = normalizarLayouts(layouts);
+  const operador = getOperadorAtual();
+  const agora = new Date().toISOString();
+
+  await ensureTable("ConfigTI");
+  await invoke("execute_postgres_params", {
+    query: `INSERT INTO "ConfigTI" ("id", "valor", "updated_by", "updated_at", "created_at")
+            VALUES ($1, $2, $3, $4, $4)
+            ON CONFLICT ("id") DO UPDATE
+            SET "valor" = EXCLUDED."valor",
+                "updated_by" = EXCLUDED."updated_by",
+                "updated_at" = EXCLUDED."updated_at"`,
+    params: [
+      CONFIG_KEY_LAYOUTS_ETIQUETA,
+      JSON.stringify(normalizados),
+      operador.nome,
+      agora,
+    ],
+  });
+
+  try {
+    await db.logAction("Configurar", "ConfigTI", CONFIG_KEY_LAYOUTS_ETIQUETA, {
+      layouts: normalizados.map((layout) => ({
+        id: layout.id,
+        tipo: layout.tipo,
+        nome: layout.nome,
+      })),
+    });
+  } catch {
+    // log secundário não deve interromper
+  }
+
+  return normalizados;
+}
+
+/**
+ * Monta a linha do TXT aplicando o rótulo configurado para o tipo classificado.
+ * O tipo NUNCA é escolhido manualmente: é sempre a classificação automática.
+ */
+export function montarLinhaTxtComLayouts({ medicamento, lote, etiqueta, layouts }) {
+  const tipo = classificarTipoEtiqueta(
+    medicamento || {
+      portaria_344: etiqueta?.controlado,
+      is_mav: etiqueta?.mav,
+    }
+  );
+  const rotulo = resolverRotuloLayout(layouts, tipo);
+  return montarLinhaTxtEtiquetadora({
+    medicamento,
+    lote,
+    etiqueta,
+    rotulo,
+  });
+}
+
 /**
  * Grava 1 único arquivo `.txt` com 1 linha contendo o código inicial do lote (13 dígitos)
  * na pasta compartilhada da etiquetadora.
@@ -753,10 +932,12 @@ export async function enviarEtiquetaParaPastaTxt({
   }
 
   const primeira = etiquetas[0];
-  const linha = montarLinhaTxtEtiquetadora({
+  const layouts = await carregarLayoutsEtiqueta();
+  const linha = montarLinhaTxtComLayouts({
     medicamento,
     lote,
     etiqueta: primeira,
+    layouts,
   });
 
   const caminhoGravado = await invoke("gravar_arquivo_etiqueta_txt", {
@@ -766,17 +947,11 @@ export async function enviarEtiquetaParaPastaTxt({
   });
 
   const marcacao = await marcarComoImpressas(etiquetas);
-  try {
-    await db.logAction("ImprimirTXT", "MedicamentoEtiqueta", primeira?.medicamento_id || "", {
-      caminho: caminhoGravado,
-      linha,
-      quantidade_lote: etiquetas.length,
-      inicio: primeira?.codigo,
-      fim: etiquetas[etiquetas.length - 1]?.codigo,
-    });
-  } catch {
-    // log secundário não deve abortar o retorno
-  }
+  await registrarImpressao({
+    etiquetas,
+    canal: "txt",
+    destino: caminhoGravado,
+  });
 
   return {
     caminhoGravado,
@@ -788,8 +963,9 @@ export async function enviarEtiquetaParaPastaTxt({
   };
 }
 
-export function montarPreviaTxtEtiqueta({ medicamento, lote, sequencial, codigoBase }) {
-  return montarLinhaTxtEtiquetadora({
+export function montarPreviaTxtEtiqueta({ medicamento, lote, sequencial, codigoBase, layouts }) {
+  return montarLinhaTxtComLayouts({
+    layouts,
     medicamento,
     lote,
     etiqueta: {
@@ -840,11 +1016,17 @@ export async function imprimirEtiquetasUniversal(etiquetas = [], { ehReimpressao
       alturaMm: Number(cfg.alturaMm) || 25,
       ehReimpressao,
     });
-    return await invoke("enviar_raw_impressora", {
+    const resultado = await invoke("enviar_raw_impressora", {
       host: cfg.host,
       porta: Number(cfg.porta) || 9100,
       dados: textoParaBytes(zpl),
     });
+    await registrarImpressao({
+      etiquetas,
+      canal: "zpl_tcp",
+      destino: `${cfg.host}:${Number(cfg.porta) || 9100}`,
+    });
+    return resultado;
   }
   if (cfg.modo === "tspl_tcp") {
     const tspl = gerarEtiquetasTSPL(etiquetas, {
@@ -852,11 +1034,17 @@ export async function imprimirEtiquetasUniversal(etiquetas = [], { ehReimpressao
       alturaMm: Number(cfg.alturaMm) || 25,
       ehReimpressao,
     });
-    return await invoke("enviar_raw_impressora", {
+    const resultado = await invoke("enviar_raw_impressora", {
       host: cfg.host,
       porta: Number(cfg.porta) || 9100,
       dados: textoParaBytes(tspl),
     });
+    await registrarImpressao({
+      etiquetas,
+      canal: "tspl_tcp",
+      destino: `${cfg.host}:${Number(cfg.porta) || 9100}`,
+    });
+    return resultado;
   }
   if (cfg.modo === "hl7") {
     return await enviarEtiquetasParaTracker({ etiquetas });
@@ -865,6 +1053,11 @@ export async function imprimirEtiquetasUniversal(etiquetas = [], { ehReimpressao
     ehReimpressao,
     larguraMm: Number(cfg.larguraMm) || 50,
     alturaMm: Number(cfg.alturaMm) || 25,
+  });
+  await registrarImpressao({
+    etiquetas,
+    canal: "termica",
+    destino: "Janela de impressão do sistema",
   });
   return "spooler";
 }

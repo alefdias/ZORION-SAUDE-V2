@@ -3,17 +3,20 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   Ban,
+  CalendarDays,
   CheckCircle2,
   ClipboardList,
   Hash,
   Package,
   Printer,
+  RefreshCw,
   Search,
   Send,
   Settings2,
   ShieldAlert,
   ShieldCheck,
   Tags,
+  Users,
 } from "lucide-react";
 
 import {
@@ -23,9 +26,16 @@ import {
   imprimirEtiquetasUniversal,
   listarEtiquetasRecentes,
   listarFilaEtiquetagem,
+  listarImpressoes,
   listarMedicamentosComEstoque,
   reimprimirEtiqueta,
 } from "@/api/etiquetadoraService";
+import {
+  agregarImpressoesPorFuncionario,
+  dataLocalDaImpressao,
+  filtrarImpressoes,
+  rotuloCanalImpressao,
+} from "@/utils/etiquetadoraUtils";
 import { matchesSearchLoose } from "@/utils/searchUtils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -61,6 +71,12 @@ function formatarValidade(validade) {
   return texto;
 }
 
+function hojeLocalISO() {
+  const agora = new Date();
+  const local = new Date(agora.getTime() - agora.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 10);
+}
+
 function CartaoIndicador({ icone: Icone, rotulo, valor, detalhe, cor }) {
   return (
     <Card className="border-0 shadow-sm p-4">
@@ -92,6 +108,9 @@ export default function Etiquetadora() {
   const [filtroSituacao, setFiltroSituacao] = useState("todas");
   const [itemFilaSelecionado, setItemFilaSelecionado] = useState(null);
   const [concluindoFilaId, setConcluindoFilaId] = useState("");
+  const [filtroFuncionario, setFiltroFuncionario] = useState("todos");
+  const [impressaoDe, setImpressaoDe] = useState("");
+  const [impressaoAte, setImpressaoAte] = useState("");
 
   const { data: filaEtiquetagem = [], isLoading: carregandoFila } = useQuery({
     queryKey: ["etiquetadora", "fila"],
@@ -111,6 +130,12 @@ export default function Etiquetadora() {
   const { data: recentes = [], isLoading: carregandoRecentes } = useQuery({
     queryKey: ["etiquetadora", "recentes"],
     queryFn: () => listarEtiquetasRecentes(100),
+  });
+
+  const { data: impressoes = [], isLoading: carregandoImpressoes } = useQuery({
+    queryKey: ["etiquetadora", "impressoes"],
+    queryFn: () => listarImpressoes(1000),
+    refetchInterval: 30000,
   });
 
   const filtrados = useMemo(() => {
@@ -140,6 +165,57 @@ export default function Etiquetadora() {
   const atualizar = () => {
     queryClient.invalidateQueries({ queryKey: ["etiquetadora"] });
   };
+
+  const funcionariosDisponiveis = useMemo(() => {
+    const vistos = new Map();
+    for (const linha of impressoes) {
+      const id = linha.usuario_id || linha.usuario_nome || "";
+      if (!id) continue;
+      if (!vistos.has(id)) {
+        vistos.set(id, {
+          id,
+          nome: linha.usuario_nome || "Operador",
+        });
+      }
+    }
+    return [...vistos.values()].sort((a, b) => a.nome.localeCompare(b.nome));
+  }, [impressoes]);
+
+  const impressoesFiltradas = useMemo(
+    () =>
+      filtrarImpressoes(impressoes, {
+        funcionario: filtroFuncionario === "todos" ? "" : filtroFuncionario,
+        de: impressaoDe,
+        ate: impressaoAte,
+      }),
+    [impressoes, filtroFuncionario, impressaoDe, impressaoAte]
+  );
+
+  const resumoFuncionarios = useMemo(
+    () => agregarImpressoesPorFuncionario(impressoesFiltradas),
+    [impressoesFiltradas]
+  );
+
+  const indicadoresImpressao = useMemo(() => {
+    const hoje = hojeLocalISO();
+    const doDia = impressoes.filter(
+      (linha) => dataLocalDaImpressao(linha.data_hora || linha.created_at) === hoje
+    );
+    const etiquetasHoje = doDia.reduce(
+      (soma, linha) => soma + (Number(linha.quantidade) || 0),
+      0
+    );
+    const funcionariosHoje = new Set(
+      doDia.map((linha) => linha.usuario_id || linha.usuario_nome || "")
+    );
+    funcionariosHoje.delete("");
+    return {
+      operacoesHoje: doDia.length,
+      etiquetasHoje,
+      funcionariosHoje: funcionariosHoje.size,
+      ultima: impressoes[0] || null,
+    };
+  }, [impressoes]);
 
   const handleReimprimir = async (etiqueta) => {
     setReimprimindoId(etiqueta.id);
@@ -292,6 +368,10 @@ export default function Etiquetadora() {
           <TabsTrigger value="recentes" className="gap-2">
             <Printer className="w-4 h-4" />
             Etiquetas recentes ({recentes.length})
+          </TabsTrigger>
+          <TabsTrigger value="impressoes" className="gap-2">
+            <Users className="w-4 h-4" />
+            Impressões por funcionário ({impressoes.length})
           </TabsTrigger>
         </TabsList>
 
@@ -667,6 +747,11 @@ export default function Etiquetadora() {
                               {etiqueta.usuario_nome || "—"}
                             </div>
                             <div className="text-[11px]">{formatarDataHora(etiqueta.created_at)}</div>
+                            {etiqueta.impresso_por_nome && (
+                              <div className="text-[11px] text-emerald-600 font-medium">
+                                Impressa: {etiqueta.impresso_por_nome}
+                              </div>
+                            )}
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-1">
@@ -711,6 +796,247 @@ export default function Etiquetadora() {
                         </TableRow>
                       );
                     })
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="impressoes" className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <CartaoIndicador
+              icone={Send}
+              rotulo="Impressões hoje"
+              valor={indicadoresImpressao.operacoesHoje}
+              detalhe="Operações registradas hoje"
+              cor="bg-blue-50 text-blue-600"
+            />
+            <CartaoIndicador
+              icone={Printer}
+              rotulo="Etiquetas hoje"
+              valor={indicadoresImpressao.etiquetasHoje}
+              detalhe="Unidades impressas hoje"
+              cor="bg-violet-50 text-violet-600"
+            />
+            <CartaoIndicador
+              icone={Users}
+              rotulo="Funcionários hoje"
+              valor={indicadoresImpressao.funcionariosHoje}
+              detalhe="Com pelo menos 1 impressão"
+              cor="bg-emerald-50 text-emerald-600"
+            />
+            <CartaoIndicador
+              icone={CalendarDays}
+              rotulo="Última impressão"
+              valor={
+                indicadoresImpressao.ultima
+                  ? formatarDataHora(indicadoresImpressao.ultima.data_hora)
+                  : "—"
+              }
+              detalhe={indicadoresImpressao.ultima?.usuario_nome || "Sem registros"}
+              cor="bg-amber-50 text-amber-600"
+            />
+          </div>
+
+          <Card className="border-0 shadow-sm p-3">
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="min-w-[210px]">
+                <label className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                  Funcionário
+                </label>
+                <select
+                  value={filtroFuncionario}
+                  onChange={(e) => setFiltroFuncionario(e.target.value)}
+                  className="mt-1 h-9 w-full rounded-md border border-input bg-white px-3 text-sm"
+                >
+                  <option value="todos">Todos os funcionários</option>
+                  {funcionariosDisponiveis.map((funcionario) => (
+                    <option key={funcionario.id} value={funcionario.id}>
+                      {funcionario.nome}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                  De
+                </label>
+                <Input
+                  type="date"
+                  value={impressaoDe}
+                  onChange={(e) => setImpressaoDe(e.target.value)}
+                  className="mt-1 h-9 w-[150px] bg-white"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                  Até
+                </label>
+                <Input
+                  type="date"
+                  value={impressaoAte}
+                  onChange={(e) => setImpressaoAte(e.target.value)}
+                  className="mt-1 h-9 w-[150px] bg-white"
+                />
+              </div>
+              <Button variant="outline" className="gap-2 h-9" onClick={atualizar}>
+                <RefreshCw className="w-4 h-4" />
+                Atualizar
+              </Button>
+              {(filtroFuncionario !== "todos" || impressaoDe || impressaoAte) && (
+                <Button
+                  variant="ghost"
+                  className="h-9 text-xs"
+                  onClick={() => {
+                    setFiltroFuncionario("todos");
+                    setImpressaoDe("");
+                    setImpressaoAte("");
+                  }}
+                >
+                  Limpar filtros
+                </Button>
+              )}
+            </div>
+          </Card>
+
+          <Card className="border-0 shadow-sm overflow-hidden">
+            <div className="p-4 border-b bg-slate-50/70">
+              <h3 className="text-sm font-bold text-slate-800">Resumo por funcionário</h3>
+              <p className="text-xs text-slate-500">
+                Quantas etiquetas cada funcionário imprimiu no período filtrado.
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader className="bg-slate-50">
+                  <TableRow>
+                    <TableHead>Funcionário</TableHead>
+                    <TableHead className="w-32">Etiquetas</TableHead>
+                    <TableHead className="w-32">Operações</TableHead>
+                    <TableHead className="w-52">Última atividade</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {carregandoImpressoes ? (
+                    <TableRow>
+                      <TableCell colSpan={4} className="py-8 text-center text-slate-500">
+                        Carregando impressões...
+                      </TableCell>
+                    </TableRow>
+                  ) : resumoFuncionarios.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={4} className="py-10 text-center text-slate-500">
+                        Nenhuma impressão registrada para o filtro atual.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    resumoFuncionarios.map((funcionario) => (
+                      <TableRow key={funcionario.usuario_id || funcionario.usuario_nome}>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+                              <Users className="w-4 h-4" />
+                            </span>
+                            <span className="font-semibold text-slate-800">
+                              {funcionario.usuario_nome}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="secondary" className="font-mono text-xs font-bold">
+                            {funcionario.etiquetas}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-sm text-slate-600">
+                          {funcionario.operacoes}
+                        </TableCell>
+                        <TableCell className="text-xs text-slate-500">
+                          {formatarDataHora(funcionario.ultima)}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </Card>
+
+          <Card className="border-0 shadow-sm overflow-hidden">
+            <div className="p-4 border-b bg-slate-50/70">
+              <h3 className="text-sm font-bold text-slate-800">Últimas impressões</h3>
+              <p className="text-xs text-slate-500">
+                Cada linha é uma operação: quem imprimiu, o quê, quando e por qual canal.
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader className="bg-slate-50">
+                  <TableRow>
+                    <TableHead className="w-40">Data / hora</TableHead>
+                    <TableHead className="w-40">Funcionário</TableHead>
+                    <TableHead>Medicamento</TableHead>
+                    <TableHead className="w-48">Códigos</TableHead>
+                    <TableHead className="w-16">Qtd</TableHead>
+                    <TableHead className="w-36">Canal</TableHead>
+                    <TableHead className="w-44">Destino</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {carregandoImpressoes ? (
+                    Array.from({ length: 5 }).map((_, indice) => (
+                      <TableRow key={indice}>
+                        <TableCell colSpan={7}>
+                          <Skeleton className="h-9 w-full" />
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : impressoesFiltradas.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={7} className="py-10 text-center text-slate-500">
+                        Nenhuma impressão registrada para o filtro atual.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    impressoesFiltradas.map((linha) => (
+                      <TableRow key={linha.id}>
+                        <TableCell className="text-xs text-slate-500">
+                          {formatarDataHora(linha.data_hora)}
+                        </TableCell>
+                        <TableCell className="text-sm font-medium text-slate-700">
+                          {linha.usuario_nome || "—"}
+                        </TableCell>
+                        <TableCell>
+                          <div className="font-medium text-slate-800">
+                            {linha.medicamento_nome || "—"}
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            {linha.numero_lote ? `Lote ${linha.numero_lote}` : ""}
+                            {linha.codigo_base ? ` · base ${linha.codigo_base}` : ""}
+                          </div>
+                        </TableCell>
+                        <TableCell className="font-mono text-xs text-slate-600">
+                          {linha.primeiro_codigo && linha.ultimo_codigo &&
+                          linha.primeiro_codigo !== linha.ultimo_codigo
+                            ? `${linha.primeiro_codigo} → ${linha.ultimo_codigo}`
+                            : linha.primeiro_codigo || "—"}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="secondary" className="font-mono font-bold">
+                            {Number(linha.quantidade) || 0}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-xs text-slate-600">
+                          {rotuloCanalImpressao(linha.canal)}
+                        </TableCell>
+                        <TableCell
+                          className="text-xs text-slate-500 truncate max-w-[180px]"
+                          title={linha.destino || ""}
+                        >
+                          {linha.destino || "—"}
+                        </TableCell>
+                      </TableRow>
+                    ))
                   )}
                 </TableBody>
               </Table>

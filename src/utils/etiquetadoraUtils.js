@@ -70,16 +70,18 @@ export function formatarCodigo13Digitos(codigoBase, sequencial) {
 
 /** Classifica o medicamento para o campo final do arquivo TXT. */
 export function classificarTipoEtiqueta(medicamento) {
-  if (medicamentoMav(medicamento)) return "ALTA VIGILANCIA";
+  if (medicamentoMav(medicamento)) return "alta_vigilancia";
   if (medicamentoControlado(medicamento)) return "CONTROLADO";
   return "COMUM";
 }
 
 /**
  * Monta a linha única do arquivo `.txt` para a etiquetadora:
- * `NOME CONCENTRACAO APRESENTACAO;LOTE;0000033610001;COMUM`
+ * `NOME CONCENTRACAO APRESENTACAO;LOTE;0000033610001;COMUM`.
+ * `rotulo` (opcional) é o texto configurado pela TI para o tipo classificado;
+ * quando ausente, usa a classificação automática.
  */
-export function montarLinhaTxtEtiquetadora({ medicamento, lote, etiqueta }) {
+export function montarLinhaTxtEtiquetadora({ medicamento, lote, etiqueta, rotulo }) {
   const limparCampo = (v) =>
     String(v ?? "")
       .replace(/;/g, " ")
@@ -101,10 +103,15 @@ export function montarLinhaTxtEtiquetadora({ medicamento, lote, etiqueta }) {
   const base = etiqueta?.codigo_base || extrairCodigoBaseDoMedicamento(medicamento);
   const seq = etiqueta?.sequencial || 1;
   const codigo13 = formatarCodigo13Digitos(base, seq);
-  const tipo = classificarTipoEtiqueta(medicamento || {
-    portaria_344: etiqueta?.controlado,
-    is_mav: etiqueta?.mav,
-  });
+  const rotuloConfigurado = String(rotulo ?? "").replace(/;/g, " ").trim();
+  const tipo =
+    rotuloConfigurado ||
+    classificarTipoEtiqueta(
+      medicamento || {
+        portaria_344: etiqueta?.controlado,
+        is_mav: etiqueta?.mav,
+      }
+    );
 
   return `${descricao};${loteTxt};${codigo13};${tipo}`;
 }
@@ -311,4 +318,76 @@ export function montarMensagemHL7({
 /** O tracker respondeu com erro explícito? Resposta vazia é sucesso. */
 export function respostaIndicaErro(resposta) {
   return /^(erro|error|err|falha|fail|nack)\b/i.test(String(resposta ?? "").trim());
+}
+
+/** Rótulo legível do canal usado em uma impressão de etiqueta. */
+export function rotuloCanalImpressao(canal) {
+  const chave = String(canal || "").trim().toLowerCase();
+  if (!chave) return "—";
+  const mapa = {
+    txt: "Pasta .TXT",
+    hl7: "Tracker HL7",
+    termica: "Impressora térmica",
+    spooler: "Impressora térmica",
+    zpl_tcp: "ZPL (rede)",
+    tspl_tcp: "TSPL (rede)",
+  };
+  return mapa[chave] || chave;
+}
+
+/**
+ * Converte um timestamp ISO (UTC) para o dia local (YYYY-MM-DD), que é o que o
+ * operador enxerga no relógio. Datas já em YYYY-MM-DD passam intactas.
+ */
+export function dataLocalDaImpressao(valor) {
+  const texto = String(valor || "").trim();
+  if (!texto) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(texto)) return texto;
+  const data = new Date(texto);
+  if (Number.isNaN(data.getTime())) return texto.slice(0, 10);
+  const local = new Date(data.getTime() - data.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 10);
+}
+
+/**
+ * Filtra impressões por funcionário (nome ou id) e por período (de/até em
+ * YYYY-MM-DD). Datas ausentes não eliminam a linha.
+ */
+export function filtrarImpressoes(linhas, { funcionario = "", de = "", ate = "" } = {}) {
+  const alvo = String(funcionario || "").trim().toLowerCase();
+  return (linhas || []).filter((linha) => {
+    if (alvo) {
+      const nome = String(linha?.usuario_nome || "").toLowerCase();
+      const id = String(linha?.usuario_id || "").toLowerCase();
+      if (nome !== alvo && id !== alvo) return false;
+    }
+    const data = dataLocalDaImpressao(linha?.data_hora || linha?.created_at);
+    if (de && data && data < de) return false;
+    if (ate && data && data > ate) return false;
+    return true;
+  });
+}
+
+/**
+ * Agrupa impressões por funcionário, somando etiquetas e operações e
+ * mantendo a última atividade. Ordena do maior volume para o menor.
+ */
+export function agregarImpressoesPorFuncionario(linhas) {
+  const mapa = new Map();
+  for (const linha of linhas || []) {
+    const chave = String(linha?.usuario_id || linha?.usuario_nome || "desconhecido");
+    const atual = mapa.get(chave) || {
+      usuario_id: linha?.usuario_id || "",
+      usuario_nome: linha?.usuario_nome || "Operador",
+      etiquetas: 0,
+      operacoes: 0,
+      ultima: "",
+    };
+    atual.etiquetas += Number(linha?.quantidade) || 0;
+    atual.operacoes += 1;
+    const quando = String(linha?.data_hora || linha?.created_at || "");
+    if (quando > atual.ultima) atual.ultima = quando;
+    mapa.set(chave, atual);
+  }
+  return [...mapa.values()].sort((a, b) => b.etiquetas - a.etiquetas);
 }

@@ -105,7 +105,8 @@ export function ConfiguracaoTrackerDialog({ open, onOpenChange, onSalvo }) {
               DIPIRONA 500MG COMPRIMIDO;KDH87726;0000033610001;COMUM
             </code>
             <div className="text-[11px] text-slate-500">
-              Último campo: <strong>COMUM</strong>, <strong>CONTROLADO</strong> ou <strong>ALTA VIGILANCIA</strong>.
+              Último campo: <strong>COMUM</strong>, <strong>CONTROLADO</strong> ou <strong>alta_vigilancia</strong>.
+              O texto pode ser renomeado em TI &amp; Suporte → Etiquetadora.
             </div>
           </div>
         </div>

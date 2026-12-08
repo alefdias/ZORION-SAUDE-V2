@@ -40,6 +40,7 @@ import {
   LifeBuoy,
   Wrench,
   BookOpen,
+  Tags,
 } from "lucide-react";
 
 export const THEMES_LIST = [
@@ -757,6 +758,7 @@ export const moduleSections = [
       { name: "Manutenção", icon: Wrench, page: "TI", tab: "manutencao" },
       { name: "Usuários & Acessos", icon: Users, page: "TI", tab: "usuarios" },
       { name: "Auditoria & Logs", icon: FileText, page: "TI", tab: "auditoria" },
+      { name: "Etiquetadora", icon: Tags, page: "TI", tab: "etiquetadora" },
       { name: "Configurações TI", icon: Settings, page: "TI", tab: "config" },
     ],
   },

@@ -20,6 +20,10 @@ import {
   proximaSequencia,
   respostaIndicaErro,
   sanitizarCampoHL7,
+  rotuloCanalImpressao,
+  filtrarImpressoes,
+  agregarImpressoesPorFuncionario,
+  dataLocalDaImpressao,
 } from "../src/utils/etiquetadoraUtils.js";
 
 test("normaliza o código-base com quatro posições", () => {
@@ -173,7 +177,7 @@ test("mensagem sem itens contém apenas o cabeçalho MSH", () => {
   );
 });
 
-test("monta linha TXT no padrão 13 dígitos com COMUM, CONTROLADO ou ALTA VIGILANCIA", () => {
+test("monta linha TXT no padrão 13 dígitos com COMUM, CONTROLADO ou alta_vigilancia", () => {
   assert.equal(formatarCodigo13Digitos("3361", 1), "0000033610001");
   assert.equal(formatarCodigo13Digitos("3361", 101), "0000033610101");
 
@@ -185,11 +189,56 @@ test("monta linha TXT no padrão 13 dígitos com COMUM, CONTROLADO ou ALTA VIGIL
   assert.equal(comum, "DIPIRONA 500MG COMPRIMIDO;KDH87726;0000033610001;COMUM");
 
   assert.equal(classificarTipoEtiqueta({ portaria_344: true }), "CONTROLADO");
-  assert.equal(classificarTipoEtiqueta({ is_mav: true, portaria_344: true }), "ALTA VIGILANCIA");
+  assert.equal(classificarTipoEtiqueta({ is_mav: true, portaria_344: true }), "alta_vigilancia");
 
   assert.deepEqual(interpretarCodigoEtiqueta("0000033610001"), {
     codigo: "3361-0001",
     codigoBase: "3361",
     sequencial: 1,
   });
+});
+
+test("rotula os canais de impressão para exibição", () => {
+  assert.equal(rotuloCanalImpressao("txt"), "Pasta .TXT");
+  assert.equal(rotuloCanalImpressao("hl7"), "Tracker HL7");
+  assert.equal(rotuloCanalImpressao("termica"), "Impressora térmica");
+  assert.equal(rotuloCanalImpressao("zpl_tcp"), "ZPL (rede)");
+  assert.equal(rotuloCanalImpressao("tspl_tcp"), "TSPL (rede)");
+  assert.equal(rotuloCanalImpressao(""), "—");
+});
+
+test("filtra impressões por funcionário e período", () => {
+  const linhas = [
+    { usuario_id: "u1", usuario_nome: "Ana", data_hora: "2026-12-08T09:00:00.000Z", quantidade: 3 },
+    { usuario_id: "u2", usuario_nome: "Bruno", data_hora: "2026-12-08T10:00:00.000Z", quantidade: 5 },
+    { usuario_id: "u1", usuario_nome: "Ana", data_hora: "2026-12-07T08:00:00.000Z", quantidade: 2 },
+  ];
+  assert.equal(filtrarImpressoes(linhas, { funcionario: "Ana" }).length, 2);
+  assert.equal(filtrarImpressoes(linhas, { funcionario: "u2" }).length, 1);
+  assert.equal(
+    filtrarImpressoes(linhas, { de: "2026-12-08", ate: "2026-12-08" }).length,
+    2
+  );
+  assert.equal(filtrarImpressoes(linhas, { funcionario: "Ana", de: "2026-12-08" }).length, 1);
+});
+
+test("agrega impressões por funcionário somando etiquetas e operações", () => {
+  const resumo = agregarImpressoesPorFuncionario([
+    { usuario_id: "u1", usuario_nome: "Ana", data_hora: "2026-12-08T09:00:00.000Z", quantidade: 3 },
+    { usuario_id: "u1", usuario_nome: "Ana", data_hora: "2026-12-08T11:00:00.000Z", quantidade: 4 },
+    { usuario_id: "u2", usuario_nome: "Bruno", data_hora: "2026-12-08T10:00:00.000Z", quantidade: 5 },
+  ]);
+  assert.equal(resumo.length, 2);
+  assert.equal(resumo[0].usuario_nome, "Ana");
+  assert.equal(resumo[0].etiquetas, 7);
+  assert.equal(resumo[0].operacoes, 2);
+  assert.equal(resumo[0].ultima, "2026-12-08T11:00:00.000Z");
+  assert.equal(resumo[1].etiquetas, 5);
+});
+
+test("converte data/hora para o dia local usado nos filtros", () => {
+  assert.equal(dataLocalDaImpressao("2026-12-08"), "2026-12-08");
+  assert.equal(dataLocalDaImpressao("2026-12-08T12:00:00.000Z"), "2026-12-08");
+  assert.equal(dataLocalDaImpressao("sem-data"), "sem-data");
+  assert.equal(dataLocalDaImpressao(""), "");
 });

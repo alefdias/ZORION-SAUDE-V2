@@ -24,6 +24,7 @@ import { BaseConhecimentoTab } from "@/components/ti/BaseConhecimentoTab";
 import { ManutencaoTab } from "@/components/ti/ManutencaoTab";
 import { UsuariosAcessosTab } from "@/components/ti/UsuariosAcessosTab";
 import { ConfiguracoesTITab } from "@/components/ti/ConfiguracoesTITab";
+import { EtiquetadoraConfigTab } from "@/components/ti/EtiquetadoraConfigTab";
 
 const STATUS_LIST = [
   "Aberto",
@@ -803,6 +804,11 @@ export default function TI() {
         {/* CONFIGURAÇÕES TI */}
         <TabsContent value="config">
           <ConfiguracoesTITab />
+        </TabsContent>
+
+        {/* ETIQUETADORA — LAYOUTS DO TXT */}
+        <TabsContent value="etiquetadora">
+          <EtiquetadoraConfigTab />
         </TabsContent>
       </Tabs>
     </div>

@@ -72,3 +72,71 @@ resposta `OK`, resposta vazia e tracker desligado.
 Se o tracker real exigir outro terminador, encoding ou um segmento diferente,
 ajuste `src/utils/etiquetadoraUtils.js` e `scripts/fake-tracker.mjs` juntos
 para manter o teste fiel ao contrato.
+
+## Controle de impressões por funcionário
+
+Cada operação de impressão (Pasta `.TXT`, tracker HL7, impressora térmica,
+ZPL/TSPL em rede) grava uma linha na tabela `EtiquetaImpressao` com:
+
+- funcionário (`usuario_id` / `usuario_nome`) que estava logado no app;
+- medicamento, código-base e lote;
+- faixa de códigos impressos (`primeiro_codigo` → `ultimo_codigo`) e quantidade;
+- canal (`txt`, `hl7`, `termica`, `zpl_tcp`, `tspl_tcp`) e destino (pasta/host);
+- data e hora.
+
+Na tela da Etiquetadora, a aba **Impressões por funcionário** mostra:
+
+- impressões e etiquetas do dia, funcionários ativos hoje e a última impressão;
+- resumo por funcionário (etiquetas, operações e última atividade);
+- lista detalhada das últimas impressões, com filtro por funcionário e período.
+
+O código unitizado também guarda `impresso_por_id` / `impresso_por_nome` da
+última impressão, exibidos na aba **Etiquetas recentes**.
+
+### Migração
+
+Em bancos criados antes desta versão, aplique:
+
+```bash
+psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO \
+  -f database/migrations/2026_12_08_etiquetadora_impressoes.sql
+```
+
+O app também tenta criar a tabela/colunas automaticamente (`ensureTable`), mas
+o script deixa o banco explícito e auditável.
+
+## Quem pode acessar a Etiquetadora
+
+A edição **ZORION Etiquetadora** aceita os perfis que já operam a farmácia:
+
+- Farmacêutico;
+- Auxiliar de Farmácia;
+- Técnico de Farmácia;
+- Administrador.
+
+Quem possui o módulo `estoque_farmacia` entra na Etiquetadora mesmo que o
+cadastro antigo não liste `etiquetadora`; o RH passa a exibir o módulo nos
+perfis de farmácia para novos cadastros.
+
+## Rótulos do TXT configuráveis (aba TI)
+
+O sistema classifica cada medicamento **sozinho** em uma das três categorias:
+
+- **COMUM**;
+- **alta_vigilancia** (medicamento de alta vigilância / MAV);
+- **CONTROLADO** (Portaria 344).
+
+A linha do `.TXT` continua sempre no mesmo formato —
+`descricao;lote;codigo13;rótulo` — onde o último campo é o texto da categoria.
+No painel **TI & Suporte → Etiquetadora** a equipe de TI pode apenas:
+
+- renomear o texto gravado no TXT de cada categoria (ex.: trocar `CONTROLADO`
+  por `controlado`, tudo minúsculo);
+- criar rótulos extras e remover os personalizados;
+- restaurar o texto padrão de uma categoria.
+
+Não há escolha manual de tipo na Etiquetadora, nem editor de campos, ordem,
+separador ou indicadores S/N. As definições ficam salvas no PostgreSQL, na
+tabela `ConfigTI` (chave `etiqueta_layouts`), valendo para todas as estações.
+As três categorias essenciais são sempre recriadas se forem removidas,
+garantindo que a impressão nunca quebre.

@@ -259,7 +259,33 @@ const ensureTableQuery = {
     ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "utilizada_em" TEXT;
     ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "retirada_em" TEXT;
     ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "cancelada_em" TEXT;
+    ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "impresso_por_id" TEXT;
+    ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "impresso_por_nome" TEXT;
     UPDATE "MedicamentoEtiqueta" SET "situacao" = 'disponivel' WHERE "situacao" IS NULL OR TRIM("situacao") = '';
+  `,
+    EtiquetaImpressao: `
+    CREATE TABLE IF NOT EXISTS "EtiquetaImpressao" (
+        "id" TEXT PRIMARY KEY,
+        "medicamento_id" TEXT,
+        "medicamento_nome" TEXT,
+        "codigo_base" TEXT,
+        "primeiro_codigo" TEXT,
+        "ultimo_codigo" TEXT,
+        "quantidade" INTEGER DEFAULT 0,
+        "etiqueta_ids" TEXT,
+        "numero_lote" TEXT,
+        "data_validade" TEXT,
+        "canal" TEXT,
+        "destino" TEXT,
+        "usuario_id" TEXT,
+        "usuario_nome" TEXT,
+        "data_hora" TEXT,
+        "created_at" TEXT,
+        "deleted_at" TEXT
+    );
+    CREATE INDEX IF NOT EXISTS "ix_etiqueta_impressao_data" ON "EtiquetaImpressao" ("data_hora");
+    CREATE INDEX IF NOT EXISTS "ix_etiqueta_impressao_usuario" ON "EtiquetaImpressao" ("usuario_id");
+    CREATE INDEX IF NOT EXISTS "ix_etiqueta_impressao_med" ON "EtiquetaImpressao" ("medicamento_id");
   `,
     SeparacaoPaciente: `
     CREATE TABLE IF NOT EXISTS "SeparacaoPaciente" (

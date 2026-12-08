@@ -270,9 +270,9 @@ function mapDbUsers(data) {
         role === "administrador" || role === "admin"
           ? ALL_MODULES_FALLBACK
           : role === "farmaceutico"
-          ? ["estoque_farmacia", "farmacia_satelite", "pacientes_medicao"]
+          ? ["estoque_farmacia", "farmacia_satelite", "pacientes_medicao", "etiquetadora"]
           : role === "auxiliar_farmacia" || role.includes("auxiliar")
-          ? ["estoque_farmacia", "farmacia_satelite", "pacientes_medicao"]
+          ? ["estoque_farmacia", "farmacia_satelite", "pacientes_medicao", "etiquetadora"]
           : role === "medico"
           ? ["medico"]
           : role === "responsavel_tecnico" || role === "rt"
@@ -288,7 +288,7 @@ function mapDbUsers(data) {
           : role === "enfermeiro" || role === "tecnico_enfermagem" || role === "tecnico"
           ? ["enfermagem"]
           : role.includes("tecnico_farmacia") || role.includes("técnico_farmácia")
-          ? ["estoque_farmacia", "farmacia_satelite", "pacientes_medicao"]
+          ? ["estoque_farmacia", "farmacia_satelite", "pacientes_medicao", "etiquetadora"]
           : role.includes("terapeuta") ||
             role.includes("terapia_ocupacional") ||
             role.includes("coordenador_to") ||
@@ -481,10 +481,11 @@ export function WelcomeScreen({ onEnter }) {
       ) {
         if (
           activeMod.key !== "estoque_farmacia" &&
-          activeMod.key !== "farmacia_satelite"
+          activeMod.key !== "farmacia_satelite" &&
+          activeMod.key !== "etiquetadora"
         ) {
           toast.error(
-            "Acesso não autorizado: Auxiliares de farmácia possuem permissão para o Estoque Central e Farmácia Satélite."
+            "Acesso não autorizado: Auxiliares de farmácia possuem permissão para o Estoque Central, Farmácia Satélite e Etiquetadora."
           );
           return;
         }
@@ -518,6 +519,17 @@ export function WelcomeScreen({ onEnter }) {
           !carrinhoSubMode &&
           user.modules &&
           user.modules.includes("carrinho_parada")
+        ) {
+          hasPermission = true;
+        }
+      } else if (activeMod.key === "etiquetadora") {
+        // A Etiquetadora é uma função da farmácia. Quem já tem acesso ao
+        // estoque central (farmacêutico, auxiliar, técnico) também pode
+        // etiquetar, mesmo que o cadastro antigo não liste "etiquetadora".
+        if (
+          user.modules &&
+          (user.modules.includes("etiquetadora") ||
+            user.modules.includes("estoque_farmacia"))
         ) {
           hasPermission = true;
         }

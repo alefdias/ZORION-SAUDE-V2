@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   AlertTriangle,
@@ -14,6 +14,7 @@ import {
 
 import {
   definirCodigoBase,
+  carregarLayoutsEtiqueta,
   enviarEtiquetaParaPastaTxt,
   enviarEtiquetasParaTracker,
   gerarEtiquetas,
@@ -72,6 +73,13 @@ export function EtiquetarMedicamentoDialog({
 }) {
   const queryClient = useQueryClient();
   const medicamentoId = medicamento?.id;
+
+  const { data: layoutsTxt = [] } = useQuery({
+    queryKey: ["etiquetadora", "layouts"],
+    queryFn: carregarLayoutsEtiqueta,
+    enabled: Boolean(open),
+    staleTime: 60_000,
+  });
 
   const [quantidade, setQuantidade] = useState("1");
   const [loteId, setLoteId] = useState("");
@@ -144,8 +152,9 @@ export function EtiquetarMedicamentoDialog({
       lote,
       sequencial: inicio,
       codigoBase: baseLocal,
+      layouts: layoutsTxt,
     });
-  }, [medicamento, lote, inicio, baseLocal]);
+  }, [medicamento, lote, inicio, baseLocal, layoutsTxt]);
 
   const controlado = medicamentoControlado(medicamento);
   const mav = medicamentoMav(medicamento);
