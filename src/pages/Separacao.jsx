@@ -3,9 +3,11 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { db } from "@/api/db";
 import {
   HORARIOS_PRESCRICAO,
+  getLocalDateString,
   carregarPainelSeparacao,
   biparUnidadeSeparacao,
   concluirSeparacaoPaciente,
+  listarHistoricoSeparacao,
   imprimirPrescricaoIndividual,
   executarImpressaoDiaria,
   carregarConfigImpressaoDiaria,
@@ -51,7 +53,7 @@ export default function Separacao() {
   const urlTab = params.get("tab") || "pendencias";
 
   const [activeTab, setActiveTab] = useState(urlTab);
-  const [dataRef, setDataRef] = useState(() => new Date().toISOString().slice(0, 10));
+  const [dataRef, setDataRef] = useState(() => getLocalDateString());
   const [itens, setItens] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -113,12 +115,8 @@ export default function Separacao() {
 
   const carregarHistorico = async () => {
     try {
-      const lista = await db.entities.SeparacaoMovimentacao.list();
-      setMovimentacoes(
-        [...(lista || [])]
-          .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
-          .slice(0, 300)
-      );
+      const lista = await listarHistoricoSeparacao({ limite: 250 });
+      setMovimentacoes(lista || []);
     } catch {
       setMovimentacoes([]);
     }
@@ -135,24 +133,25 @@ export default function Separacao() {
     if (activeTab === "historico") carregarHistorico();
   }, [activeTab]);
 
-  // Agendamento automático da impressão diária (verifica a cada minuto)
+  // Agendamento automático da impressão diária (verifica no banco a cada minuto)
   useEffect(() => {
     if (!cfgImp.ativo || !cfgImp.horario) return;
-    const checarHorario = () => {
-      const hoje = new Date().toISOString().slice(0, 10);
-      if (dataRef !== hoje || jaExecutouImpressaoDiariaHoje(hoje)) return;
+    const checarHorario = async () => {
+      const hoje = getLocalDateString();
+      if (dataRef !== hoje || itens.length === 0) return;
       const agoraHm = new Date().toTimeString().slice(0, 5);
-      if (agoraHm >= cfgImp.horario && itens.length > 0) {
-        executarImpressaoDiaria(itens, hoje)
-          .then((qtd) => {
-            toast.success(`Impressão diária automática enviada (${qtd} paciente(s)).`);
-            carregarImpressoes();
-          })
-          .catch((err) => {
-            toast.error(err?.message || "Falha na impressão diária automática.");
-            carregarImpressoes();
-          });
-      }
+      if (agoraHm < cfgImp.horario) return;
+      const jaRodou = await jaExecutouImpressaoDiariaHoje(hoje);
+      if (jaRodou) return;
+      executarImpressaoDiaria(itens, hoje)
+        .then((qtd) => {
+          toast.success(`Impressão diária automática enviada (${qtd} paciente(s)).`);
+          carregarImpressoes();
+        })
+        .catch((err) => {
+          toast.error(err?.message || "Falha na impressão diária automática.");
+          carregarImpressoes();
+        });
     };
     const timer = setInterval(checarHorario, 60000);
     return () => clearInterval(timer);
@@ -211,11 +210,13 @@ export default function Separacao() {
 
   const handleBipar = async (e) => {
     e.preventDefault();
-    if (!itemAtivo || !codigoBipado.trim()) return;
+    if (!itemAtivo || !codigoBipado.trim() || bipando) return;
+    const codigoAtual = codigoBipado.trim();
+    setCodigoBipado("");
     setBipando(true);
     try {
       const res = await biparUnidadeSeparacao({
-        codigoLido: codigoBipado.trim(),
+        codigoLido: codigoAtual,
         paciente: itemAtivo.paciente,
         dataRef,
         gradeVigente: itemAtivo.gradeVigente,
@@ -228,13 +229,12 @@ export default function Separacao() {
           ? `Unidade ${res.etiqueta.codigo} retirada (${res.horario}).`
           : `Unidade ${res.etiqueta.codigo} bipada (${res.etiqueta.medicamento_nome} · ${res.horario}).`
       );
-      setCodigoBipado("");
       await carregarTudo();
-      inputBipRef.current?.focus();
     } catch (err) {
       toast.error(err?.message || "Erro na bipagem.");
     } finally {
       setBipando(false);
+      setTimeout(() => inputBipRef.current?.focus(), 20);
     }
   };
 

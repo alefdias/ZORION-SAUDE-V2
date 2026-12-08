@@ -6,7 +6,6 @@ import {
   Hash,
   Package,
   Printer,
-  RefreshCw,
   Search,
   Send,
   Settings2,

@@ -18,38 +18,39 @@ import {
   sanitizarCampoHL7,
 } from "../src/utils/etiquetadoraUtils.js";
 
-test("normaliza o código-base com três posições", () => {
-  assert.equal(normalizarCodigoBase("123"), "123");
-  assert.equal(normalizarCodigoBase("1"), "001");
+test("normaliza o código-base com quatro posições", () => {
+  assert.equal(normalizarCodigoBase("123"), "0123");
+  assert.equal(normalizarCodigoBase("1"), "0001");
   assert.equal(normalizarCodigoBase("4690"), "4690");
   assert.equal(normalizarCodigoBase("MED-0042"), "0042");
   assert.equal(normalizarCodigoBase(""), "");
 });
 
 test("extrai o código-base do cadastro ou do código MED-xxxx", () => {
-  assert.equal(extrairCodigoBaseDoMedicamento({ codigo_base: "123" }), "123");
+  assert.equal(extrairCodigoBaseDoMedicamento({ codigo_base: "3361" }), "3361");
+  assert.equal(extrairCodigoBaseDoMedicamento({ codigo_base: "123" }), "0123");
   assert.equal(extrairCodigoBaseDoMedicamento({ codigo: "MED-0007" }), "0007");
   assert.equal(extrairCodigoBaseDoMedicamento({ codigo: "MED-4690" }), "4690");
   assert.equal(extrairCodigoBaseDoMedicamento({ codigo: "OUTRO" }), "");
   assert.equal(extrairCodigoBaseDoMedicamento(null), "");
 });
 
-test("monta o código unitizado base+sequencial", () => {
-  assert.equal(formatarCodigoUnitario("123", 1), "123+001");
-  assert.equal(formatarCodigoUnitario("123", 42), "123+042");
-  assert.equal(formatarCodigoUnitario("123", 1000), "123+1000");
+test("monta o código unitizado BASE-SEQUENCIAL com 4 dígitos", () => {
+  assert.equal(formatarCodigoUnitario("3361", 1), "3361-0001");
+  assert.equal(formatarCodigoUnitario("123", 42), "0123-0042");
+  assert.equal(formatarCodigoUnitario("3361", 1000), "3361-1000");
   assert.equal(formatarCodigoUnitario("", 1), "");
-  assert.equal(formatarCodigoUnitario("123", 0), "");
-  assert.equal(formatarCodigoUnitario("123", 1.5), "");
+  assert.equal(formatarCodigoUnitario("3361", 0), "");
+  assert.equal(formatarCodigoUnitario("3361", 1.5), "");
 });
 
 test("gera uma faixa de códigos sem gravar nada", () => {
-  assert.deepEqual(gerarCodigos("123", 1, 3), ["123+001", "123+002", "123+003"]);
-  assert.deepEqual(gerarCodigos("123", 499, 2), ["123+499", "123+500"]);
-  assert.deepEqual(gerarCodigos("123", 1, 0), []);
-  assert.deepEqual(gerarCodigos("123", 0, 1), []);
+  assert.deepEqual(gerarCodigos("3361", 1, 3), ["3361-0001", "3361-0002", "3361-0003"]);
+  assert.deepEqual(gerarCodigos("3361", 499, 2), ["3361-0499", "3361-0500"]);
+  assert.deepEqual(gerarCodigos("3361", 1, 0), []);
+  assert.deepEqual(gerarCodigos("3361", 0, 1), []);
   assert.deepEqual(gerarCodigos("", 1, 1), []);
-  assert.deepEqual(gerarCodigos("123", 1, 10001), []);
+  assert.deepEqual(gerarCodigos("3361", 1, 10001), []);
 });
 
 test("calcula o próximo sequencial a partir das etiquetas existentes", () => {

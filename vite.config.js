@@ -17,7 +17,7 @@ const PORTAS_POR_EDICAO = {
   servico_social: 5183,
   nir: 5184,
   sentinela: 5185,
-  ti: 5186,
+  ti: 5188,
   separacao: 5187,
   etiquetadora: 5186,
 }

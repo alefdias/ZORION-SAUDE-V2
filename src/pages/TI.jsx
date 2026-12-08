@@ -7,23 +7,15 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   LifeBuoy,
-  LayoutDashboard,
-  BookOpen,
-  Wrench,
-  Users,
-  FileText,
-  Settings,
-  Plus,
   Search,
   Clock,
   AlertTriangle,
   CheckCircle2,
   MessageSquare,
   Lock,
-  RefreshCw,
   UserCheck,
   Paperclip,
 } from "lucide-react";

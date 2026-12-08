@@ -1,18 +1,30 @@
 import { invoke } from "@tauri-apps/api/core";
-import { db, registrarAuditoria } from "@/api/db";
+import { db, garantirEscritaPermitida, registrarAuditoria } from "@/api/db";
 import { isPrescricaoAtiva, isPrescricaoDoPaciente } from "@/utils/prescricaoUtils";
-import { interpretarCodigoEtiqueta, extrairCodigoBaseDoMedicamento } from "@/utils/etiquetadoraUtils";
+import { interpretarCodigoEtiqueta } from "@/utils/etiquetadoraUtils";
 import { gerarCupomEscPosBytes } from "@/utils/thermalPrinterUtils";
+import {
+  HORARIOS_PRESCRICAO,
+  getLocalDateString,
+  getLocalTimeString,
+  escapeHtml,
+  parseQuantidadeDose,
+  extrairGradePrescricaoVigente,
+  calcularHashPrescricao,
+  analisarPendenciasSeparacao,
+} from "@/utils/separacaoUtils";
 
-export const HORARIOS_PRESCRICAO = [
-  { key: "08h", field: "dose08", label: "08h" },
-  { key: "14h", field: "dose14", label: "14h" },
-  { key: "22h", field: "dose22", label: "22h" },
-  { key: "06h", field: "dose06", label: "06h" },
-];
+export {
+  HORARIOS_PRESCRICAO,
+  getLocalDateString,
+  getLocalTimeString,
+  parseQuantidadeDose,
+  extrairGradePrescricaoVigente,
+  calcularHashPrescricao,
+  analisarPendenciasSeparacao,
+};
 
 const CONFIG_IMPRESSAO_KEY = "zorion_separacao_impressao_cfg";
-const ULTIMA_DIARIA_KEY = "zorion_separacao_ultima_diaria";
 
 export function getOperadorSeparacao() {
   try {
@@ -29,195 +41,25 @@ export function getOperadorSeparacao() {
   }
 }
 
-export function parseQuantidadeDose(valor) {
-  if (valor === null || valor === undefined) return 0;
-  const texto = String(valor).trim().replace(",", ".");
-  if (!texto || texto === "-" || texto === "0") return 0;
-  const match = texto.match(/(\d+(?:\.\d+)?)/);
-  if (!match) return 0;
-  const num = Number(match[1]);
-  if (!Number.isFinite(num) || num <= 0) return 0;
-  // Para comprimidos fracionados (ex: 0.5), exige ao menos 1 unidade física
-  return Math.ceil(num);
-}
-
-/**
- * Monta os itens estruturados por horário (08h/14h/22h/06h) a partir da prescrição vigente.
- */
-export function extrairGradePrescricaoVigente(prescricoes = [], medicamentosMap = new Map()) {
-  const mapa = new Map();
-  for (const pr of prescricoes) {
-    const medId = pr.medicamentoId || pr.medicamento_id || "";
-    const medObj = medicamentosMap.get(medId);
-    const nome = pr.medicamentoNome || medObj?.nome || "Medicamento";
-    const codigoBase = extrairCodigoBaseDoMedicamento(medObj || { codigo: pr.medicamentoCodigo });
-    const chave = medId || nome.toLowerCase();
-
-    const atual = mapa.get(chave) || {
-      medicamento_id: medId,
-      medicamento_nome: nome,
-      concentracao: pr.concentracao || medObj?.concentracao || "",
-      apresentacao: pr.apresentacao || medObj?.apresentacao || "",
-      codigo_base: codigoBase,
-      prescricao_ids: [],
-      horarios: { "08h": 0, "14h": 0, "22h": 0, "06h": 0 },
-      dosesTexto: { "08h": "", "14h": "", "22h": "", "06h": "" },
-      total: 0,
-    };
-
-    if (pr.id) atual.prescricao_ids.push(pr.id);
-    for (const h of HORARIOS_PRESCRICAO) {
-      const qtd = parseQuantidadeDose(pr[h.field]);
-      if (qtd > 0) {
-        atual.horarios[h.key] += qtd;
-        atual.dosesTexto[h.key] = atual.dosesTexto[h.key]
-          ? `${atual.dosesTexto[h.key]}+${pr[h.field]}`
-          : String(pr[h.field]);
-      }
-    }
-    atual.total =
-      atual.horarios["08h"] +
-      atual.horarios["14h"] +
-      atual.horarios["22h"] +
-      atual.horarios["06h"];
-
-    if (atual.total > 0) {
-      mapa.set(chave, atual);
-    }
-  }
-
-  return Array.from(mapa.values()).sort((a, b) =>
-    a.medicamento_nome.localeCompare(b.medicamento_nome, "pt-BR")
-  );
-}
-
-/** Hash determinístico da grade vigente para detectar qualquer alteração na prescrição. */
-export function calcularHashPrescricao(grade = []) {
-  return grade
-    .map(
-      (g) =>
-        `${g.medicamento_id || g.medicamento_nome}:${g.horarios["08h"]}-${g.horarios["14h"]}-${g.horarios["22h"]}-${g.horarios["06h"]}`
-    )
-    .sort()
-    .join("|");
-}
-
-/**
- * Compara a grade vigente atual com o snapshot anterior e com as unidades já bipadas,
- * identificando exatamente inclusões e retiradas pendentes por medicamento e horário.
- */
-export function analisarPendenciasSeparacao({ gradeVigente = [], snapshotAnterior = [], unidadesSeparadas = [] }) {
-  const ativas = unidadesSeparadas.filter((u) => (u.situacao || "separada") === "separada");
-
-  // Mapa de unidades já separadas por medicamento + horário
-  const sepPorChave = new Map();
-  for (const u of ativas) {
-    const medChave = u.medicamento_id || (u.medicamento_nome || "").toLowerCase();
-    const k = `${medChave}::${u.horario}`;
-    const arr = sepPorChave.get(k) || [];
-    arr.push(u);
-    sepPorChave.set(k, arr);
-  }
-
-  // Mapa da grade vigente por medicamento
-  const vigenteMap = new Map();
-  for (const item of gradeVigente) {
-    const medChave = item.medicamento_id || item.medicamento_nome.toLowerCase();
-    vigenteMap.set(medChave, item);
-  }
-
-  // Mapa do snapshot anterior (para diferenciar "inclusão por alteração" de "separação inicial")
-  const snapMap = new Map();
-  for (const item of snapshotAnterior || []) {
-    const medChave = item.medicamento_id || (item.medicamento_nome || "").toLowerCase();
-    snapMap.set(medChave, item);
-  }
-
-  const inclusoes = [];
-  const retiradas = [];
-  let totalPrevisto = 0;
-  let totalSeparado = 0;
-
-  // 1) Verifica cada item da prescrição vigente
-  for (const [medChave, item] of vigenteMap.entries()) {
-    const snap = snapMap.get(medChave);
-    for (const h of HORARIOS_PRESCRICAO) {
-      const necessario = Number(item.horarios[h.key] || 0);
-      totalPrevisto += necessario;
-      const bipadas = sepPorChave.get(`${medChave}::${h.key}`) || [];
-      totalSeparado += Math.min(bipadas.length, necessario);
-
-      if (bipadas.length < necessario) {
-        const faltam = necessario - bipadas.length;
-        const eraAntes = Number(snap?.horarios?.[h.key] || 0);
-        const ehAlteracao = snapshotAnterior.length > 0 && necessario > eraAntes;
-        inclusoes.push({
-          medicamento_id: item.medicamento_id,
-          medicamento_nome: item.medicamento_nome,
-          codigo_base: item.codigo_base,
-          horario: h.key,
-          necessario,
-          separado: bipadas.length,
-          faltam,
-          ehAlteracao,
-        });
-      } else if (bipadas.length > necessario) {
-        retiradas.push({
-          medicamento_id: item.medicamento_id,
-          medicamento_nome: item.medicamento_nome,
-          codigo_base: item.codigo_base,
-          horario: h.key,
-          necessario,
-          separado: bipadas.length,
-          excesso: bipadas.length - necessario,
-          unidadesCandidatas: bipadas,
-        });
-      }
-    }
-  }
-
-  // 2) Verifica medicamentos que foram completamente removidos da prescrição mas têm unidades bipadas
-  for (const [k, bipadas] of sepPorChave.entries()) {
-    const [medChave, horario] = k.split("::");
-    if (!vigenteMap.has(medChave) && bipadas.length > 0) {
-      retiradas.push({
-        medicamento_id: bipadas[0].medicamento_id,
-        medicamento_nome: bipadas[0].medicamento_nome,
-        codigo_base: bipadas[0].codigo_base,
-        horario,
-        necessario: 0,
-        separado: bipadas.length,
-        excesso: bipadas.length,
-        unidadesCandidatas: bipadas,
-      });
-    }
-  }
-
-  const hashAtual = calcularHashPrescricao(gradeVigente);
-  const hashAnterior = snapshotAnterior.length > 0 ? calcularHashPrescricao(snapshotAnterior) : hashAtual;
-  const prescricaoAlterada = snapshotAnterior.length > 0 && hashAtual !== hashAnterior;
-
-  return {
-    hashAtual,
-    prescricaoAlterada,
-    totalPrevisto,
-    totalSeparado,
-    inclusoes,
-    retiradas,
-    totalInclusoes: inclusoes.reduce((acc, i) => acc + i.faltam, 0),
-    totalRetiradas: retiradas.reduce((acc, r) => acc + r.excesso, 0),
-  };
-}
-
-/** Carrega o painel completo de pacientes, prescrições vigentes e estado da separação para uma data. */
-export async function carregarPainelSeparacao(dataRef = new Date().toISOString().slice(0, 10)) {
-  const [pacientes, prescricoes, medicamentos, separacoes, unidades] = await Promise.all([
+/** Carrega o painel de pacientes, prescrições vigentes e unidades apenas da data selecionada. */
+export async function carregarPainelSeparacao(dataRef = getLocalDateString()) {
+  const [pacientes, prescricoes, medicamentos, separacoes] = await Promise.all([
     db.entities.Paciente.list().catch(() => []),
     db.entities.PrescricaoPaciente.list().catch(() => []),
     db.entities.Medicamento.list().catch(() => []),
     db.entities.SeparacaoPaciente.filter({ data_separacao: dataRef }).catch(() => []),
-    db.entities.SeparacaoUnidade.list().catch(() => []),
   ]);
+
+  // Busca somente as SeparacaoUnidade pertencentes às separações do dia (não lê a tabela inteira)
+  const sepIds = (separacoes || []).map((s) => s.id).filter(Boolean);
+  let unidades = [];
+  if (sepIds.length > 0) {
+    const placeholders = sepIds.map((_, i) => `$${i + 1}`).join(", ");
+    unidades = await invoke("query_postgres_params", {
+      query: `SELECT * FROM "SeparacaoUnidade" WHERE "deleted_at" IS NULL AND "separacao_id" IN (${placeholders})`,
+      params: sepIds,
+    }).catch(() => []);
+  }
 
   const medsMap = new Map((medicamentos || []).map((m) => [m.id, m]));
   const sepPorPaciente = new Map((separacoes || []).map((s) => [s.paciente_id, s]));
@@ -255,7 +97,6 @@ export async function carregarPainelSeparacao(dataRef = new Date().toISOString()
       unidadesSeparadas: unidadesPac,
     });
 
-    // Determina status consolidado
     let statusCalculado = "Aguardando";
     if (gradeVigente.length === 0 && unidadesPac.length === 0) {
       statusCalculado = "Sem prescrição";
@@ -285,7 +126,7 @@ export async function carregarPainelSeparacao(dataRef = new Date().toISOString()
   };
 }
 
-/** Garante que exista um cabeçalho SeparacaoPaciente para o paciente/data. */
+/** Garante cabeçalho único SeparacaoPaciente (resiliente a corrida via UNIQUE index). */
 export async function garantirSeparacaoPaciente({ paciente, dataRef, gradeVigente }) {
   const existentes = await db.entities.SeparacaoPaciente.filter({
     paciente_id: paciente.id,
@@ -299,31 +140,39 @@ export async function garantirSeparacaoPaciente({ paciente, dataRef, gradeVigent
   const hash = calcularHashPrescricao(gradeVigente);
   const totalPrevisto = gradeVigente.reduce((acc, g) => acc + g.total, 0);
 
-  return await db.entities.SeparacaoPaciente.create({
-    paciente_id: paciente.id,
-    paciente_nome: paciente.nome || "",
-    prontuario: paciente.prontuario || "",
-    ala_nome: paciente.alaNome || "",
-    leito: paciente.leito || "",
-    data_separacao: dataRef,
-    status: "Em andamento",
-    snapshot_prescricao: JSON.stringify(gradeVigente),
-    prescricao_hash: hash,
-    alterada: false,
-    pendencias_inclusao: totalPrevisto,
-    pendencias_retirada: 0,
-    total_previsto: totalPrevisto,
-    total_separado: 0,
-    usuario_id: operador.id,
-    usuario_nome: operador.nome,
-    created_at: agora,
-    updated_at: agora,
-  });
+  try {
+    return await db.entities.SeparacaoPaciente.create({
+      paciente_id: paciente.id,
+      paciente_nome: paciente.nome || "",
+      prontuario: paciente.prontuario || "",
+      ala_nome: paciente.alaNome || "",
+      leito: paciente.leito || "",
+      data_separacao: dataRef,
+      status: "Em andamento",
+      snapshot_prescricao: JSON.stringify(gradeVigente),
+      prescricao_hash: hash,
+      alterada: false,
+      pendencias_inclusao: totalPrevisto,
+      pendencias_retirada: 0,
+      total_previsto: totalPrevisto,
+      total_separado: 0,
+      usuario_id: operador.id,
+      usuario_nome: operador.nome,
+      created_at: agora,
+      updated_at: agora,
+    });
+  } catch (err) {
+    // Em caso de corrida entre duas estações (violação do índice único), relê o registro vencedor
+    const retry = await db.entities.SeparacaoPaciente.filter({
+      paciente_id: paciente.id,
+      data_separacao: dataRef,
+    }).catch(() => []);
+    if (retry?.length) return retry[0];
+    throw err;
+  }
 }
 
-/**
- * Bipa uma unidade individual (ex.: 3361-0001) para separação/inclusão ou retirada.
- */
+/** Bipa uma unidade individual (ex.: 3361-0001) para separação/inclusão ou retirada. */
 export async function biparUnidadeSeparacao({
   codigoLido,
   paciente,
@@ -331,8 +180,10 @@ export async function biparUnidadeSeparacao({
   gradeVigente,
   unidadesAtuais,
   horarioPreferido = "",
-  modo = "separar", // "separar" | "retirar"
+  modo = "separar",
 }) {
+  garantirEscritaPermitida("SeparacaoUnidade");
+
   const parsed = interpretarCodigoEtiqueta(codigoLido);
   if (!parsed) {
     throw new Error(`Código inválido: "${codigoLido}". Esperado formato como 3361-0001.`);
@@ -348,9 +199,10 @@ export async function biparUnidadeSeparacao({
   }
 
   const operador = getOperadorSeparacao();
-  const agora = new Date().toISOString();
-  const dataOp = agora.slice(0, 10);
-  const horaOp = agora.slice(11, 19);
+  const agoraDate = new Date();
+  const agora = agoraDate.toISOString();
+  const dataOp = getLocalDateString(agoraDate);
+  const horaOp = getLocalTimeString(agoraDate);
   const sit = etiqueta.situacao || "disponivel";
 
   const sep = await garantirSeparacaoPaciente({ paciente, dataRef, gradeVigente });
@@ -371,7 +223,6 @@ export async function biparUnidadeSeparacao({
       throw new Error(`Unidade ${etiqueta.codigo} não encontrada como ativa nesta separação.`);
     }
 
-    // Marca a unidade como RETIRADA (nunca volta automaticamente para disponível)
     await invoke("execute_postgres_params", {
       query: `UPDATE "MedicamentoEtiqueta" SET "situacao" = 'retirada', "retirada_em" = $1 WHERE "id" = $2`,
       params: [agora, etiqueta.id],
@@ -419,7 +270,6 @@ export async function biparUnidadeSeparacao({
     );
   }
 
-  // Encontra o item correspondente na prescrição vigente do paciente
   const itemPrescrito = gradeVigente.find(
     (g) =>
       (g.medicamento_id && g.medicamento_id === etiqueta.medicamento_id) ||
@@ -431,7 +281,6 @@ export async function biparUnidadeSeparacao({
     );
   }
 
-  // Determina o horário pendente
   const ativas = (unidadesAtuais || []).filter((u) => (u.situacao || "separada") === "separada");
   const horariosCandidatos = horarioPreferido
     ? [horarioPreferido]
@@ -461,10 +310,17 @@ export async function biparUnidadeSeparacao({
     );
   }
 
-  const ehInclusao = sep.status === "Concluída" || sep.alterada;
+  let snapAnterior = [];
+  try {
+    snapAnterior = sep.snapshot_prescricao ? JSON.parse(sep.snapshot_prescricao) : [];
+  } catch {
+    snapAnterior = [];
+  }
+  const hashAtual = calcularHashPrescricao(gradeVigente);
+  const hashSnap = snapAnterior.length ? calcularHashPrescricao(snapAnterior) : hashAtual;
+  const ehInclusao = sep.status === "Concluída" || hashAtual !== hashSnap;
   const tipoMov = ehInclusao ? "inclusao" : "separacao";
 
-  // Atualiza etiqueta atomicamente garantindo situacao = 'disponivel'
   const afetadas = await invoke("execute_postgres_params", {
     query: `UPDATE "MedicamentoEtiqueta"
             SET "situacao" = 'utilizada',
@@ -481,26 +337,38 @@ export async function biparUnidadeSeparacao({
     throw new Error(`Conflito: a unidade ${etiqueta.codigo} acabou de ser utilizada em outra estação.`);
   }
 
-  await db.entities.SeparacaoUnidade.create({
-    separacao_id: sep.id,
-    paciente_id: paciente.id,
-    paciente_nome: paciente.nome || "",
-    prescricao_id: itemPrescrito.prescricao_ids?.[0] || "",
-    medicamento_id: itemPrescrito.medicamento_id || etiqueta.medicamento_id || "",
-    medicamento_nome: itemPrescrito.medicamento_nome || etiqueta.medicamento_nome || "",
-    codigo_base: etiqueta.codigo_base || itemPrescrito.codigo_base || "",
-    etiqueta_id: etiqueta.id,
-    etiqueta_codigo: etiqueta.codigo,
-    horario: horarioEscolhido,
-    tipo: tipoMov,
-    situacao: "separada",
-    numero_lote: etiqueta.numero_lote || "",
-    data_validade: etiqueta.data_validade || "",
-    usuario_id: operador.id,
-    usuario_nome: operador.nome,
-    created_at: agora,
-    updated_at: agora,
-  });
+  // Cria SeparacaoUnidade com compensação automática caso falhe (evita etiqueta órfã)
+  try {
+    await db.entities.SeparacaoUnidade.create({
+      separacao_id: sep.id,
+      paciente_id: paciente.id,
+      paciente_nome: paciente.nome || "",
+      prescricao_id: itemPrescrito.prescricao_ids?.[0] || "",
+      medicamento_id: itemPrescrito.medicamento_id || etiqueta.medicamento_id || "",
+      medicamento_nome: itemPrescrito.medicamento_nome || etiqueta.medicamento_nome || "",
+      codigo_base: etiqueta.codigo_base || itemPrescrito.codigo_base || "",
+      etiqueta_id: etiqueta.id,
+      etiqueta_codigo: etiqueta.codigo,
+      horario: horarioEscolhido,
+      tipo: tipoMov,
+      situacao: "separada",
+      numero_lote: etiqueta.numero_lote || "",
+      data_validade: etiqueta.data_validade || "",
+      usuario_id: operador.id,
+      usuario_nome: operador.nome,
+      created_at: agora,
+      updated_at: agora,
+    });
+  } catch (err) {
+    await invoke("execute_postgres_params", {
+      query: `UPDATE "MedicamentoEtiqueta"
+              SET "situacao" = 'disponivel', "paciente_id" = NULL, "paciente_nome" = NULL,
+                  "separacao_id" = NULL, "horario" = NULL, "utilizada_em" = NULL
+              WHERE "id" = $1 AND "separacao_id" = $2`,
+      params: [etiqueta.id, sep.id],
+    }).catch(() => {});
+    throw err;
+  }
 
   await db.entities.SeparacaoMovimentacao.create({
     paciente_id: paciente.id,
@@ -527,11 +395,22 @@ export async function biparUnidadeSeparacao({
   return { acao: tipoMov, etiqueta, horario: horarioEscolhido };
 }
 
-/** Finaliza a separação após validar que não faltam unidades, não há retiradas pendentes e a prescrição está atualizada. */
+/** Finaliza a separação após validar snapshot real, pendências e prescrição atual no banco. */
 export async function concluirSeparacaoPaciente({ paciente, dataRef, gradeVigente, unidadesAtuais }) {
+  const sep = await garantirSeparacaoPaciente({ paciente, dataRef, gradeVigente });
+
+  let snapshotAnterior = [];
+  if (sep?.snapshot_prescricao) {
+    try {
+      snapshotAnterior = JSON.parse(sep.snapshot_prescricao);
+    } catch {
+      snapshotAnterior = [];
+    }
+  }
+
   const analise = analisarPendenciasSeparacao({
     gradeVigente,
-    snapshotAnterior: gradeVigente,
+    snapshotAnterior,
     unidadesSeparadas: unidadesAtuais,
   });
 
@@ -542,7 +421,6 @@ export async function concluirSeparacaoPaciente({ paciente, dataRef, gradeVigent
     throw new Error(`Existem ${analise.totalRetiradas} unidade(s) pendentes de retirada por alteração de prescrição.`);
   }
 
-  // Revalida no banco se a prescrição vigente mudou neste instante
   const prescricoesBanco = await db.entities.PrescricaoPaciente.list().catch(() => []);
   const medicamentosBanco = await db.entities.Medicamento.list().catch(() => []);
   const medsMap = new Map((medicamentosBanco || []).map((m) => [m.id, m]));
@@ -551,12 +429,12 @@ export async function concluirSeparacaoPaciente({ paciente, dataRef, gradeVigent
   );
   const gradeAgora = extrairGradePrescricaoVigente(vigentesAgora, medsMap);
   if (calcularHashPrescricao(gradeAgora) !== analise.hashAtual) {
+    await db.entities.SeparacaoPaciente.update(sep.id, { alterada: true }).catch(() => {});
     throw new Error(
       "A prescrição médica deste paciente foi alterada! Recarregue a separação e atenda as pendências antes de concluir."
     );
   }
 
-  const sep = await garantirSeparacaoPaciente({ paciente, dataRef, gradeVigente });
   const operador = getOperadorSeparacao();
   const agora = new Date().toISOString();
 
@@ -584,7 +462,22 @@ export async function concluirSeparacaoPaciente({ paciente, dataRef, gradeVigent
   return sep;
 }
 
-// ─── Impressão Diária & Individual (Térmica 80mm) ────────────────────────────
+/** Lista movimentações filtradas no SQL (sem carregar a tabela inteira). */
+export async function listarHistoricoSeparacao({ dataOp = "", limite = 200 } = {}) {
+  const lim = Math.min(Math.max(Number(limite) || 200, 1), 500);
+  if (dataOp) {
+    return await invoke("query_postgres_params", {
+      query: `SELECT * FROM "SeparacaoMovimentacao" WHERE "deleted_at" IS NULL AND "data_operacao" = $1 ORDER BY "created_at" DESC LIMIT $2`,
+      params: [dataOp, lim],
+    }).catch(() => []);
+  }
+  return await invoke("query_postgres_params", {
+    query: `SELECT * FROM "SeparacaoMovimentacao" WHERE "deleted_at" IS NULL ORDER BY "created_at" DESC LIMIT $1`,
+    params: [lim],
+  }).catch(() => []);
+}
+
+// ─── Impressão Diária & Individual (ESC/POS TCP padrão + Spooler) ────────────
 
 export function carregarConfigImpressaoDiaria() {
   try {
@@ -597,7 +490,7 @@ export function carregarConfigImpressaoDiaria() {
     ativo: true,
     horario: "06:00",
     larguraMm: 80,
-    modo: "spooler", // spooler | escpos_tcp
+    modo: "escpos_tcp", // escpos_tcp (default confiável no Tauri) | spooler
     host: "127.0.0.1",
     porta: 9100,
     impressoraNome: "Impressora Térmica Padrão",
@@ -609,9 +502,14 @@ export function salvarConfigImpressaoDiaria(cfg) {
   return cfg;
 }
 
-export function jaExecutouImpressaoDiariaHoje(dataRef = new Date().toISOString().slice(0, 10)) {
+/** Consulta no PostgreSQL se a impressão diária já foi enviada hoje (evita duplicação entre estações). */
+export async function jaExecutouImpressaoDiariaHoje(dataRef = getLocalDateString()) {
   try {
-    return localStorage.getItem(ULTIMA_DIARIA_KEY) === dataRef;
+    const rows = await invoke("query_postgres_params", {
+      query: `SELECT COUNT(*)::int AS total FROM "SeparacaoImpressao" WHERE "data_referencia" = $1 AND "tipo" = 'diaria' AND "status" = 'enviada'`,
+      params: [dataRef],
+    });
+    return Number(rows?.[0]?.total || 0) > 0;
   } catch {
     return false;
   }
@@ -623,8 +521,8 @@ function montarCupomHtml({ paciente, gradeVigente, dataRef, ehReimpressao, largu
       (g) => `
       <tr>
         <td class="med">
-          <strong>${g.medicamento_nome}</strong>
-          <div class="sub">${g.concentracao || ""} ${g.codigo_base ? `[${g.codigo_base}]` : ""}</div>
+          <strong>${escapeHtml(g.medicamento_nome)}</strong>
+          <div class="sub">${escapeHtml(g.concentracao || "")} ${g.codigo_base ? `[${escapeHtml(g.codigo_base)}]` : ""}</div>
         </td>
         <td class="c">${g.horarios["08h"] || 0}</td>
         <td class="c">${g.horarios["14h"] || 0}</td>
@@ -639,11 +537,11 @@ function montarCupomHtml({ paciente, gradeVigente, dataRef, ehReimpressao, largu
       <div class="cab">
         <div class="titulo">ZORION SAÚDE — SEPARAÇÃO</div>
         ${ehReimpressao ? `<div class="reimp">*** REIMPRESSÃO ***</div>` : `<div class="orig">PRESCRIÇÃO VIGENTE</div>`}
-        <div class="data">Data: ${dataRef} · Emitido: ${new Date().toLocaleTimeString("pt-BR")}</div>
+        <div class="data">Data: ${escapeHtml(dataRef)} · Emitido: ${escapeHtml(getLocalTimeString())}</div>
       </div>
       <div class="pac">
-        <div><strong>${paciente.nome}</strong></div>
-        <div>Pront.: ${paciente.prontuario || "—"} · ${paciente.alaNome || ""} Leito ${paciente.leito || "—"}</div>
+        <div><strong>${escapeHtml(paciente.nome)}</strong></div>
+        <div>Pront.: ${escapeHtml(paciente.prontuario || "—")} · ${escapeHtml(paciente.alaNome || "")} Leito ${escapeHtml(paciente.leito || "—")}</div>
       </div>
       <table>
         <thead>
@@ -658,7 +556,7 @@ function montarCupomHtml({ paciente, gradeVigente, dataRef, ehReimpressao, largu
 function abrirJanelaImpressaoCupons(cuponsHtml, larguraMm = 80) {
   const win = window.open("", "_blank", "width=460,height=680");
   if (!win) {
-    throw new Error("Pop-up bloqueado ou impressora indisponível para abrir janela de impressão.");
+    throw new Error("Pop-up bloqueado ou modo Spooler indisponível neste WebView. Use ESC/POS Rede TCP 9100.");
   }
   win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Prescrição Separação</title>
   <style>
@@ -688,7 +586,8 @@ export async function imprimirPrescricaoIndividual({ paciente, gradeVigente, dat
   }
   const cfg = carregarConfigImpressaoDiaria();
   const operador = getOperadorSeparacao();
-  const agora = new Date().toISOString();
+  const agoraDate = new Date();
+  const agora = agoraDate.toISOString();
   const hash = calcularHashPrescricao(gradeVigente);
 
   const anteriores = await db.entities.SeparacaoImpressao.filter({
@@ -747,8 +646,8 @@ export async function imprimirPrescricaoIndividual({ paciente, gradeVigente, dat
     paciente_id: paciente.id,
     paciente_nome: paciente.nome || "",
     tipo: ehReimpressao ? "reimpressao" : "impressao_individual",
-    data_operacao: agora.slice(0, 10),
-    hora_operacao: agora.slice(11, 19),
+    data_operacao: getLocalDateString(agoraDate),
+    hora_operacao: getLocalTimeString(agoraDate),
     usuario_id: operador.id,
     usuario_nome: operador.nome,
     situacao: status,
@@ -764,7 +663,7 @@ export async function imprimirPrescricaoIndividual({ paciente, gradeVigente, dat
   return { ehReimpressao, reg };
 }
 
-export async function executarImpressaoDiaria(itensPainel = [], dataRef = new Date().toISOString().slice(0, 10)) {
+export async function executarImpressaoDiaria(itensPainel = [], dataRef = getLocalDateString()) {
   const validos = itensPainel.filter((i) => i.gradeVigente?.length > 0);
   if (!validos.length) {
     throw new Error("Nenhum paciente com prescrição vigente para a impressão diária.");
@@ -830,16 +729,9 @@ export async function executarImpressaoDiaria(itensPainel = [], dataRef = new Da
     });
   }
 
-  if (status === "enviada") {
-    try {
-      localStorage.setItem(ULTIMA_DIARIA_KEY, dataRef);
-    } catch {
-      // ignore
-    }
-  } else {
+  if (status === "falha") {
     throw new Error(`Impressão diária falhou (salva na fila de reenvio): ${erroMsg}`);
   }
 
   return validos.length;
 }
-

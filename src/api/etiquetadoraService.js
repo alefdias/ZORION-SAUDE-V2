@@ -12,12 +12,17 @@
  */
 
 import { invoke } from "@tauri-apps/api/core";
-import { db } from "@/api/db";
+import { db, garantirEscritaPermitida } from "@/api/db";
 import {
   gerarEtiquetasTSPL,
   gerarEtiquetasZPL,
   textoParaBytes,
 } from "@/utils/thermalPrinterUtils";
+import {
+  escapeHtml,
+  getLocalDateString,
+  getLocalTimeString,
+} from "@/utils/separacaoUtils";
 import {
   extrairCodigoBaseDoMedicamento,
   filtrarComEstoque,
@@ -225,6 +230,7 @@ function inserirEmLotes(colunas, registros, tamanhoLote = 200) {
  * A quantidade é limitada e o sequencial continua do último já emitido.
  */
 export async function gerarEtiquetas({ medicamento, lote, quantidade }) {
+  garantirEscritaPermitida("MedicamentoEtiqueta");
   if (!medicamento?.id) throw new Error("Selecione um medicamento.");
 
   const total = Number(quantidade);
@@ -239,39 +245,14 @@ export async function gerarEtiquetas({ medicamento, lote, quantidade }) {
     );
   }
 
-  const inicio = await proximaSequenciaMedicamento(medicamento.id);
-  const codigos = gerarCodigos(codigoBase, inicio, total);
-  if (codigos.length !== total) {
-    throw new Error("Não foi possível gerar os códigos unitizados.");
-  }
-
-  const agora = new Date().toISOString();
-  const dataOp = agora.slice(0, 10);
-  const horaOp = agora.slice(11, 19);
+  const agoraDate = new Date();
+  const agora = agoraDate.toISOString();
+  const dataOp = getLocalDateString(agoraDate);
+  const horaOp = getLocalTimeString(agoraDate);
   const operador = getOperadorAtual();
   const controlado = medicamentoControlado(medicamento);
   const mav = medicamentoMav(medicamento);
   const validade = formatarDataValidade(lote?.data_validade);
-
-  const registros = codigos.map((codigo, indice) => ({
-    id: crypto.randomUUID(),
-    medicamento_id: medicamento.id,
-    medicamento_nome: medicamento.nome || "",
-    concentracao: medicamento.concentracao || medicamento.apresentacao || "",
-    codigo_base: codigoBase,
-    sequencial: inicio + indice,
-    codigo,
-    lote_id: lote?.id || null,
-    numero_lote: lote?.numero_lote || null,
-    data_validade: validade || null,
-    controlado,
-    mav,
-    status: "gerada",
-    situacao: "disponivel",
-    usuario_id: operador.id,
-    usuario_nome: operador.nome,
-    created_at: agora,
-  }));
 
   const colunas = [
     "id",
@@ -292,33 +273,87 @@ export async function gerarEtiquetas({ medicamento, lote, quantidade }) {
     "usuario_nome",
     "created_at",
   ];
-
-  // Inserção transacional única (evita geração parcial em caso de falha)
   const colSql = colunas.map((c) => `"${c}"`).join(", ");
-  const stmts = ["BEGIN;"];
-  for (let i = 0; i < registros.length; i += 200) {
-    const bloco = registros.slice(i, i + 200);
-    const valuesSql = bloco
-      .map((r) => `(${colunas.map((c) => sqlLit(r[c])).join(", ")})`)
-      .join(",\n");
-    stmts.push(`INSERT INTO "MedicamentoEtiqueta" (${colSql}) VALUES ${valuesSql};`);
-  }
-  stmts.push(
-    `INSERT INTO "SeparacaoMovimentacao" ("id","medicamento_id","medicamento_nome","codigo_base","etiqueta_codigo","tipo","data_operacao","hora_operacao","usuario_id","usuario_nome","numero_lote","data_validade","situacao","detalhes","created_at") VALUES (${sqlLit(
-      crypto.randomUUID()
-    )}, ${sqlLit(medicamento.id)}, ${sqlLit(medicamento.nome || "")}, ${sqlLit(
-      codigoBase
-    )}, ${sqlLit(`${codigos[0]}..${codigos[codigos.length - 1]}`)}, 'etiquetagem', ${sqlLit(
-      dataOp
-    )}, ${sqlLit(horaOp)}, ${sqlLit(operador.id)}, ${sqlLit(operador.nome)}, ${sqlLit(
-      lote?.numero_lote || null
-    )}, ${sqlLit(validade || null)}, 'disponivel', ${sqlLit(
-      `Geração de ${total} etiquetas (${codigos[0]} até ${codigos[codigos.length - 1]})`
-    )}, ${sqlLit(agora)});`
-  );
-  stmts.push("COMMIT;");
 
-  await invoke("execute_postgres", { query: stmts.join("\n") });
+  let codigos = [];
+  let registros = [];
+  let ultimoErro = null;
+
+  for (let tentativa = 0; tentativa < 3; tentativa += 1) {
+    const inicio = await proximaSequenciaMedicamento(medicamento.id);
+    codigos = gerarCodigos(codigoBase, inicio, total);
+    if (codigos.length !== total) {
+      throw new Error("Não foi possível gerar os códigos unitizados.");
+    }
+
+    registros = codigos.map((codigo, indice) => ({
+      id: crypto.randomUUID(),
+      medicamento_id: medicamento.id,
+      medicamento_nome: medicamento.nome || "",
+      concentracao: medicamento.concentracao || medicamento.apresentacao || "",
+      codigo_base: codigoBase,
+      sequencial: inicio + indice,
+      codigo,
+      lote_id: lote?.id || null,
+      numero_lote: lote?.numero_lote || null,
+      data_validade: validade || null,
+      controlado,
+      mav,
+      status: "gerada",
+      situacao: "disponivel",
+      usuario_id: operador.id,
+      usuario_nome: operador.nome,
+      created_at: agora,
+    }));
+
+    const stmts = ["BEGIN;"];
+    for (let i = 0; i < registros.length; i += 200) {
+      const bloco = registros.slice(i, i + 200);
+      const valuesSql = bloco
+        .map((r) => `(${colunas.map((c) => sqlLit(r[c])).join(", ")})`)
+        .join(",\n");
+      stmts.push(`INSERT INTO "MedicamentoEtiqueta" (${colSql}) VALUES ${valuesSql};`);
+    }
+    stmts.push("COMMIT;");
+
+    try {
+      await invoke("execute_postgres", { query: stmts.join("\n") });
+      ultimoErro = null;
+      break;
+    } catch (err) {
+      ultimoErro = err;
+      const msg = String(err || "").toLowerCase();
+      if (!msg.includes("unique") && !msg.includes("23505") && !msg.includes("duplicate")) {
+        throw err;
+      }
+    }
+  }
+
+  if (ultimoErro) {
+    throw ultimoErro;
+  }
+
+  // Log de rastreabilidade best-effort fora da transação principal
+  try {
+    await db.entities.SeparacaoMovimentacao.create({
+      medicamento_id: medicamento.id,
+      medicamento_nome: medicamento.nome || "",
+      codigo_base: codigoBase,
+      etiqueta_codigo: `${codigos[0]}..${codigos[codigos.length - 1]}`,
+      tipo: "etiquetagem",
+      data_operacao: dataOp,
+      hora_operacao: horaOp,
+      usuario_id: operador.id,
+      usuario_nome: operador.nome,
+      numero_lote: lote?.numero_lote || "",
+      data_validade: validade || "",
+      situacao: "disponivel",
+      detalhes: `Geração de ${total} etiquetas (${codigos[0]} até ${codigos[codigos.length - 1]})`,
+      created_at: agora,
+    });
+  } catch {
+    // não aborta geração de etiquetas
+  }
 
   await db.logAction("Gerar", "MedicamentoEtiqueta", medicamento.id, {
     codigo_base: codigoBase,
@@ -424,32 +459,38 @@ export async function reimprimirEtiqueta(etiqueta, config = carregarConfiguracao
 
 /** Cancela uma unidade (nunca poderá ser utilizada nem reutilizada). */
 export async function cancelarEtiqueta(etiqueta, motivo = "Cancelada pelo operador") {
+  garantirEscritaPermitida("MedicamentoEtiqueta");
   if (!etiqueta?.id) throw new Error("Etiqueta inválida.");
   if (etiqueta.situacao === "utilizada") {
     throw new Error("Não é possível cancelar uma unidade já utilizada em separação.");
   }
-  const agora = new Date().toISOString();
+  const agoraDate = new Date();
+  const agora = agoraDate.toISOString();
   const operador = getOperadorAtual();
   await invoke("execute_postgres_params", {
     query: `UPDATE "MedicamentoEtiqueta" SET "situacao" = 'cancelada', "cancelada_em" = $1 WHERE "id" = $2`,
     params: [agora, etiqueta.id],
   });
-  await db.entities.SeparacaoMovimentacao.create({
-    medicamento_id: etiqueta.medicamento_id || "",
-    medicamento_nome: etiqueta.medicamento_nome || "",
-    codigo_base: etiqueta.codigo_base || "",
-    etiqueta_codigo: etiqueta.codigo || "",
-    tipo: "cancelamento",
-    data_operacao: agora.slice(0, 10),
-    hora_operacao: agora.slice(11, 19),
-    usuario_id: operador.id,
-    usuario_nome: operador.nome,
-    numero_lote: etiqueta.numero_lote || "",
-    data_validade: etiqueta.data_validade || "",
-    situacao: "cancelada",
-    detalhes: motivo,
-    created_at: agora,
-  });
+  try {
+    await db.entities.SeparacaoMovimentacao.create({
+      medicamento_id: etiqueta.medicamento_id || "",
+      medicamento_nome: etiqueta.medicamento_nome || "",
+      codigo_base: etiqueta.codigo_base || "",
+      etiqueta_codigo: etiqueta.codigo || "",
+      tipo: "cancelamento",
+      data_operacao: getLocalDateString(agoraDate),
+      hora_operacao: getLocalTimeString(agoraDate),
+      usuario_id: operador.id,
+      usuario_nome: operador.nome,
+      numero_lote: etiqueta.numero_lote || "",
+      data_validade: etiqueta.data_validade || "",
+      situacao: "cancelada",
+      detalhes: motivo,
+      created_at: agora,
+    });
+  } catch {
+    // best-effort
+  }
   await db.logAction("Cancelar", "MedicamentoEtiqueta", etiqueta.id, {
     codigo: etiqueta.codigo,
     motivo,
@@ -465,11 +506,16 @@ const CODE39_MAP = {
 };
 
 function gerarSvgCode39(texto) {
-  const cod = `*${String(texto || "").toUpperCase().replace(/[^0-9\-+]/g, "")}*`;
-  let x = 0;
+  const limpo = String(texto || "").toUpperCase();
+  if (!/^[0-9\-+]+$/.test(limpo)) {
+    throw new Error(`Código incompatível com Code39: ${texto}`);
+  }
+  const cod = `*${limpo}*`;
+  const quietZone = 10;
+  let x = quietZone;
   const bars = [];
   for (const ch of cod) {
-    const pat = CODE39_MAP[ch] || CODE39_MAP["-"];
+    const pat = CODE39_MAP[ch];
     for (let i = 0; i < pat.length; i += 1) {
       const w = pat[i] === "w" ? 3 : 1;
       if (i % 2 === 0) {
@@ -479,6 +525,7 @@ function gerarSvgCode39(texto) {
     }
     x += 1;
   }
+  x += quietZone;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x} 34" width="100%" height="32" preserveAspectRatio="none">${bars.join("")}</svg>`;
 }
 
@@ -558,12 +605,12 @@ export function imprimirEtiquetasTermicasHTML(
       (e) => `
       <div class="etq">
         <div class="topo">
-          <strong>${String(e.medicamento_nome || "").slice(0, 26)}</strong>
+          <strong>${escapeHtml(String(e.medicamento_nome || "").slice(0, 26))}</strong>
           ${ehReimpressao ? `<span class="reimp">REIMP</span>` : ""}
         </div>
-        <div class="sub">${e.concentracao || ""} ${e.numero_lote ? `· L:${e.numero_lote}` : ""} ${e.data_validade ? `· V:${e.data_validade}` : ""}</div>
+        <div class="sub">${escapeHtml(e.concentracao || "")} ${e.numero_lote ? `· L:${escapeHtml(e.numero_lote)}` : ""} ${e.data_validade ? `· V:${escapeHtml(e.data_validade)}` : ""}</div>
         <div class="bar">${gerarSvgCode39(e.codigo)}</div>
-        <div class="cod">${e.codigo}</div>
+        <div class="cod">${escapeHtml(e.codigo)}</div>
       </div>`
     )
     .join("");

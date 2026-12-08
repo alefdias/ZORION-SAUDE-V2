@@ -3,69 +3,69 @@ import { getPgConfig, isConfigured, setSessionToken } from "@/api/dbConfig";
 
 // Escapa um valor para uso seguro em literal SQL (evita injeção em campos de texto).
 function sqlLit(value) {
-  if (value === null || value === undefined) return "NULL";
-  return `'${String(value).replace(/'/g, "''")}'`;
+    if (value === null || value === undefined) return "NULL";
+    return `'${String(value).replace(/'/g, "''")}'`;
 }
 
 // Remove credenciais antes de gravar qualquer coisa na Auditoria.
 function semCamposSensiveis(detalhes) {
-  const camposSensiveis = new Set(["senha", "password", "novaSenha", "confirmarSenha"]);
-  if (Array.isArray(detalhes)) return detalhes.map(semCamposSensiveis);
-  if (detalhes && typeof detalhes === "object") {
-    return Object.fromEntries(
-      Object.entries(detalhes)
-        .filter(([chave]) => !camposSensiveis.has(chave))
-        .map(([chave, valor]) => [chave, semCamposSensiveis(valor)])
-    );
-  }
-  return detalhes;
+    const camposSensiveis = new Set(["senha", "password", "novaSenha", "confirmarSenha"]);
+    if (Array.isArray(detalhes)) return detalhes.map(semCamposSensiveis);
+    if (detalhes && typeof detalhes === "object") {
+        return Object.fromEntries(
+            Object.entries(detalhes)
+                .filter(([chave]) => !camposSensiveis.has(chave))
+                .map(([chave, valor]) => [chave, semCamposSensiveis(valor)])
+        );
+    }
+    return detalhes;
 }
 
 function serializarDetalhes(detalhes) {
-  if (detalhes === null || detalhes === undefined) return "";
-  if (typeof detalhes !== "object") return String(detalhes);
-  try {
-    return JSON.stringify(semCamposSensiveis(detalhes));
-  } catch {
-    return "Objeto modificado";
-  }
+    if (detalhes === null || detalhes === undefined) return "";
+    if (typeof detalhes !== "object") return String(detalhes);
+    try {
+        return JSON.stringify(semCamposSensiveis(detalhes));
+    } catch {
+        return "Objeto modificado";
+    }
 }
 
 // Helper to get Postgres credentials
 function pgUser() {
-  return localStorage.getItem("pg_user") || "postgres";
+    return localStorage.getItem("pg_user") || "postgres";
 }
 
 // Colunas de usuário que podem ser enviadas ao renderer. A senha nunca sai do banco.
 const USUARIO_COLUNAS_SEGURAS = [
-  "id",
-  "nome",
-  "login",
-  "perfil",
-  "cargo",
-  "matricula",
-  "matricula_empresa",
-  "coren",
-  "crf",
-  "crefito",
-  "cress",
-  "crm",
-  "modulos",
-  "permissoes",
-  "primeiro_acesso",
-  "status_funcionario",
-  "created_at",
+    "id",
+    "nome",
+    "login",
+    "perfil",
+    "cargo",
+    "matricula",
+    "matricula_empresa",
+    "coren",
+    "crf",
+    "crefito",
+    "cress",
+    "crm",
+    "modulos",
+    "permissoes",
+    "primeiro_acesso",
+    "status_funcionario",
+    "created_at",
 ].map((coluna) => `"${coluna}"`).join(", ");
 
 const BOOTSTRAP_ADMIN_LOGIN = "admin";
 const BOOTSTRAP_ADMIN_STORAGE_KEY = "zorion_bootstrap_admin_password";
 
 function gerarSenhaProvisoria() {
-  // 12 caracteres sem ambiguidade visual (sem 0/O, 1/l/I).
-  const alfabeto = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
-  const bytes = new Uint32Array(12);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => alfabeto[b % alfabeto.length]).join("");
+    // 12 caracteres sem ambiguidade visual (sem 0/O, 1/l/I).
+    const alfabeto = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    const bytes = new Uint32Array(12);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => alfabeto[b % alfabeto.length]).join("");
 }
 
 /**
@@ -73,19 +73,19 @@ function gerarSenhaProvisoria() {
  * A comparação acontece no Rust (Argon2id), com bloqueio após 5 falhas.
  */
 export async function autenticarUsuario(login, senha) {
-  const termo = String(login || "").trim();
-  const senhaInformada = String(senha || "");
-  if (!termo || !senhaInformada) return null;
+    const termo = String(login || "").trim();
+    const senhaInformada = String(senha || "");
+    if (!termo || !senhaInformada) return null;
 
-  const resposta = await invoke("autenticar_usuario", {
-    login: termo,
-    senha: senhaInformada,
-  });
+    const resposta = await invoke("autenticar_usuario", {
+        login: termo,
+        senha: senhaInformada,
+    });
 
-  if (!resposta || !resposta.usuario) return null;
+    if (!resposta || !resposta.usuario) return null;
 
-  if (resposta.token) setSessionToken(resposta.token);
-  return resposta.usuario;
+    if (resposta.token) setSessionToken(resposta.token);
+    return resposta.usuario;
 }
 
 /**
@@ -94,59 +94,59 @@ export async function autenticarUsuario(login, senha) {
  * em localStorage somente até a troca de senha no primeiro acesso.
  */
 export async function ensureBootstrapAdmin() {
-  const existentes = await invoke("query_postgres_params", {
-    query: `SELECT "id" FROM "Usuario" WHERE "login" = $1 LIMIT 1`,
-    params: [BOOTSTRAP_ADMIN_LOGIN],
-  });
-  if (Array.isArray(existentes) && existentes.length > 0) return null;
+    const existentes = await invoke("query_postgres_params", {
+        query: `SELECT "id" FROM "Usuario" WHERE "login" = $1 LIMIT 1`,
+        params: [BOOTSTRAP_ADMIN_LOGIN],
+    });
+    if (Array.isArray(existentes) && existentes.length > 0) return null;
 
-  const senhaProvisoria = gerarSenhaProvisoria();
-  const hash = await invoke("hash_password", { senha: senhaProvisoria });
-  const agora = new Date().toISOString();
+    const senhaProvisoria = gerarSenhaProvisoria();
+    const hash = await invoke("hash_password", { senha: senhaProvisoria });
+    const agora = new Date().toISOString();
 
-  await invoke("execute_postgres_params", {
-    query: `INSERT INTO "Usuario" ("id", "nome", "login", "senha", "perfil", "cargo", "primeiro_acesso", "created_at")
+    await invoke("execute_postgres_params", {
+        query: `INSERT INTO "Usuario" ("id", "nome", "login", "senha", "perfil", "cargo", "primeiro_acesso", "created_at")
       VALUES ($1, 'Administrador', $2, $3, 'admin', 'administrador', true, $4)`,
-    params: [crypto.randomUUID(), BOOTSTRAP_ADMIN_LOGIN, hash, agora],
-  });
+        params: [crypto.randomUUID(), BOOTSTRAP_ADMIN_LOGIN, hash, agora],
+    });
 
-  try {
-    localStorage.setItem(BOOTSTRAP_ADMIN_STORAGE_KEY, senhaProvisoria);
-  } catch {
-    /* localStorage indisponível */
-  }
-  return senhaProvisoria;
+    try {
+        localStorage.setItem(BOOTSTRAP_ADMIN_STORAGE_KEY, senhaProvisoria);
+    } catch {
+        /* localStorage indisponível */
+    }
+    return senhaProvisoria;
 }
 
 async function logAuditoria(entityName, acao, entidadeId, detalhes) {
-  try {
-    const user = JSON.parse(localStorage.getItem("pharma_user") || "null");
-    const userName = user ? (user.nome || user.login || "Sistema") : "Sistema";
-    const auditId = crypto.randomUUID();
-    const now = new Date().toISOString();
-    const safeDetalhes = serializarDetalhes(detalhes);
+    try {
+        const user = JSON.parse(localStorage.getItem("pharma_user") || "null");
+        const userName = user ? (user.nome || user.login || "Sistema") : "Sistema";
+        const auditId = crypto.randomUUID();
+        const now = new Date().toISOString();
+        const safeDetalhes = serializarDetalhes(detalhes);
 
-    await invoke("execute_postgres_params", {
-      query: `INSERT INTO "Auditoria" ("id", "acao", "entidade", "entidade_id", "detalhes", "usuario", "data_hora", "created_at")
+        await invoke("execute_postgres_params", {
+            query: `INSERT INTO "Auditoria" ("id", "acao", "entidade", "entidade_id", "detalhes", "usuario", "data_hora", "created_at")
               VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      params: [
-        auditId,
-        acao,
-        entityName,
-        entidadeId,
-        safeDetalhes,
-        userName,
-        now,
-        now,
-      ],
-    });
-  } catch (e) {
-    console.warn("[db.js] Falha ao registrar auditoria silenciosamente:", e);
-  }
+            params: [
+                auditId,
+                acao,
+                entityName,
+                entidadeId,
+                safeDetalhes,
+                userName,
+                now,
+                now,
+            ],
+        });
+    } catch (e) {
+        console.warn("[db.js] Falha ao registrar auditoria silenciosamente:", e);
+    }
 }
 
 const ensureTableQuery = {
-  Medicamento: `
+    Medicamento: `
     ALTER TABLE "Medicamento" ADD COLUMN IF NOT EXISTS "estoque_satelite" INTEGER DEFAULT 0;
     ALTER TABLE "Medicamento" ADD COLUMN IF NOT EXISTS "origem" TEXT;
     ALTER TABLE "Medicamento" ADD COLUMN IF NOT EXISTS "grupo_terapeutico" TEXT;
@@ -206,7 +206,7 @@ const ensureTableQuery = {
     FROM sem_cod sc
     WHERE m."id" = sc."id";
     UPDATE "Medicamento" SET "codigo_base" = LPAD(
-        CASE WHEN "codigo" ~ '^MED-[0-9]+$' THEN SUBSTRING("codigo" FROM 5) ELSE "codigo" END, 3, '0')
+        CASE WHEN "codigo" ~ '^MED-[0-9]+$' THEN SUBSTRING("codigo" FROM 5) ELSE "codigo" END, 4, '0')
       WHERE ("codigo_base" IS NULL OR TRIM("codigo_base") = '')
         AND ("codigo" ~ '^MED-[0-9]+$' OR "codigo" ~ '^[0-9]+$');
     WITH base AS (
@@ -219,12 +219,12 @@ const ensureTableQuery = {
       WHERE "codigo_base" IS NULL OR TRIM("codigo_base") = ''
     )
     UPDATE "Medicamento" m
-    SET "codigo_base" = LPAD(((SELECT max_num FROM base) + sb.rn)::TEXT, 3, '0')
+    SET "codigo_base" = LPAD(((SELECT max_num FROM base) + sb.rn)::TEXT, 4, '0')
     FROM sem_base sb
     WHERE m."id" = sb."id";
     CREATE INDEX IF NOT EXISTS "ix_medicamento_codigo_base" ON "Medicamento" ("codigo_base");
   `,
-  MedicamentoEtiqueta: `
+    MedicamentoEtiqueta: `
     CREATE TABLE IF NOT EXISTS "MedicamentoEtiqueta" (
         "id" TEXT PRIMARY KEY,
         "medicamento_id" TEXT,
@@ -258,7 +258,7 @@ const ensureTableQuery = {
     ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "cancelada_em" TEXT;
     UPDATE "MedicamentoEtiqueta" SET "situacao" = 'disponivel' WHERE "situacao" IS NULL OR TRIM("situacao") = '';
   `,
-  SeparacaoPaciente: `
+    SeparacaoPaciente: `
     CREATE TABLE IF NOT EXISTS "SeparacaoPaciente" (
         "id" TEXT PRIMARY KEY,
         "paciente_id" TEXT,
@@ -284,9 +284,9 @@ const ensureTableQuery = {
         "updated_at" TEXT,
         "deleted_at" TEXT
     );
-    CREATE INDEX IF NOT EXISTS "ix_separacao_pac_data" ON "SeparacaoPaciente" ("paciente_id", "data_separacao");
+    CREATE UNIQUE INDEX IF NOT EXISTS "ux_separacao_pac_data" ON "SeparacaoPaciente" ("paciente_id", "data_separacao") WHERE "deleted_at" IS NULL;
   `,
-  SeparacaoUnidade: `
+    SeparacaoUnidade: `
     CREATE TABLE IF NOT EXISTS "SeparacaoUnidade" (
         "id" TEXT PRIMARY KEY,
         "separacao_id" TEXT,
@@ -312,7 +312,7 @@ const ensureTableQuery = {
     CREATE INDEX IF NOT EXISTS "ix_separacao_unidade_sep" ON "SeparacaoUnidade" ("separacao_id");
     CREATE INDEX IF NOT EXISTS "ix_separacao_unidade_cod" ON "SeparacaoUnidade" ("etiqueta_codigo");
   `,
-  SeparacaoMovimentacao: `
+    SeparacaoMovimentacao: `
     CREATE TABLE IF NOT EXISTS "SeparacaoMovimentacao" (
         "id" TEXT PRIMARY KEY,
         "paciente_id" TEXT,
@@ -339,7 +339,7 @@ const ensureTableQuery = {
     CREATE INDEX IF NOT EXISTS "ix_separacao_mov_data" ON "SeparacaoMovimentacao" ("data_operacao");
     CREATE INDEX IF NOT EXISTS "ix_separacao_mov_cod" ON "SeparacaoMovimentacao" ("etiqueta_codigo");
   `,
-  SeparacaoImpressao: `
+    SeparacaoImpressao: `
     CREATE TABLE IF NOT EXISTS "SeparacaoImpressao" (
         "id" TEXT PRIMARY KEY,
         "paciente_id" TEXT,
@@ -361,7 +361,7 @@ const ensureTableQuery = {
     );
     CREATE INDEX IF NOT EXISTS "ix_separacao_imp_data" ON "SeparacaoImpressao" ("data_referencia", "paciente_id");
   `,
-  Entrada: `
+    Entrada: `
     CREATE TABLE IF NOT EXISTS "Entrada" (
         "id" TEXT PRIMARY KEY,
         "medicamento_id" TEXT,
@@ -395,7 +395,7 @@ const ensureTableQuery = {
     ALTER TABLE "Entrada" ADD COLUMN IF NOT EXISTS "usuario_nome" TEXT;
     ALTER TABLE "Entrada" ADD COLUMN IF NOT EXISTS "usuario_id" TEXT;
   `,
-  Saida: `
+    Saida: `
     CREATE TABLE IF NOT EXISTS "Saida" (
         "id" TEXT PRIMARY KEY,
         "medicamento_id" TEXT,
@@ -441,7 +441,7 @@ const ensureTableQuery = {
     ALTER TABLE "Saida" ADD COLUMN IF NOT EXISTS "origem" TEXT;
     ALTER TABLE "Saida" ADD COLUMN IF NOT EXISTS "created_at" TEXT;
   `,
-  Lote: `
+    Lote: `
     CREATE TABLE IF NOT EXISTS "Lote" (
         "id" TEXT PRIMARY KEY,
         "medicamento_id" TEXT,
@@ -458,7 +458,7 @@ const ensureTableQuery = {
     ALTER TABLE "Lote" ADD COLUMN IF NOT EXISTS "quantidade_inicial" INTEGER;
     ALTER TABLE "Lote" ADD COLUMN IF NOT EXISTS "quantidade_satelite" INTEGER DEFAULT 0;
   `,
-  PedidoSatelite: `
+    PedidoSatelite: `
     CREATE TABLE IF NOT EXISTS "PedidoSatelite" (
         "id" TEXT PRIMARY KEY,
         "codigo" TEXT,
@@ -487,7 +487,7 @@ const ensureTableQuery = {
     ALTER TABLE "PedidoSatelite" ADD COLUMN IF NOT EXISTS "data_cancelamento" TEXT;
     ALTER TABLE "PedidoSatelite" ADD COLUMN IF NOT EXISTS "saida_gerada" INTEGER DEFAULT 0;
   `,
-  TransferenciaPendente: `
+    TransferenciaPendente: `
     CREATE TABLE IF NOT EXISTS "TransferenciaPendente" (
         "id" TEXT PRIMARY KEY,
         "medicamento_id" TEXT,
@@ -508,7 +508,7 @@ const ensureTableQuery = {
     ALTER TABLE "TransferenciaPendente" ADD COLUMN IF NOT EXISTS "origem" TEXT;
     ALTER TABLE "TransferenciaPendente" ADD COLUMN IF NOT EXISTS "observacao" TEXT;
   `,
-  Usuario: `
+    Usuario: `
     CREATE TABLE IF NOT EXISTS "Usuario" (
         "id" TEXT PRIMARY KEY,
         "nome" TEXT,
@@ -546,7 +546,7 @@ const ensureTableQuery = {
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "coordenador_id" TEXT;
     ALTER TABLE "Usuario" ADD COLUMN IF NOT EXISTS "observacoes_rh" TEXT;
   `,
-  NotificacaoFarmacia: `
+    NotificacaoFarmacia: `
     CREATE TABLE IF NOT EXISTS "NotificacaoFarmacia" (
       "id" TEXT PRIMARY KEY,
       "tipo" TEXT NOT NULL,
@@ -566,7 +566,7 @@ const ensureTableQuery = {
       "deleted_at" TEXT
     );
   `,
-  Paciente: `
+    Paciente: `
     CREATE TABLE IF NOT EXISTS "Paciente" (
         "id" TEXT PRIMARY KEY,
         "nome" TEXT NOT NULL,
@@ -594,7 +594,7 @@ const ensureTableQuery = {
     ALTER TABLE "Paciente" ADD COLUMN IF NOT EXISTS "created_at" TEXT;
     ALTER TABLE "Paciente" ADD COLUMN IF NOT EXISTS "deleted_at" TEXT;
   `,
-  PrescricaoPaciente: `
+    PrescricaoPaciente: `
     CREATE TABLE IF NOT EXISTS "PrescricaoPaciente" (
         "id" TEXT PRIMARY KEY,
         "pacienteId" TEXT,
@@ -684,7 +684,7 @@ const ensureTableQuery = {
     ALTER TABLE "PrescricaoPaciente" ADD COLUMN IF NOT EXISTS "created_at" TEXT;
     ALTER TABLE "PrescricaoPaciente" ADD COLUMN IF NOT EXISTS "deleted_at" TEXT;
   `,
-  GavetaPaciente: `
+    GavetaPaciente: `
     CREATE TABLE IF NOT EXISTS "GavetaPaciente" (
         "id" TEXT PRIMARY KEY,
         "paciente_id" TEXT,
@@ -695,7 +695,7 @@ const ensureTableQuery = {
         "deleted_at" TEXT
     );
   `,
-  Auditoria: `
+    Auditoria: `
     CREATE TABLE IF NOT EXISTS "Auditoria" (
         "id" TEXT PRIMARY KEY,
         "acao" TEXT,
@@ -708,7 +708,7 @@ const ensureTableQuery = {
         "deleted_at" TEXT
     );
   `,
-  ChamadoTI: `
+    ChamadoTI: `
     CREATE TABLE IF NOT EXISTS "ChamadoTI" (
         "id" TEXT PRIMARY KEY,
         "numero" TEXT,
@@ -736,7 +736,7 @@ const ensureTableQuery = {
         "deleted_at" TEXT
     );
   `,
-  ChamadoTIInteracao: `
+    ChamadoTIInteracao: `
     CREATE TABLE IF NOT EXISTS "ChamadoTIInteracao" (
         "id" TEXT PRIMARY KEY,
         "chamado_id" TEXT,
@@ -750,7 +750,7 @@ const ensureTableQuery = {
         "deleted_at" TEXT
     );
   `,
-  BaseConhecimentoTI: `
+    BaseConhecimentoTI: `
     CREATE TABLE IF NOT EXISTS "BaseConhecimentoTI" (
         "id" TEXT PRIMARY KEY,
         "titulo" TEXT,
@@ -767,7 +767,7 @@ const ensureTableQuery = {
         "deleted_at" TEXT
     );
   `,
-  ConfigTI: `
+    ConfigTI: `
     CREATE TABLE IF NOT EXISTS "ConfigTI" (
         "id" TEXT PRIMARY KEY,
         "valor" TEXT,
@@ -777,7 +777,7 @@ const ensureTableQuery = {
         "deleted_at" TEXT
     );
   `,
-  TILogOperacao: `
+    TILogOperacao: `
     CREATE TABLE IF NOT EXISTS "TILogOperacao" (
         "id" TEXT PRIMARY KEY,
         "tipo" TEXT,
@@ -790,7 +790,7 @@ const ensureTableQuery = {
         "deleted_at" TEXT
     );
   `,
-  Fornecedor: `
+    Fornecedor: `
     CREATE TABLE IF NOT EXISTS "Fornecedor" (
         "id" TEXT PRIMARY KEY,
         "nome" TEXT,
@@ -815,7 +815,7 @@ const ensureTableQuery = {
     ALTER TABLE "Fornecedor" ADD COLUMN IF NOT EXISTS "endereco" TEXT;
     ALTER TABLE "Fornecedor" ADD COLUMN IF NOT EXISTS "contato" TEXT;
   `,
-  Ala: `
+    Ala: `
     CREATE TABLE IF NOT EXISTS "Ala" (
         "id" TEXT PRIMARY KEY,
         "nome" TEXT NOT NULL,
@@ -829,7 +829,7 @@ const ensureTableQuery = {
     ALTER TABLE "Ala" ADD COLUMN IF NOT EXISTS "descricao" TEXT;
     ALTER TABLE "Ala" ADD COLUMN IF NOT EXISTS "responsavel" TEXT;
   `,
-  PlantaoOcorrencia: `
+    PlantaoOcorrencia: `
     CREATE TABLE IF NOT EXISTS "PlantaoOcorrencia" (
         "id" TEXT PRIMARY KEY,
         "data_plantao" TEXT,
@@ -843,7 +843,7 @@ const ensureTableQuery = {
         "deleted_at" TEXT
     );
   `,
-  Visita: `
+    Visita: `
     CREATE TABLE IF NOT EXISTS "Visita" (
       "id" TEXT PRIMARY KEY,
       "pacienteId" TEXT NOT NULL,
@@ -877,7 +877,7 @@ const ensureTableQuery = {
     ALTER TABLE "Visita" ADD COLUMN IF NOT EXISTS "created_at" TEXT;
     ALTER TABLE "Visita" ADD COLUMN IF NOT EXISTS "deleted_at" TEXT;
   `,
-  HistoricoSeparacaoConsolidada: `
+    HistoricoSeparacaoConsolidada: `
     CREATE TABLE IF NOT EXISTS "HistoricoSeparacaoConsolidada" (
       "id" TEXT PRIMARY KEY,
       "baixa_grupo_id" TEXT,
@@ -914,7 +914,7 @@ const ensureTableQuery = {
     ALTER TABLE "HistoricoSeparacaoConsolidada" ADD COLUMN IF NOT EXISTS "revertido_em" TEXT;
     ALTER TABLE "HistoricoSeparacaoConsolidada" ADD COLUMN IF NOT EXISTS "revertido_por" TEXT;
   `,
-  SSEstudoSocial: `
+    SSEstudoSocial: `
     CREATE TABLE IF NOT EXISTS "SSEstudoSocial" (
       "id" TEXT PRIMARY KEY,
       "paciente_id" TEXT NOT NULL,
@@ -940,7 +940,7 @@ const ensureTableQuery = {
       "deleted_at" TEXT
     );
   `,
-  SSAtendimento: `
+    SSAtendimento: `
     CREATE TABLE IF NOT EXISTS "SSAtendimento" (
       "id" TEXT PRIMARY KEY,
       "paciente_id" TEXT NOT NULL,
@@ -962,7 +962,7 @@ const ensureTableQuery = {
       "deleted_at" TEXT
     );
   `,
-  SSVisita: `
+    SSVisita: `
     CREATE TABLE IF NOT EXISTS "SSVisita" (
       "id" TEXT PRIMARY KEY,
       "paciente_id" TEXT NOT NULL,
@@ -986,7 +986,7 @@ const ensureTableQuery = {
       "deleted_at" TEXT
     );
   `,
-  SSEncaminhamento: `
+    SSEncaminhamento: `
     CREATE TABLE IF NOT EXISTS "SSEncaminhamento" (
       "id" TEXT PRIMARY KEY,
       "paciente_id" TEXT NOT NULL,
@@ -1004,7 +1004,7 @@ const ensureTableQuery = {
       "deleted_at" TEXT
     );
   `,
-  SSBeneficio: `
+    SSBeneficio: `
     CREATE TABLE IF NOT EXISTS "SSBeneficio" (
       "id" TEXT PRIMARY KEY,
       "paciente_id" TEXT NOT NULL,
@@ -1022,7 +1022,7 @@ const ensureTableQuery = {
       "deleted_at" TEXT
     );
   `,
-  SSAlta: `
+    SSAlta: `
     CREATE TABLE IF NOT EXISTS "SSAlta" (
       "id" TEXT PRIMARY KEY,
       "paciente_id" TEXT NOT NULL,
@@ -1039,7 +1039,7 @@ const ensureTableQuery = {
       "deleted_at" TEXT
     );
   `,
-  NIRSolicitacao: `
+    NIRSolicitacao: `
     CREATE TABLE IF NOT EXISTS "NIRSolicitacao" (
       "id" TEXT PRIMARY KEY,
       "paciente_id" TEXT,
@@ -1060,7 +1060,7 @@ const ensureTableQuery = {
       "deleted_at" TEXT
     );
   `,
-  NIRFila: `
+    NIRFila: `
     CREATE TABLE IF NOT EXISTS "NIRFila" (
       "id" TEXT PRIMARY KEY,
       "paciente_id" TEXT,
@@ -1076,7 +1076,7 @@ const ensureTableQuery = {
       "deleted_at" TEXT
     );
   `,
-  NIRTransferencia: `
+    NIRTransferencia: `
     CREATE TABLE IF NOT EXISTS "NIRTransferencia" (
       "id" TEXT PRIMARY KEY,
       "paciente_id" TEXT,
@@ -1096,7 +1096,7 @@ const ensureTableQuery = {
       "deleted_at" TEXT
     );
   `,
-  NIRAlta: `
+    NIRAlta: `
     CREATE TABLE IF NOT EXISTS "NIRAlta" (
       "id" TEXT PRIMARY KEY,
       "paciente_id" TEXT,
@@ -1136,7 +1136,7 @@ const ensureTableQuery = {
     ALTER TABLE "NIRAlta" ADD COLUMN IF NOT EXISTS "origem_registro" TEXT;
     ALTER TABLE "NIRAlta" ADD COLUMN IF NOT EXISTS "updated_at" TEXT;
   `,
-  NIRBloqueio: `
+    NIRBloqueio: `
     CREATE TABLE IF NOT EXISTS "NIRBloqueio" (
       "id" TEXT PRIMARY KEY,
       "ala_nome" TEXT,
@@ -1151,7 +1151,7 @@ const ensureTableQuery = {
       "deleted_at" TEXT
     );
   `,
-  NIRRegulacaoExterna: `
+    NIRRegulacaoExterna: `
     CREATE TABLE IF NOT EXISTS "NIRRegulacaoExterna" (
       "id" TEXT PRIMARY KEY,
       "paciente_id" TEXT,
@@ -1171,7 +1171,7 @@ const ensureTableQuery = {
       "deleted_at" TEXT
     );
   `,
-  RecepcaoAtendimento: `
+    RecepcaoAtendimento: `
     CREATE TABLE IF NOT EXISTS "RecepcaoAtendimento" (
       "id" TEXT PRIMARY KEY,
       "codigo_atendimento" TEXT,
@@ -1220,7 +1220,7 @@ const ensureTableQuery = {
     ALTER TABLE "Paciente" ADD COLUMN IF NOT EXISTS "municipio" TEXT;
     ALTER TABLE "Paciente" ADD COLUMN IF NOT EXISTS "dataNascimento" TEXT;
   `,
-  AlertaRiscoPaciente: `
+    AlertaRiscoPaciente: `
     CREATE TABLE IF NOT EXISTS "AlertaRiscoPaciente" (
       "id" TEXT PRIMARY KEY,
       "paciente_id" TEXT NOT NULL,
@@ -1243,7 +1243,7 @@ const ensureTableQuery = {
       "deleted_at" TEXT
     );
   `,
-  ProtocoloContencao: `
+    ProtocoloContencao: `
     CREATE TABLE IF NOT EXISTS "ProtocoloContencao" (
       "id" TEXT PRIMARY KEY,
       "paciente_id" TEXT NOT NULL,
@@ -1268,7 +1268,7 @@ const ensureTableQuery = {
     );
     ALTER TABLE "Paciente" ADD COLUMN IF NOT EXISTS "alergias" TEXT;
   `,
-  TermoPertences: `
+    TermoPertences: `
     CREATE TABLE IF NOT EXISTS "TermoPertences" (
       "id" TEXT PRIMARY KEY,
       "codigo_termo" TEXT,
@@ -1295,7 +1295,7 @@ const ensureTableQuery = {
       "deleted_at" TEXT
     );
   `,
-  RestricaoVisita: `
+    RestricaoVisita: `
     CREATE TABLE IF NOT EXISTS "RestricaoVisita" (
       "id" TEXT PRIMARY KEY,
       "paciente_id" TEXT NOT NULL,
@@ -1314,7 +1314,7 @@ const ensureTableQuery = {
       "deleted_at" TEXT
     );
   `,
-  AgendaInternacao: `
+    AgendaInternacao: `
     CREATE TABLE IF NOT EXISTS "AgendaInternacao" (
       "id" TEXT PRIMARY KEY,
       "data_internacao" TEXT NOT NULL,
@@ -1340,64 +1340,64 @@ const ensureTableQuery = {
 
 // Versão do conjunto de colunas acima. Ao acrescentar colunas em
 // `ensureTableQuery`, troque a data: os terminais reaplicam o lote uma vez.
-const VERSAO_SCHEMA = "2026-12-05-codigo-numerico";
+const VERSAO_SCHEMA = "2026-12-08-separacao-v2";
 const schemaGarantido = new Set();
 
 /** O erro é "coluna/tabela não existe" (vale tentar corrigir o schema)? */
 function ehErroDeSchema(erro) {
-  const texto = String((erro && erro.message) || erro || "");
-  return /42P01|42703|undefined_column|undefined_table|column .* does not exist|relation .* does not exist|não existe|nao existe/i.test(
-    texto
-  );
+    const texto = String((erro && erro.message) || erro || "");
+    return /42P01|42703|undefined_column|undefined_table|column .* does not exist|relation .* does not exist|não existe|nao existe/i.test(
+        texto
+    );
 }
 
 async function autoEnsureTable(entityName) {
-  const query = ensureTableQuery[entityName];
-  if (!query) return;
+    const query = ensureTableQuery[entityName];
+    if (!query) return;
 
-  // Antes, cada `list()` de Medicamento reexecutava o lote inteiro de ALTER
-  // TABLE (191 comandos por boot em cada terminal). Além de lento, um erro no
-  // meio do lote deixa o schema em estado imprevisível.
-  const chave = `zorion_schema_${VERSAO_SCHEMA}_${entityName}`;
-  try {
-    if (schemaGarantido.has(entityName) || localStorage.getItem(chave) === "ok") return;
-  } catch (e) {}
-
-  const { ip, dbName, password } = getPgConfig();
-  if (ip && dbName) {
+    // Antes, cada `list()` de Medicamento reexecutava o lote inteiro de ALTER
+    // TABLE (191 comandos por boot em cada terminal). Além de lento, um erro no
+    // meio do lote deixa o schema em estado imprevisível.
+    const chave = `zorion_schema_${VERSAO_SCHEMA}_${entityName}`;
     try {
-      // 1. Tenta executar o lote inteiro de uma única vez (rápido e sem abrir dezenas de conexões TCP)
-      await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
-      schemaGarantido.add(entityName);
-      try { localStorage.setItem(chave, "ok"); } catch (e) {}
-    } catch(batchErr) {
-      // 2. Se falhar em lote, executa individualmente com proteção
-      try {
-        const statements = query.split(';').map(s => s.trim()).filter(s => s.length > 0);
-        for (const stmt of statements) {
-          try {
-            await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: stmt });
-          } catch (e) {
-            // Ignora silenciosamente se a coluna/tabela já existir
-          }
+        if (schemaGarantido.has(entityName) || localStorage.getItem(chave) === "ok") return;
+    } catch (e) { }
+
+    const { ip, dbName, password } = getPgConfig();
+    if (ip && dbName) {
+        try {
+            // 1. Tenta executar o lote inteiro de uma única vez (rápido e sem abrir dezenas de conexões TCP)
+            await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
+            schemaGarantido.add(entityName);
+            try { localStorage.setItem(chave, "ok"); } catch (e) { }
+        } catch (batchErr) {
+            // 2. Se falhar em lote, executa individualmente com proteção
+            try {
+                const statements = query.split(';').map(s => s.trim()).filter(s => s.length > 0);
+                for (const stmt of statements) {
+                    try {
+                        await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: stmt });
+                    } catch (e) {
+                        // Ignora silenciosamente se a coluna/tabela já existir
+                    }
+                }
+                schemaGarantido.add(entityName);
+                try { localStorage.setItem(chave, "ok"); } catch (e) { }
+            } catch (e) {
+                console.warn(`[db.js] autoEnsureTable falhou para ${entityName}:`, e);
+            }
         }
-        schemaGarantido.add(entityName);
-        try { localStorage.setItem(chave, "ok"); } catch (e) {}
-      } catch(e) {
-        console.warn(`[db.js] autoEnsureTable falhou para ${entityName}:`, e);
-      }
     }
-  }
 }
 
 export async function ensureAllCoreTables() {
-  const chaveGlobal = `zorion_schema_all_${VERSAO_SCHEMA}`;
-  try {
-    if (localStorage.getItem(chaveGlobal) === "ok") return;
-  } catch (e) {}
+    const chaveGlobal = `zorion_schema_all_${VERSAO_SCHEMA}`;
+    try {
+        if (localStorage.getItem(chaveGlobal) === "ok") return;
+    } catch (e) { }
 
-  const { ip, dbName } = getPgConfig();
-  if (!ip || !dbName) return;
+    const { ip, dbName } = getPgConfig();
+    if (!ip || !dbName) return;
 
   // Cria todas as tabelas do sistema automaticamente apenas na 1ª instalação (ou ao atualizar VERSAO_SCHEMA)
   const prioridade = [
@@ -1421,96 +1421,105 @@ export async function ensureAllCoreTables() {
     "TermoPertences",
     "RestricaoVisita",
     "AgendaInternacao",
+    "ChamadoTI",
+    "ChamadoTIInteracao",
+    "BaseConhecimentoTI",
+    "TILogOperacao",
+    "ConfigTI",
+    "SeparacaoPaciente",
+    "SeparacaoUnidade",
+    "SeparacaoMovimentacao",
+    "SeparacaoImpressao",
   ];
   const todas = [
     ...prioridade.filter((k) => ensureTableQuery[k]),
     ...Object.keys(ensureTableQuery).filter((k) => !prioridade.includes(k)),
   ];
 
-  for (const ent of todas) {
-    try {
-      await autoEnsureTable(ent);
-    } catch (e) {
-      console.warn(`[db.js] Falha ao auto-assegurar tabela ${ent}:`, e);
+    for (const ent of todas) {
+        try {
+            await autoEnsureTable(ent);
+        } catch (e) {
+            console.warn(`[db.js] Falha ao auto-assegurar tabela ${ent}:`, e);
+        }
     }
-  }
 
-  try {
-    localStorage.setItem(chaveGlobal, "ok");
-  } catch (e) {}
+    try {
+        localStorage.setItem(chaveGlobal, "ok");
+    } catch (e) { }
 }
 
 let hasSanitizedMedicamentos = false;
 async function sanitizeMedicamentosDb(ip, dbName, password) {
-  const chaveSan = `zorion_sanitized_meds_${VERSAO_SCHEMA}`;
-  try {
-    if (hasSanitizedMedicamentos || localStorage.getItem(chaveSan) === "ok") {
-      hasSanitizedMedicamentos = true;
-      return;
+    const chaveSan = `zorion_sanitized_meds_${VERSAO_SCHEMA}`;
+    try {
+        if (hasSanitizedMedicamentos || localStorage.getItem(chaveSan) === "ok") {
+            hasSanitizedMedicamentos = true;
+            return;
+        }
+    } catch (e) { }
+    hasSanitizedMedicamentos = true;
+    try {
+        const stmts = [
+            `UPDATE "Medicamento" SET "apresentacao" = 'AMPOLA 1 ML' WHERE UPPER(TRIM("apresentacao")) IN ('AMPOLA 1ML', 'AMPOLA 1 ML', 'AMPOLA1ML')`,
+            `UPDATE "Medicamento" SET "apresentacao" = 'AMPOLA 2 ML' WHERE UPPER(TRIM("apresentacao")) IN ('AMPOLA 2ML', 'AMPOLA 2 ML', 'AMPOLA2ML')`,
+            `UPDATE "Medicamento" SET "apresentacao" = 'AMPOLA 5 ML' WHERE UPPER(TRIM("apresentacao")) IN ('AMPOLA 5ML', 'AMPOLA 5 ML', 'AMPOLA5ML')`,
+            `UPDATE "Medicamento" SET "apresentacao" = 'AMPOLA 10 ML' WHERE UPPER(TRIM("apresentacao")) IN ('AMPOLA 10ML', 'AMPOLA 10 ML', 'AMPOLA10ML')`,
+            `UPDATE "Medicamento" SET "apresentacao" = 'AMPOLA 20 ML' WHERE UPPER(TRIM("apresentacao")) IN ('AMPOLA 20ML', 'AMPOLA 20 ML', 'AMPOLA20ML')`,
+            `UPDATE "Medicamento" SET "apresentacao" = 'AMPOLA 0,25 ML' WHERE UPPER(TRIM("apresentacao")) IN ('AMPOLA 0.25 ML', 'AMPOLA 0,25ML', 'AMPOLA 0.25ML', 'AMPOLA 0,25 ML')`,
+            `UPDATE "Medicamento" SET "apresentacao" = 'AMPOLA 2,5 ML' WHERE UPPER(TRIM("apresentacao")) IN ('AMPOLA 2.5 ML', 'AMPOLA 2,5ML', 'AMPOLA 2.5ML', 'AMPOLA 2,5 ML')`,
+            `UPDATE "Medicamento" SET "apresentacao" = 'FRASCO 100 ML' WHERE UPPER(TRIM("apresentacao")) IN ('FRASCO 100ML', 'FRASCO 100 ML', 'FRASCO100ML')`,
+            `UPDATE "Medicamento" SET "apresentacao" = 'FRASCO 50 ML' WHERE UPPER(TRIM("apresentacao")) IN ('FRASCO 50ML', 'FRASCO 50 ML')`,
+            `UPDATE "Medicamento" SET "apresentacao" = 'FRASCO 10 ML' WHERE UPPER(TRIM("apresentacao")) IN ('FRASCO 10ML', 'FRASCO 10 ML')`,
+            `UPDATE "Medicamento" SET "apresentacao" = 'FRASCO 5 ML' WHERE UPPER(TRIM("apresentacao")) IN ('FRASCO 5ML', 'FRASCO 5 ML')`,
+            `UPDATE "Medicamento" SET "apresentacao" = 'COMPRIMIDO' WHERE "apresentacao" IS NULL OR TRIM("apresentacao") = ''`
+        ];
+        for (const q of stmts) {
+            await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: q }).catch(() => { });
+        }
+        try { localStorage.setItem(chaveSan, "ok"); } catch (e) { }
+    } catch (err) {
+        console.warn("Erro ao higienizar apresentações no Postgres:", err);
     }
-  } catch (e) {}
-  hasSanitizedMedicamentos = true;
-  try {
-    const stmts = [
-      `UPDATE "Medicamento" SET "apresentacao" = 'AMPOLA 1 ML' WHERE UPPER(TRIM("apresentacao")) IN ('AMPOLA 1ML', 'AMPOLA 1 ML', 'AMPOLA1ML')`,
-      `UPDATE "Medicamento" SET "apresentacao" = 'AMPOLA 2 ML' WHERE UPPER(TRIM("apresentacao")) IN ('AMPOLA 2ML', 'AMPOLA 2 ML', 'AMPOLA2ML')`,
-      `UPDATE "Medicamento" SET "apresentacao" = 'AMPOLA 5 ML' WHERE UPPER(TRIM("apresentacao")) IN ('AMPOLA 5ML', 'AMPOLA 5 ML', 'AMPOLA5ML')`,
-      `UPDATE "Medicamento" SET "apresentacao" = 'AMPOLA 10 ML' WHERE UPPER(TRIM("apresentacao")) IN ('AMPOLA 10ML', 'AMPOLA 10 ML', 'AMPOLA10ML')`,
-      `UPDATE "Medicamento" SET "apresentacao" = 'AMPOLA 20 ML' WHERE UPPER(TRIM("apresentacao")) IN ('AMPOLA 20ML', 'AMPOLA 20 ML', 'AMPOLA20ML')`,
-      `UPDATE "Medicamento" SET "apresentacao" = 'AMPOLA 0,25 ML' WHERE UPPER(TRIM("apresentacao")) IN ('AMPOLA 0.25 ML', 'AMPOLA 0,25ML', 'AMPOLA 0.25ML', 'AMPOLA 0,25 ML')`,
-      `UPDATE "Medicamento" SET "apresentacao" = 'AMPOLA 2,5 ML' WHERE UPPER(TRIM("apresentacao")) IN ('AMPOLA 2.5 ML', 'AMPOLA 2,5ML', 'AMPOLA 2.5ML', 'AMPOLA 2,5 ML')`,
-      `UPDATE "Medicamento" SET "apresentacao" = 'FRASCO 100 ML' WHERE UPPER(TRIM("apresentacao")) IN ('FRASCO 100ML', 'FRASCO 100 ML', 'FRASCO100ML')`,
-      `UPDATE "Medicamento" SET "apresentacao" = 'FRASCO 50 ML' WHERE UPPER(TRIM("apresentacao")) IN ('FRASCO 50ML', 'FRASCO 50 ML')`,
-      `UPDATE "Medicamento" SET "apresentacao" = 'FRASCO 10 ML' WHERE UPPER(TRIM("apresentacao")) IN ('FRASCO 10ML', 'FRASCO 10 ML')`,
-      `UPDATE "Medicamento" SET "apresentacao" = 'FRASCO 5 ML' WHERE UPPER(TRIM("apresentacao")) IN ('FRASCO 5ML', 'FRASCO 5 ML')`,
-      `UPDATE "Medicamento" SET "apresentacao" = 'COMPRIMIDO' WHERE "apresentacao" IS NULL OR TRIM("apresentacao") = ''`
-    ];
-    for (const q of stmts) {
-      await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: q }).catch(() => {});
-    }
-    try { localStorage.setItem(chaveSan, "ok"); } catch (e) {}
-  } catch (err) {
-    console.warn("Erro ao higienizar apresentações no Postgres:", err);
-  }
 }
 
 let hasSanitizedPrescricoes = false;
 async function sanitizePrescricoesDb(ip, dbName, password) {
-  const chaveSan = `zorion_sanitized_presc_${VERSAO_SCHEMA}`;
-  try {
-    if (hasSanitizedPrescricoes || localStorage.getItem(chaveSan) === "ok") {
-      hasSanitizedPrescricoes = true;
-      return;
-    }
-  } catch (e) {}
-  hasSanitizedPrescricoes = true;
-  try {
-    const stmts = [
-      // 1. Vincula prescrições com pacienteId corrompido '[object Object]' ou vazio pelo prontuário do paciente se existir
-      `UPDATE "PrescricaoPaciente" SET "pacienteId" = p."id", "pacienteNome" = p."nome"
+    const chaveSan = `zorion_sanitized_presc_${VERSAO_SCHEMA}`;
+    try {
+        if (hasSanitizedPrescricoes || localStorage.getItem(chaveSan) === "ok") {
+            hasSanitizedPrescricoes = true;
+            return;
+        }
+    } catch (e) { }
+    hasSanitizedPrescricoes = true;
+    try {
+        const stmts = [
+            // 1. Vincula prescrições com pacienteId corrompido '[object Object]' ou vazio pelo prontuário do paciente se existir
+            `UPDATE "PrescricaoPaciente" SET "pacienteId" = p."id", "pacienteNome" = p."nome"
        FROM "Paciente" p
        WHERE ("PrescricaoPaciente"."pacienteId" = '[object Object]' OR "PrescricaoPaciente"."pacienteId" IS NULL OR "PrescricaoPaciente"."pacienteId" = '')
          AND "PrescricaoPaciente"."prontuario" IS NOT NULL AND "PrescricaoPaciente"."prontuario" != ''
          AND "PrescricaoPaciente"."prontuario" = p."prontuario"`,
-      // 2. Vincula prescrições com pacienteId corrompido pelo nome do paciente se existir
-      `UPDATE "PrescricaoPaciente" SET "pacienteId" = p."id", "prontuario" = p."prontuario"
+            // 2. Vincula prescrições com pacienteId corrompido pelo nome do paciente se existir
+            `UPDATE "PrescricaoPaciente" SET "pacienteId" = p."id", "prontuario" = p."prontuario"
        FROM "Paciente" p
        WHERE ("PrescricaoPaciente"."pacienteId" = '[object Object]' OR "PrescricaoPaciente"."pacienteId" IS NULL OR "PrescricaoPaciente"."pacienteId" = '')
          AND "PrescricaoPaciente"."pacienteNome" IS NOT NULL AND "PrescricaoPaciente"."pacienteNome" != '' AND "PrescricaoPaciente"."pacienteNome" != 'Paciente não informado'
          AND LOWER(TRIM("PrescricaoPaciente"."pacienteNome")) = LOWER(TRIM(p."nome"))`,
-      // 3. Remove prescrições fantasmas inválidas e órfãs que não puderam ser associadas
-      `DELETE FROM "PrescricaoPaciente" 
+            // 3. Remove prescrições fantasmas inválidas e órfãs que não puderam ser associadas
+            `DELETE FROM "PrescricaoPaciente" 
        WHERE "pacienteId" = '[object Object]' 
          AND ("pacienteNome" = 'Paciente não informado' OR "pacienteNome" IS NULL OR "pacienteNome" = '')
          AND ("prontuario" IS NULL OR "prontuario" = '')`
-    ];
-    for (const q of stmts) {
-      await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: q }).catch(() => {});
+        ];
+        for (const q of stmts) {
+            await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: q }).catch(() => { });
+        }
+        try { localStorage.setItem(chaveSan, "ok"); } catch (e) { }
+    } catch (err) {
+        console.warn("Erro ao higienizar prescrições no Postgres:", err);
     }
-    try { localStorage.setItem(chaveSan, "ok"); } catch (e) {}
-  } catch (err) {
-    console.warn("Erro ao higienizar prescrições no Postgres:", err);
-  }
 }
 
 // ─── Proxy de entidade - 100% Postgres ───────────────────────────────────
@@ -1520,22 +1529,22 @@ async function sanitizePrescricoesDb(ip, dbName, password) {
  * texto puro nunca é gravado nem devolvido ao restante do app.
  */
 async function prepararDadosUsuario(entityName, data) {
-  if (entityName !== "Usuario" || !data || typeof data.senha !== "string") {
-    return data;
-  }
+    if (entityName !== "Usuario" || !data || typeof data.senha !== "string") {
+        return data;
+    }
 
-  const senha = data.senha;
-  if (!senha || senha.startsWith("$argon2")) return data;
+    const senha = data.senha;
+    if (!senha || senha.startsWith("$argon2")) return data;
 
-  const hash = await invoke("hash_password", { senha });
-  return { ...data, senha: hash };
+    const hash = await invoke("hash_password", { senha });
+    return { ...data, senha: hash };
 }
 
 function retornoUsuario(entityName, registro) {
-  if (entityName !== "Usuario") return registro;
-  const copia = { ...registro };
-  delete copia.senha;
-  return copia;
+    if (entityName !== "Usuario") return registro;
+    const copia = { ...registro };
+    delete copia.senha;
+    return copia;
 }
 
 // ─── Modo manutenção (somente leitura) controlado pela TI ─────────────────────────
@@ -1543,550 +1552,603 @@ function retornoUsuario(entityName, registro) {
 // e nas tabelas necessárias para abrir chamados e registrar auditoria.
 let modoManutencaoSomenteLeitura = false;
 const TABELAS_LIBERADAS_MANUTENCAO = new Set([
-  "Auditoria",
-  "ChamadoTI",
-  "ChamadoTIInteracao",
-  "NotificacaoFarmacia",
-  "TILogOperacao",
-  "ConfigTI",
+    "Auditoria",
+    "ChamadoTI",
+    "ChamadoTIInteracao",
+    "NotificacaoFarmacia",
+    "TILogOperacao",
+    "ConfigTI",
 ]);
 
 export function setModoManutencaoSomenteLeitura(ativo) {
-  modoManutencaoSomenteLeitura = Boolean(ativo);
+    modoManutencaoSomenteLeitura = Boolean(ativo);
 }
 
-function garantirEscritaPermitida(entityName) {
-  if (!modoManutencaoSomenteLeitura) return;
-  if (TABELAS_LIBERADAS_MANUTENCAO.has(entityName)) return;
-  if (import.meta.env?.VITE_ZORION_EDITION === "ti") return;
-  throw new Error(
-    "Sistema em manutenção programada (somente leitura). Aguarde a liberação pela equipe de TI."
-  );
+export function garantirEscritaPermitida(entityName) {
+    if (!modoManutencaoSomenteLeitura) return;
+    if (TABELAS_LIBERADAS_MANUTENCAO.has(entityName)) return;
+    if (import.meta.env?.VITE_ZORION_EDITION === "ti") return;
+    throw new Error(
+        "Sistema em manutenção programada (somente leitura). Aguarde a liberação pela equipe de TI."
+    );
 }
 
 const createEntityProxy = (entityName) => ({
-  list: async (orderBy) => {
-    const { ip, dbName, password } = getPgConfig();
-    if (entityName === "Medicamento" && !hasSanitizedMedicamentos) {
-      await sanitizeMedicamentosDb(ip, dbName, password);
-    }
-    if (entityName === "PrescricaoPaciente" && !hasSanitizedPrescricoes) {
-      await sanitizePrescricoesDb(ip, dbName, password);
-    }
-    let query =
-      entityName === "Usuario"
-        ? `SELECT ${USUARIO_COLUNAS_SEGURAS} FROM "Usuario"`
-        : `SELECT * FROM "${entityName}"`;
-    
-    const deletedColTables = ["Medicamento", "Lote", "MedicamentoEtiqueta", "Entrada", "Saida", "Emprestimo", "Fornecedor", "Ala", "Categoria", "InventarioItem", "Usuario", "PlantaoOcorrencia", "Visita"];
-    if (deletedColTables.includes(entityName)) {
-        query += ` WHERE deleted_at IS NULL`;
-    }
-
-    if (orderBy) {
-      let orderClean = orderBy.replace(/[^a-zA-Z0-9_-]/g, "");
-      if (orderClean === "-created_date" || orderClean === "created_date") {
-          orderClean = orderClean.replace("created_date", "created_at");
-      }
-      
-      const isDesc = orderClean.startsWith('-');
-      const colName = isDesc ? orderClean.substring(1) : orderClean;
-      query += ` ORDER BY "${colName}" ${isDesc ? 'DESC' : 'ASC'}`;
-    }
-    
-    try {
-      const data = await invoke("query_postgres", { ip, dbName, user: pgUser(), password, query });
-      if (entityName === "Medicamento" && Array.isArray(data)) {
-        return data.map(m => ({
-          ...m,
-          apresentacao: (m.apresentacao && m.apresentacao.trim()) ? m.apresentacao.trim() : "COMPRIMIDO"
-        }));
-      }
-      if (entityName === "PrescricaoPaciente" && Array.isArray(data)) {
-        return data.map(pr => ({
-          ...pr,
-          pacienteId: pr.pacienteId || pr.paciente_id || pr.pacienteid || "",
-          medicamentoId: pr.medicamentoId || pr.medicamento_id || pr.medicamentoid || "",
-          status: pr.status || "Ativa"
-        }));
-      }
-      return data;
-    } catch (e) {
-      await autoEnsureTable(entityName);
-      try {
-        const retryData = await invoke("query_postgres", { ip, dbName, user: pgUser(), password, query });
-        if (entityName === "Medicamento" && Array.isArray(retryData)) {
-          return retryData.map(m => ({
-            ...m,
-            apresentacao: (m.apresentacao && m.apresentacao.trim()) ? m.apresentacao.trim() : "COMPRIMIDO"
-          }));
+    list: async (orderBy) => {
+        const { ip, dbName, password } = getPgConfig();
+        if (entityName === "Medicamento" && !hasSanitizedMedicamentos) {
+            await sanitizeMedicamentosDb(ip, dbName, password);
         }
-        if (entityName === "PrescricaoPaciente" && Array.isArray(retryData)) {
-          return retryData.map(pr => ({
-            ...pr,
-            pacienteId: pr.pacienteId || pr.paciente_id || pr.pacienteid || "",
-            medicamentoId: pr.medicamentoId || pr.medicamento_id || pr.medicamentoid || "",
-            status: pr.status || "Ativa"
-          }));
+        if (entityName === "PrescricaoPaciente" && !hasSanitizedPrescricoes) {
+            await sanitizePrescricoesDb(ip, dbName, password);
         }
-        return retryData;
-      } catch (retryErr) {
-        console.error(`Erro ao listar ${entityName} do Postgres:`, retryErr, "Query:", query);
-        throw retryErr;
-      }
-    }
-  },
+        let query =
+            entityName === "Usuario"
+                ? `SELECT ${USUARIO_COLUNAS_SEGURAS} FROM "Usuario"`
+                : `SELECT * FROM "${entityName}"`;
 
-  get: async (id) => {
-    const { ip, dbName, password } = getPgConfig();
-    const safeId = String(id ?? "").replace(/'/g, "''");
-    const query =
-      entityName === "Usuario"
-        ? `SELECT ${USUARIO_COLUNAS_SEGURAS} FROM "Usuario" WHERE "id" = '${safeId}'`
-        : `SELECT * FROM "${entityName}" WHERE "id" = '${safeId}'`;
-    try {
-      const data = await invoke("query_postgres", { ip, dbName, user: pgUser(), password, query });
-      if (data.length === 0) return null;
-      const item = data[0];
-      if (entityName === "Medicamento" && item) {
-        return {
-          ...item,
-          apresentacao: (item.apresentacao && item.apresentacao.trim()) ? item.apresentacao.trim() : "COMPRIMIDO"
-        };
-      }
-      if (entityName === "PrescricaoPaciente" && item) {
-        return {
-          ...item,
-          pacienteId: item.pacienteId || item.paciente_id || item.pacienteid || "",
-          medicamentoId: item.medicamentoId || item.medicamento_id || item.medicamentoid || "",
-          status: item.status || "Ativa"
-        };
-      }
-      return item;
-    } catch (e) {
-      await autoEnsureTable(entityName);
-      const data = await invoke("query_postgres", { ip, dbName, user: pgUser(), password, query });
-      if (data.length === 0) return null;
-      const item = data[0];
-      if (entityName === "Medicamento" && item) {
-        return {
-          ...item,
-          apresentacao: (item.apresentacao && item.apresentacao.trim()) ? item.apresentacao.trim() : "COMPRIMIDO"
-        };
-      }
-      if (entityName === "PrescricaoPaciente" && item) {
-        return {
-          ...item,
-          pacienteId: item.pacienteId || item.paciente_id || item.pacienteid || "",
-          medicamentoId: item.medicamentoId || item.medicamento_id || item.medicamentoid || "",
-          status: item.status || "Ativa"
-        };
-      }
-      return item;
-    }
-  },
-
-  create: async (data) => {
-    garantirEscritaPermitida(entityName);
-    const { ip, dbName, password } = getPgConfig();
-    const registro = { ...(await prepararDadosUsuario(entityName, data)) };
-    if (!registro.id) registro.id = crypto.randomUUID();
-    if (!registro.created_at) registro.created_at = new Date().toISOString();
-
-    const cols = Object.keys(registro).map(k => `"${k}"`).join(", ");
-    const vals = Object.values(registro).map(v => {
-      if (v === null || v === undefined || v === "") return "NULL";
-      if (typeof v === "boolean") return v ? "true" : "false";
-      if (typeof v === "number") return v.toString();
-      return `'${v.toString().replace(/'/g, "''")}'`;
-    }).join(", ");
-    
-    const query = `INSERT INTO "${entityName}" (${cols}) VALUES (${vals}); NOTIFY table_change, '${entityName}'; NOTIFY app_update, '${entityName}';`;
-    try {
-      await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
-      if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
-        await logAuditoria(entityName, 'Criar', registro.id, `Criação de registro`);
-      }
-      return retornoUsuario(entityName, registro);
-    } catch (e) {
-      // Só reaplica quando o problema é estrutura (coluna/tabela ausente).
-      // Em erro de rede/timeout o INSERT pode ter sido gravado: repetir aqui
-      // criava a segunda linha idêntica — uma das origens da duplicidade.
-      if (!ehErroDeSchema(e)) {
-        throw new Error(`${e} | QUERY: ${query}`);
-      }
-      await autoEnsureTable(entityName);
-      try {
-        await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
-        if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
-          await logAuditoria(entityName, 'Criar', registro.id, `Criação de registro`);
+        const deletedColTables = ["Medicamento", "Lote", "MedicamentoEtiqueta", "Entrada", "Saida", "Emprestimo", "Fornecedor", "Ala", "Categoria", "InventarioItem", "Usuario", "PlantaoOcorrencia", "Visita"];
+        if (deletedColTables.includes(entityName)) {
+            query += ` WHERE deleted_at IS NULL`;
         }
-        return retornoUsuario(entityName, registro);
-      } catch (finalErr) {
-        throw new Error(`${finalErr} | QUERY: ${query}`);
-      }
-    }
-  },
 
-  update: async (id, data) => {
-    garantirEscritaPermitida(entityName);
-    const { ip, dbName, password } = getPgConfig();
-    const registro = await prepararDadosUsuario(entityName, data);
-    
-    const updates = Object.keys(registro).filter(k => k !== "id").map(k => {
-      let v = registro[k];
-      let valStr;
-      if (v === null || v === undefined || v === "") valStr = "NULL";
-      else if (typeof v === "boolean") valStr = v ? "true" : "false";
-      else if (typeof v === "number") valStr = v.toString();
-      else valStr = `'${v.toString().replace(/'/g, "''")}'`;
-      return `"${k}" = ${valStr}`;
-    }).join(", ");
-    
-    if (!updates) return retornoUsuario(entityName, registro);
-
-    const query = `UPDATE "${entityName}" SET ${updates} WHERE "id" = '${id}'; NOTIFY table_change, '${entityName}'; NOTIFY app_update, '${entityName}';`;
-    try {
-      await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
-      if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
-        await logAuditoria(entityName, 'Atualizar', id, registro);
-      }
-      return retornoUsuario(entityName, registro);
-    } catch (e) {
-      // Só reaplica quando o problema é estrutura (coluna/tabela ausente).
-      // Em erro de rede/timeout o INSERT pode ter sido gravado: repetir aqui
-      // criava a segunda linha idêntica — uma das origens da duplicidade.
-      if (!ehErroDeSchema(e)) {
-        throw new Error(`${e} | QUERY: ${query}`);
-      }
-      await autoEnsureTable(entityName);
-      try {
-        await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
-        if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
-          await logAuditoria(entityName, 'Atualizar', id, registro);
-        }
-        return retornoUsuario(entityName, registro);
-      } catch (finalErr) {
-        throw new Error(`${finalErr} | QUERY: ${query}`);
-      }
-    }
-  },
-
-  delete: async (id) => {
-    garantirEscritaPermitida(entityName);
-    const { ip, dbName, password } = getPgConfig();
-    
-    const deletedColTables = ["Medicamento", "Lote", "Entrada", "Saida", "Emprestimo", "Fornecedor", "Ala", "Categoria", "InventarioItem", "Usuario"];
-    
-    let query;
-    if (deletedColTables.includes(entityName)) {
-        if (entityName === "Medicamento") {
-            // Soft delete Medicamento and cascade to Lote, InventarioItem, Saida, Entrada, Emprestimo
-            const queries = [
-                // Saida/Entrada NAO sao apagadas: o historico de movimentacao
-                // tem de sobreviver a exclusao do cadastro.
-                `UPDATE "InventarioItem" SET deleted_at = CURRENT_TIMESTAMP WHERE medicamento_id = '${id}'`,
-                `UPDATE "Lote" SET deleted_at = CURRENT_TIMESTAMP WHERE medicamento_id = '${id}'`,
-                `UPDATE "Medicamento" SET deleted_at = CURRENT_TIMESTAMP WHERE "id" = '${id}'`
-            ];
-            for (let q of queries) {
-                try { await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: q }); } catch (e) {}
+        if (orderBy) {
+            let orderClean = orderBy.replace(/[^a-zA-Z0-9_-]/g, "");
+            if (orderClean === "-created_date" || orderClean === "created_date") {
+                orderClean = orderClean.replace("created_date", "created_at");
             }
-            await logAuditoria(entityName, 'Excluir', id, `Exclusão em cascata do Medicamento`);
-            return;
-        } else if (entityName === "Lote") {
-            // Soft delete Lote and cascade
-            const queries = [
-                // Mantem Saida/Entrada: o historico fica visivel mesmo com o lote excluido.
-                `UPDATE "InventarioItem" SET deleted_at = CURRENT_TIMESTAMP WHERE lote_id = '${id}'`,
-                `UPDATE "Lote" SET deleted_at = CURRENT_TIMESTAMP WHERE "id" = '${id}'`
-            ];
-            for (let q of queries) {
-                try { await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: q }); } catch (e) {}
+
+            const isDesc = orderClean.startsWith('-');
+            const colName = isDesc ? orderClean.substring(1) : orderClean;
+            query += ` ORDER BY "${colName}" ${isDesc ? 'DESC' : 'ASC'}`;
+        }
+
+        try {
+            const data = await invoke("query_postgres", { ip, dbName, user: pgUser(), password, query });
+            if (entityName === "Medicamento" && Array.isArray(data)) {
+                return data.map(m => ({
+                    ...m,
+                    apresentacao: (m.apresentacao && m.apresentacao.trim()) ? m.apresentacao.trim() : "COMPRIMIDO"
+                }));
             }
-            await logAuditoria(entityName, 'Excluir', id, `Exclusão em cascata do Lote`);
-            return;
+            if (entityName === "PrescricaoPaciente" && Array.isArray(data)) {
+                return data.map(pr => ({
+                    ...pr,
+                    pacienteId: pr.pacienteId || pr.paciente_id || pr.pacienteid || "",
+                    medicamentoId: pr.medicamentoId || pr.medicamento_id || pr.medicamentoid || "",
+                    status: pr.status || "Ativa"
+                }));
+            }
+            return data;
+        } catch (e) {
+            await autoEnsureTable(entityName);
+            try {
+                const retryData = await invoke("query_postgres", { ip, dbName, user: pgUser(), password, query });
+                if (entityName === "Medicamento" && Array.isArray(retryData)) {
+                    return retryData.map(m => ({
+                        ...m,
+                        apresentacao: (m.apresentacao && m.apresentacao.trim()) ? m.apresentacao.trim() : "COMPRIMIDO"
+                    }));
+                }
+                if (entityName === "PrescricaoPaciente" && Array.isArray(retryData)) {
+                    return retryData.map(pr => ({
+                        ...pr,
+                        pacienteId: pr.pacienteId || pr.paciente_id || pr.pacienteid || "",
+                        medicamentoId: pr.medicamentoId || pr.medicamento_id || pr.medicamentoid || "",
+                        status: pr.status || "Ativa"
+                    }));
+                }
+                return retryData;
+            } catch (retryErr) {
+                console.error(`Erro ao listar ${entityName} do Postgres:`, retryErr, "Query:", query);
+                throw retryErr;
+            }
+        }
+    },
+
+    filter: async (criteria = {}, orderBy) => {
+      const entries = Object.entries(criteria || {}).filter(
+        ([k, v]) => /^[a-zA-Z0-9_]+$/.test(k) && v !== undefined
+      );
+      const cols =
+        entityName === "Usuario" ? USUARIO_COLUNAS_SEGURAS : "*";
+      const where = [];
+      const params = [];
+
+      const deletedColTables = [
+        "Medicamento", "Lote", "MedicamentoEtiqueta", "Entrada", "Saida",
+        "Emprestimo", "Fornecedor", "Ala", "Categoria", "InventarioItem",
+        "Usuario", "PlantaoOcorrencia", "Visita", "SeparacaoPaciente",
+        "SeparacaoUnidade", "SeparacaoMovimentacao", "SeparacaoImpressao",
+        "ChamadoTI", "ChamadoTIInteracao", "BaseConhecimentoTI",
+      ];
+      if (deletedColTables.includes(entityName)) {
+        where.push(`"deleted_at" IS NULL`);
+      }
+
+      for (const [k, v] of entries) {
+        if (v === null) {
+          where.push(`"${k}" IS NULL`);
         } else {
-            query = `UPDATE "${entityName}" SET deleted_at = CURRENT_TIMESTAMP WHERE "id" = '${id}'`;
+          params.push(v);
+          where.push(`"${k}" = $${params.length}`);
         }
-    } else {
-        query = `DELETE FROM "${entityName}" WHERE "id" = '${id}'`;
-    }
+      }
 
-    try {
-      await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
-      if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
-        await logAuditoria(entityName, 'Excluir', id, `Registro excluído com sucesso`);
-      }
-      return id;
-    } catch (e) {
-      // Só reaplica quando o problema é estrutura (coluna/tabela ausente).
-      // Em erro de rede/timeout o INSERT pode ter sido gravado: repetir aqui
-      // criava a segunda linha idêntica — uma das origens da duplicidade.
-      if (!ehErroDeSchema(e)) {
-        throw new Error(`${e} | QUERY: ${query}`);
-      }
-      await autoEnsureTable(entityName);
-      try {
-        await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
-        if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
-          await logAuditoria(entityName, 'Excluir', id, `Registro excluído com sucesso`);
+      let query = `SELECT ${cols} FROM "${entityName}"`;
+      if (where.length > 0) query += ` WHERE ${where.join(" AND ")}`;
+
+      if (orderBy) {
+        let orderClean = String(orderBy).replace(/[^a-zA-Z0-9_-]/g, "");
+        if (orderClean === "-created_date" || orderClean === "created_date") {
+          orderClean = orderClean.replace("created_date", "created_at");
         }
-        return id;
-      } catch (finalErr) {
-        throw new Error(`${finalErr} | QUERY: ${query}`);
+        if (orderClean.startsWith("-")) {
+          query += ` ORDER BY "${orderClean.slice(1)}" DESC`;
+        } else if (orderClean) {
+          query += ` ORDER BY "${orderClean}" ASC`;
+        }
       }
-    }
-  },
+
+      try {
+        return (await invoke("query_postgres_params", { query, params })) || [];
+      } catch (e) {
+        if (!ehErroDeSchema(e)) throw e;
+        await autoEnsureTable(entityName);
+        return (await invoke("query_postgres_params", { query, params })) || [];
+      }
+    },
+
+    get: async (id) => {
+        const { ip, dbName, password } = getPgConfig();
+        const safeId = String(id ?? "").replace(/'/g, "''");
+        const query =
+            entityName === "Usuario"
+                ? `SELECT ${USUARIO_COLUNAS_SEGURAS} FROM "Usuario" WHERE "id" = '${safeId}'`
+                : `SELECT * FROM "${entityName}" WHERE "id" = '${safeId}'`;
+        try {
+            const data = await invoke("query_postgres", { ip, dbName, user: pgUser(), password, query });
+            if (data.length === 0) return null;
+            const item = data[0];
+            if (entityName === "Medicamento" && item) {
+                return {
+                    ...item,
+                    apresentacao: (item.apresentacao && item.apresentacao.trim()) ? item.apresentacao.trim() : "COMPRIMIDO"
+                };
+            }
+            if (entityName === "PrescricaoPaciente" && item) {
+                return {
+                    ...item,
+                    pacienteId: item.pacienteId || item.paciente_id || item.pacienteid || "",
+                    medicamentoId: item.medicamentoId || item.medicamento_id || item.medicamentoid || "",
+                    status: item.status || "Ativa"
+                };
+            }
+            return item;
+        } catch (e) {
+            await autoEnsureTable(entityName);
+            const data = await invoke("query_postgres", { ip, dbName, user: pgUser(), password, query });
+            if (data.length === 0) return null;
+            const item = data[0];
+            if (entityName === "Medicamento" && item) {
+                return {
+                    ...item,
+                    apresentacao: (item.apresentacao && item.apresentacao.trim()) ? item.apresentacao.trim() : "COMPRIMIDO"
+                };
+            }
+            if (entityName === "PrescricaoPaciente" && item) {
+                return {
+                    ...item,
+                    pacienteId: item.pacienteId || item.paciente_id || item.pacienteid || "",
+                    medicamentoId: item.medicamentoId || item.medicamento_id || item.medicamentoid || "",
+                    status: item.status || "Ativa"
+                };
+            }
+            return item;
+        }
+    },
+
+    create: async (data) => {
+        garantirEscritaPermitida(entityName);
+        const { ip, dbName, password } = getPgConfig();
+        const registro = { ...(await prepararDadosUsuario(entityName, data)) };
+        if (!registro.id) registro.id = crypto.randomUUID();
+        if (!registro.created_at) registro.created_at = new Date().toISOString();
+
+        const cols = Object.keys(registro).map(k => `"${k}"`).join(", ");
+        const vals = Object.values(registro).map(v => {
+            if (v === null || v === undefined || v === "") return "NULL";
+            if (typeof v === "boolean") return v ? "true" : "false";
+            if (typeof v === "number") return v.toString();
+            return `'${v.toString().replace(/'/g, "''")}'`;
+        }).join(", ");
+
+        const query = `INSERT INTO "${entityName}" (${cols}) VALUES (${vals}); NOTIFY table_change, '${entityName}'; NOTIFY app_update, '${entityName}';`;
+        try {
+            await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
+            if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
+                await logAuditoria(entityName, 'Criar', registro.id, `Criação de registro`);
+            }
+            return retornoUsuario(entityName, registro);
+        } catch (e) {
+            // Só reaplica quando o problema é estrutura (coluna/tabela ausente).
+            // Em erro de rede/timeout o INSERT pode ter sido gravado: repetir aqui
+            // criava a segunda linha idêntica — uma das origens da duplicidade.
+            if (!ehErroDeSchema(e)) {
+                throw new Error(`${e} | QUERY: ${query}`);
+            }
+            await autoEnsureTable(entityName);
+            try {
+                await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
+                if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
+                    await logAuditoria(entityName, 'Criar', registro.id, `Criação de registro`);
+                }
+                return retornoUsuario(entityName, registro);
+            } catch (finalErr) {
+                throw new Error(`${finalErr} | QUERY: ${query}`);
+            }
+        }
+    },
+
+    update: async (id, data) => {
+        garantirEscritaPermitida(entityName);
+        const { ip, dbName, password } = getPgConfig();
+        const registro = await prepararDadosUsuario(entityName, data);
+
+        const updates = Object.keys(registro).filter(k => k !== "id").map(k => {
+            let v = registro[k];
+            let valStr;
+            if (v === null || v === undefined || v === "") valStr = "NULL";
+            else if (typeof v === "boolean") valStr = v ? "true" : "false";
+            else if (typeof v === "number") valStr = v.toString();
+            else valStr = `'${v.toString().replace(/'/g, "''")}'`;
+            return `"${k}" = ${valStr}`;
+        }).join(", ");
+
+        if (!updates) return retornoUsuario(entityName, registro);
+
+        const query = `UPDATE "${entityName}" SET ${updates} WHERE "id" = '${id}'; NOTIFY table_change, '${entityName}'; NOTIFY app_update, '${entityName}';`;
+        try {
+            await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
+            if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
+                await logAuditoria(entityName, 'Atualizar', id, registro);
+            }
+            return retornoUsuario(entityName, registro);
+        } catch (e) {
+            // Só reaplica quando o problema é estrutura (coluna/tabela ausente).
+            // Em erro de rede/timeout o INSERT pode ter sido gravado: repetir aqui
+            // criava a segunda linha idêntica — uma das origens da duplicidade.
+            if (!ehErroDeSchema(e)) {
+                throw new Error(`${e} | QUERY: ${query}`);
+            }
+            await autoEnsureTable(entityName);
+            try {
+                await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
+                if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
+                    await logAuditoria(entityName, 'Atualizar', id, registro);
+                }
+                return retornoUsuario(entityName, registro);
+            } catch (finalErr) {
+                throw new Error(`${finalErr} | QUERY: ${query}`);
+            }
+        }
+    },
+
+    delete: async (id) => {
+        garantirEscritaPermitida(entityName);
+        const { ip, dbName, password } = getPgConfig();
+
+        const deletedColTables = ["Medicamento", "Lote", "Entrada", "Saida", "Emprestimo", "Fornecedor", "Ala", "Categoria", "InventarioItem", "Usuario"];
+
+        let query;
+        if (deletedColTables.includes(entityName)) {
+            if (entityName === "Medicamento") {
+                // Soft delete Medicamento and cascade to Lote, InventarioItem, Saida, Entrada, Emprestimo
+                const queries = [
+                    // Saida/Entrada NAO sao apagadas: o historico de movimentacao
+                    // tem de sobreviver a exclusao do cadastro.
+                    `UPDATE "InventarioItem" SET deleted_at = CURRENT_TIMESTAMP WHERE medicamento_id = '${id}'`,
+                    `UPDATE "Lote" SET deleted_at = CURRENT_TIMESTAMP WHERE medicamento_id = '${id}'`,
+                    `UPDATE "Medicamento" SET deleted_at = CURRENT_TIMESTAMP WHERE "id" = '${id}'`
+                ];
+                for (let q of queries) {
+                    try { await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: q }); } catch (e) { }
+                }
+                await logAuditoria(entityName, 'Excluir', id, `Exclusão em cascata do Medicamento`);
+                return;
+            } else if (entityName === "Lote") {
+                // Soft delete Lote and cascade
+                const queries = [
+                    // Mantem Saida/Entrada: o historico fica visivel mesmo com o lote excluido.
+                    `UPDATE "InventarioItem" SET deleted_at = CURRENT_TIMESTAMP WHERE lote_id = '${id}'`,
+                    `UPDATE "Lote" SET deleted_at = CURRENT_TIMESTAMP WHERE "id" = '${id}'`
+                ];
+                for (let q of queries) {
+                    try { await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: q }); } catch (e) { }
+                }
+                await logAuditoria(entityName, 'Excluir', id, `Exclusão em cascata do Lote`);
+                return;
+            } else {
+                query = `UPDATE "${entityName}" SET deleted_at = CURRENT_TIMESTAMP WHERE "id" = '${id}'`;
+            }
+        } else {
+            query = `DELETE FROM "${entityName}" WHERE "id" = '${id}'`;
+        }
+
+        try {
+            await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
+            if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
+                await logAuditoria(entityName, 'Excluir', id, `Registro excluído com sucesso`);
+            }
+            return id;
+        } catch (e) {
+            // Só reaplica quando o problema é estrutura (coluna/tabela ausente).
+            // Em erro de rede/timeout o INSERT pode ter sido gravado: repetir aqui
+            // criava a segunda linha idêntica — uma das origens da duplicidade.
+            if (!ehErroDeSchema(e)) {
+                throw new Error(`${e} | QUERY: ${query}`);
+            }
+            await autoEnsureTable(entityName);
+            try {
+                await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
+                if (['Medicamento', 'Saida', 'Entrada', 'Emprestimo', 'Usuario', 'PrescricaoPaciente'].includes(entityName)) {
+                    await logAuditoria(entityName, 'Excluir', id, `Registro excluído com sucesso`);
+                }
+                return id;
+            } catch (finalErr) {
+                throw new Error(`${finalErr} | QUERY: ${query}`);
+            }
+        }
+    },
 });
 
 // ─── Exportações ──────────────────────────────────────────────────────────────
 
 export async function registrarAuditoria(acao, entidade, entidadeId, detalhes) {
-  try {
-    const user = JSON.parse(localStorage.getItem("pharma_user") || "null");
-    const userName = user ? (user.nome || user.login || "Sistema") : "Sistema";
-    const auditId = crypto.randomUUID();
-    const now = new Date().toISOString();
-    const safeDetalhes =
-      typeof detalhes === "object" ? serializarDetalhes(detalhes) : detalhes || "";
+    try {
+        const user = JSON.parse(localStorage.getItem("pharma_user") || "null");
+        const userName = user ? (user.nome || user.login || "Sistema") : "Sistema";
+        const auditId = crypto.randomUUID();
+        const now = new Date().toISOString();
+        const safeDetalhes =
+            typeof detalhes === "object" ? serializarDetalhes(detalhes) : detalhes || "";
 
-    if (!isConfigured()) return;
-    await autoEnsureTable("Auditoria");
-    await invoke("execute_postgres_params", {
-      query: `INSERT INTO "Auditoria" ("id", "acao", "entidade", "entidade_id", "detalhes", "usuario", "data_hora", "created_at")
+        if (!isConfigured()) return;
+        await autoEnsureTable("Auditoria");
+        await invoke("execute_postgres_params", {
+            query: `INSERT INTO "Auditoria" ("id", "acao", "entidade", "entidade_id", "detalhes", "usuario", "data_hora", "created_at")
               VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      params: [
-        auditId,
-        acao,
-        entidade,
-        entidadeId || "",
-        safeDetalhes,
-        userName,
-        now,
-        now,
-      ],
-    });
-  } catch (e) {
-    console.warn("[db.js] Falha ao registrar auditoria:", e);
-  }
+            params: [
+                auditId,
+                acao,
+                entidade,
+                entidadeId || "",
+                safeDetalhes,
+                userName,
+                now,
+                now,
+            ],
+        });
+    } catch (e) {
+        console.warn("[db.js] Falha ao registrar auditoria:", e);
+    }
 }
 
 export function buildInsertSql(entityName, data) {
-  const item = { ...data };
-  if (!item.id) item.id = crypto.randomUUID();
-  if (!item.created_at) item.created_at = new Date().toISOString();
+    const item = { ...data };
+    if (!item.id) item.id = crypto.randomUUID();
+    if (!item.created_at) item.created_at = new Date().toISOString();
 
-  const cols = Object.keys(item).map(k => `"${k}"`).join(", ");
-  const vals = Object.values(item).map(v => {
-    if (v === null || v === undefined || v === "") return "NULL";
-    if (typeof v === "boolean") return v ? "true" : "false";
-    if (typeof v === "number") return v.toString();
-    return `'${String(v).replace(/'/g, "''")}'`;
-  }).join(", ");
+    const cols = Object.keys(item).map(k => `"${k}"`).join(", ");
+    const vals = Object.values(item).map(v => {
+        if (v === null || v === undefined || v === "") return "NULL";
+        if (typeof v === "boolean") return v ? "true" : "false";
+        if (typeof v === "number") return v.toString();
+        return `'${String(v).replace(/'/g, "''")}'`;
+    }).join(", ");
 
-  return `INSERT INTO "${entityName}" (${cols}) VALUES (${vals});`;
+    return `INSERT INTO "${entityName}" (${cols}) VALUES (${vals});`;
 }
 
 export function buildUpdateSql(entityName, id, data) {
-  const updates = Object.keys(data).filter(k => k !== "id").map(k => {
-    const v = data[k];
-    let valStr;
-    if (v === null || v === undefined || v === "") valStr = "NULL";
-    else if (typeof v === "boolean") valStr = v ? "true" : "false";
-    else if (typeof v === "number") valStr = v.toString();
-    else valStr = `'${String(v).replace(/'/g, "''")}'`;
-    return `"${k}" = ${valStr}`;
-  }).join(", ");
+    const updates = Object.keys(data).filter(k => k !== "id").map(k => {
+        const v = data[k];
+        let valStr;
+        if (v === null || v === undefined || v === "") valStr = "NULL";
+        else if (typeof v === "boolean") valStr = v ? "true" : "false";
+        else if (typeof v === "number") valStr = v.toString();
+        else valStr = `'${String(v).replace(/'/g, "''")}'`;
+        return `"${k}" = ${valStr}`;
+    }).join(", ");
 
-  if (!updates) return "";
-  return `UPDATE "${entityName}" SET ${updates} WHERE "id" = '${id}';`;
+    if (!updates) return "";
+    return `UPDATE "${entityName}" SET ${updates} WHERE "id" = '${id}';`;
 }
 
 export async function batchExecuteSql(statements = [], { auditAction = null, auditEntity = "Saida", auditDetails = "" } = {}) {
-  const { ip, dbName, password } = getPgConfig();
-  if (!ip || !dbName) throw new Error("Postgres não configurado.");
+    const { ip, dbName, password } = getPgConfig();
+    if (!ip || !dbName) throw new Error("Postgres não configurado.");
 
-  const validStmts = statements
-    .map(s => (typeof s === "string" ? s.trim() : ""))
-    .filter(s => s.length > 0 && s !== ";");
+    const validStmts = statements
+        .map(s => (typeof s === "string" ? s.trim() : ""))
+        .filter(s => s.length > 0 && s !== ";");
 
-  if (validStmts.length === 0) return 0;
+    if (validStmts.length === 0) return 0;
 
-  // Se houver auditoria consolidada para o lote inteiro
-  if (auditAction) {
-    try {
-      const user = JSON.parse(localStorage.getItem("pharma_user") || "null");
-      const userName = user ? (user.nome || user.login || "Sistema") : "Sistema";
-      const auditId = crypto.randomUUID();
-      const now = new Date().toISOString();
-      const safeDetails = String(auditDetails || "").replace(/'/g, "''");
-      validStmts.push(
-        `INSERT INTO "Auditoria" ("id", "acao", "entidade", "entidade_id", "detalhes", "usuario", "data_hora", "created_at") VALUES ('${auditId}', '${auditAction}', '${auditEntity}', '', '${safeDetails}', '${userName}', '${now}', '${now}');`
-      );
-    } catch (e) {
-      console.warn("[db.js] Erro ao anexar auditoria ao lote:", e);
-    }
-  }
-
-  // Notificações únicas de sincronização no final da transação
-  validStmts.push(`NOTIFY table_change, '${auditEntity || "Saida"}';`);
-  validStmts.push(`NOTIFY app_update, '${auditEntity || "Saida"}';`);
-
-  const fullTransaction = `BEGIN;\n${validStmts.map(s => s.endsWith(";") ? s : `${s};`).join("\n")}\nCOMMIT;`;
-
-  try {
-    return await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: fullTransaction });
-  } catch (err) {
-    console.warn("[db.js] Falha na transação batch. Assegurando estrutura de colunas e reexecutando...", err);
-    const tabelas = ["Saida", "Medicamento", "Lote", "Paciente", "PrescricaoPaciente", "Auditoria", "TransferenciaPendente", "PedidoSatelite"];
-    for (const tbl of tabelas) {
-      if (fullTransaction.includes(`"${tbl}"`)) {
+    // Se houver auditoria consolidada para o lote inteiro
+    if (auditAction) {
         try {
-          await autoEnsureTable(tbl);
-        } catch (tableErr) {
-          console.warn(`[db.js] Falha ao verificar tabela ${tbl}:`, tableErr);
+            const user = JSON.parse(localStorage.getItem("pharma_user") || "null");
+            const userName = user ? (user.nome || user.login || "Sistema") : "Sistema";
+            const auditId = crypto.randomUUID();
+            const now = new Date().toISOString();
+            const safeDetails = String(auditDetails || "").replace(/'/g, "''");
+            validStmts.push(
+                `INSERT INTO "Auditoria" ("id", "acao", "entidade", "entidade_id", "detalhes", "usuario", "data_hora", "created_at") VALUES ('${auditId}', '${auditAction}', '${auditEntity}', '', '${safeDetails}', '${userName}', '${now}', '${now}');`
+            );
+        } catch (e) {
+            console.warn("[db.js] Erro ao anexar auditoria ao lote:", e);
         }
-      }
     }
-    // Tenta reexecutar após garantir todas as colunas
-    return await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: fullTransaction });
-  }
+
+    // Notificações únicas de sincronização no final da transação
+    validStmts.push(`NOTIFY table_change, '${auditEntity || "Saida"}';`);
+    validStmts.push(`NOTIFY app_update, '${auditEntity || "Saida"}';`);
+
+    const fullTransaction = `BEGIN;\n${validStmts.map(s => s.endsWith(";") ? s : `${s};`).join("\n")}\nCOMMIT;`;
+
+    try {
+        return await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: fullTransaction });
+    } catch (err) {
+        console.warn("[db.js] Falha na transação batch. Assegurando estrutura de colunas e reexecutando...", err);
+        const tabelas = ["Saida", "Medicamento", "Lote", "Paciente", "PrescricaoPaciente", "Auditoria", "TransferenciaPendente", "PedidoSatelite"];
+        for (const tbl of tabelas) {
+            if (fullTransaction.includes(`"${tbl}"`)) {
+                try {
+                    await autoEnsureTable(tbl);
+                } catch (tableErr) {
+                    console.warn(`[db.js] Falha ao verificar tabela ${tbl}:`, tableErr);
+                }
+            }
+        }
+        // Tenta reexecutar após garantir todas as colunas
+        return await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query: fullTransaction });
+    }
 }
 
 export async function executeRawSql(query) {
-  const { ip, dbName, password } = getPgConfig();
-  if (!ip || !dbName) throw new Error("Postgres não configurado.");
-  return await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
+    const { ip, dbName, password } = getPgConfig();
+    if (!ip || !dbName) throw new Error("Postgres não configurado.");
+    return await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
 }
 
 export const db = {
-  executeRaw: executeRawSql,
-  batchExecute: batchExecuteSql,
-  ensureTables: ensureAllCoreTables,
-  buildInsertSql,
-  buildUpdateSql,
-  logAction: registrarAuditoria,
-  entities: {
-    Medicamento: createEntityProxy("Medicamento"),
-    Lote: createEntityProxy("Lote"),
-    MedicamentoEtiqueta: createEntityProxy("MedicamentoEtiqueta"),
-    Entrada: createEntityProxy("Entrada"),
-    Saida: createEntityProxy("Saida"),
-    Fornecedor: createEntityProxy("Fornecedor"),
-    Ala: createEntityProxy("Ala"),
-    Emprestimo: createEntityProxy("Emprestimo"),
-    Categoria: createEntityProxy("Categoria"),
-    Inventario: createEntityProxy("Inventario"),
-    InventarioItem: createEntityProxy("InventarioItem"),
-    Config: createEntityProxy("Config"),
-    CarrinhoPadronizacao: createEntityProxy("CarrinhoPadronizacao"),
-    CarrinhoEstoqueCentral: createEntityProxy("CarrinhoEstoqueCentral"),
-    CarrinhoEstoqueFisico: createEntityProxy("CarrinhoEstoqueFisico"),
-    CarrinhoMovimentacao: createEntityProxy("CarrinhoMovimentacao"),
-    Paciente: createEntityProxy("Paciente"),
-    PrescricaoPaciente: createEntityProxy("PrescricaoPaciente"),
-    PrescricaoCiclo: createEntityProxy("PrescricaoCiclo"),
-    PrescricaoEvento: createEntityProxy("PrescricaoEvento"),
-    Auditoria: createEntityProxy("Auditoria"),
-    TransferenciaPendente: createEntityProxy("TransferenciaPendente"),
-    PedidoSatelite: createEntityProxy("PedidoSatelite"),
-    Usuario: createEntityProxy("Usuario"),
-    GavetaPaciente: createEntityProxy("GavetaPaciente"),
-    Visita: createEntityProxy("Visita"),
-    NotificacaoFarmacia: createEntityProxy("NotificacaoFarmacia"),
-    HistoricoSeparacaoConsolidada: createEntityProxy("HistoricoSeparacaoConsolidada"),
-    Escala: createEntityProxy("Escala"),
-    EscalaItem: createEntityProxy("EscalaItem"),
-    EnfermagemChecagem: createEntityProxy("EnfermagemChecagem"),
-    EnfermagemSinalVital: createEntityProxy("EnfermagemSinalVital"),
-    EnfermagemBalancoHidrico: createEntityProxy("EnfermagemBalancoHidrico"),
-    EnfermagemPrescricaoCuidado: createEntityProxy("EnfermagemPrescricaoCuidado"),
-    EnfermagemChecagemCuidado: createEntityProxy("EnfermagemChecagemCuidado"),
-    EnfermagemAnotacao: createEntityProxy("EnfermagemAnotacao"),
-    EnfermagemPassagemPlantao: createEntityProxy("EnfermagemPassagemPlantao"),
-    TOEncaminhamento: createEntityProxy("TOEncaminhamento"),
-    TOAvaliacao: createEntityProxy("TOAvaliacao"),
-    TOEscala: createEntityProxy("TOEscala"),
-    TOEscalaResultado: createEntityProxy("TOEscalaResultado"),
-    TOPlanoTerapeutico: createEntityProxy("TOPlanoTerapeutico"),
-    TOMeta: createEntityProxy("TOMeta"),
-    TOAgendamento: createEntityProxy("TOAgendamento"),
-    TOSessao: createEntityProxy("TOSessao"),
-    TOEvolucao: createEntityProxy("TOEvolucao"),
-    TOGrupo: createEntityProxy("TOGrupo"),
-    TOGrupoSessao: createEntityProxy("TOGrupoSessao"),
-    TOPrescencaGrupo: createEntityProxy("TOPresencaGrupo"),
-    TOVisitaDomiciliar: createEntityProxy("TOVisitaDomiciliar"),
-    TOAdaptacao: createEntityProxy("TOAdaptacao"),
-    TOPlanoAlta: createEntityProxy("TOPlanoAlta"),
-    TOAnexo: createEntityProxy("TOAnexo"),
-    SSEstudoSocial: createEntityProxy("SSEstudoSocial"),
-    SSAtendimento: createEntityProxy("SSAtendimento"),
-    SSVisita: createEntityProxy("SSVisita"),
-    SSEncaminhamento: createEntityProxy("SSEncaminhamento"),
-    SSBeneficio: createEntityProxy("SSBeneficio"),
-    SSAlta: createEntityProxy("SSAlta"),
-    NIRSolicitacao: createEntityProxy("NIRSolicitacao"),
-    NIRFila: createEntityProxy("NIRFila"),
-    NIRTransferencia: createEntityProxy("NIRTransferencia"),
-    NIRAlta: createEntityProxy("NIRAlta"),
-    NIRBloqueio: createEntityProxy("NIRBloqueio"),
-    NIRRegulacaoExterna: createEntityProxy("NIRRegulacaoExterna"),
-    RecepcaoAtendimento: createEntityProxy("RecepcaoAtendimento"),
-    AlertaRiscoPaciente: createEntityProxy("AlertaRiscoPaciente"),
-    ProtocoloContencao: createEntityProxy("ProtocoloContencao"),
-    TermoPertences: createEntityProxy("TermoPertences"),
-    RestricaoVisita: createEntityProxy("RestricaoVisita"),
-    AgendaInternacao: createEntityProxy("AgendaInternacao"),
-    ChamadoTI: createEntityProxy("ChamadoTI"),
-    ChamadoTIInteracao: createEntityProxy("ChamadoTIInteracao"),
-    BaseConhecimentoTI: createEntityProxy("BaseConhecimentoTI"),
-    TILogOperacao: createEntityProxy("TILogOperacao"),
-    ConfigTI: createEntityProxy("ConfigTI"),
-    SeparacaoPaciente: createEntityProxy("SeparacaoPaciente"),
-    SeparacaoUnidade: createEntityProxy("SeparacaoUnidade"),
-    SeparacaoMovimentacao: createEntityProxy("SeparacaoMovimentacao"),
-    SeparacaoImpressao: createEntityProxy("SeparacaoImpressao")
-  }
+    executeRaw: executeRawSql,
+    batchExecute: batchExecuteSql,
+    ensureTables: ensureAllCoreTables,
+    buildInsertSql,
+    buildUpdateSql,
+    logAction: registrarAuditoria,
+    entities: {
+        Medicamento: createEntityProxy("Medicamento"),
+        Lote: createEntityProxy("Lote"),
+        MedicamentoEtiqueta: createEntityProxy("MedicamentoEtiqueta"),
+        Entrada: createEntityProxy("Entrada"),
+        Saida: createEntityProxy("Saida"),
+        Fornecedor: createEntityProxy("Fornecedor"),
+        Ala: createEntityProxy("Ala"),
+        Emprestimo: createEntityProxy("Emprestimo"),
+        Categoria: createEntityProxy("Categoria"),
+        Inventario: createEntityProxy("Inventario"),
+        InventarioItem: createEntityProxy("InventarioItem"),
+        Config: createEntityProxy("Config"),
+        CarrinhoPadronizacao: createEntityProxy("CarrinhoPadronizacao"),
+        CarrinhoEstoqueCentral: createEntityProxy("CarrinhoEstoqueCentral"),
+        CarrinhoEstoqueFisico: createEntityProxy("CarrinhoEstoqueFisico"),
+        CarrinhoMovimentacao: createEntityProxy("CarrinhoMovimentacao"),
+        Paciente: createEntityProxy("Paciente"),
+        PrescricaoPaciente: createEntityProxy("PrescricaoPaciente"),
+        PrescricaoCiclo: createEntityProxy("PrescricaoCiclo"),
+        PrescricaoEvento: createEntityProxy("PrescricaoEvento"),
+        Auditoria: createEntityProxy("Auditoria"),
+        TransferenciaPendente: createEntityProxy("TransferenciaPendente"),
+        PedidoSatelite: createEntityProxy("PedidoSatelite"),
+        Usuario: createEntityProxy("Usuario"),
+        GavetaPaciente: createEntityProxy("GavetaPaciente"),
+        Visita: createEntityProxy("Visita"),
+        NotificacaoFarmacia: createEntityProxy("NotificacaoFarmacia"),
+        HistoricoSeparacaoConsolidada: createEntityProxy("HistoricoSeparacaoConsolidada"),
+        Escala: createEntityProxy("Escala"),
+        EscalaItem: createEntityProxy("EscalaItem"),
+        EnfermagemChecagem: createEntityProxy("EnfermagemChecagem"),
+        EnfermagemSinalVital: createEntityProxy("EnfermagemSinalVital"),
+        EnfermagemBalancoHidrico: createEntityProxy("EnfermagemBalancoHidrico"),
+        EnfermagemPrescricaoCuidado: createEntityProxy("EnfermagemPrescricaoCuidado"),
+        EnfermagemChecagemCuidado: createEntityProxy("EnfermagemChecagemCuidado"),
+        EnfermagemAnotacao: createEntityProxy("EnfermagemAnotacao"),
+        EnfermagemPassagemPlantao: createEntityProxy("EnfermagemPassagemPlantao"),
+        TOEncaminhamento: createEntityProxy("TOEncaminhamento"),
+        TOAvaliacao: createEntityProxy("TOAvaliacao"),
+        TOEscala: createEntityProxy("TOEscala"),
+        TOEscalaResultado: createEntityProxy("TOEscalaResultado"),
+        TOPlanoTerapeutico: createEntityProxy("TOPlanoTerapeutico"),
+        TOMeta: createEntityProxy("TOMeta"),
+        TOAgendamento: createEntityProxy("TOAgendamento"),
+        TOSessao: createEntityProxy("TOSessao"),
+        TOEvolucao: createEntityProxy("TOEvolucao"),
+        TOGrupo: createEntityProxy("TOGrupo"),
+        TOGrupoSessao: createEntityProxy("TOGrupoSessao"),
+        TOPrescencaGrupo: createEntityProxy("TOPresencaGrupo"),
+        TOVisitaDomiciliar: createEntityProxy("TOVisitaDomiciliar"),
+        TOAdaptacao: createEntityProxy("TOAdaptacao"),
+        TOPlanoAlta: createEntityProxy("TOPlanoAlta"),
+        TOAnexo: createEntityProxy("TOAnexo"),
+        SSEstudoSocial: createEntityProxy("SSEstudoSocial"),
+        SSAtendimento: createEntityProxy("SSAtendimento"),
+        SSVisita: createEntityProxy("SSVisita"),
+        SSEncaminhamento: createEntityProxy("SSEncaminhamento"),
+        SSBeneficio: createEntityProxy("SSBeneficio"),
+        SSAlta: createEntityProxy("SSAlta"),
+        NIRSolicitacao: createEntityProxy("NIRSolicitacao"),
+        NIRFila: createEntityProxy("NIRFila"),
+        NIRTransferencia: createEntityProxy("NIRTransferencia"),
+        NIRAlta: createEntityProxy("NIRAlta"),
+        NIRBloqueio: createEntityProxy("NIRBloqueio"),
+        NIRRegulacaoExterna: createEntityProxy("NIRRegulacaoExterna"),
+        RecepcaoAtendimento: createEntityProxy("RecepcaoAtendimento"),
+        AlertaRiscoPaciente: createEntityProxy("AlertaRiscoPaciente"),
+        ProtocoloContencao: createEntityProxy("ProtocoloContencao"),
+        TermoPertences: createEntityProxy("TermoPertences"),
+        RestricaoVisita: createEntityProxy("RestricaoVisita"),
+        AgendaInternacao: createEntityProxy("AgendaInternacao"),
+        ChamadoTI: createEntityProxy("ChamadoTI"),
+        ChamadoTIInteracao: createEntityProxy("ChamadoTIInteracao"),
+        BaseConhecimentoTI: createEntityProxy("BaseConhecimentoTI"),
+        TILogOperacao: createEntityProxy("TILogOperacao"),
+        ConfigTI: createEntityProxy("ConfigTI"),
+        SeparacaoPaciente: createEntityProxy("SeparacaoPaciente"),
+        SeparacaoUnidade: createEntityProxy("SeparacaoUnidade"),
+        SeparacaoMovimentacao: createEntityProxy("SeparacaoMovimentacao"),
+        SeparacaoImpressao: createEntityProxy("SeparacaoImpressao")
+    }
 };
 
 export const PacienteService = {
-  update: (id, data) => db.entities.Paciente.update(id, data),
-  get: (id) => db.entities.Paciente.get(id),
-  list: (opts) => db.entities.Paciente.list(opts)
+    update: (id, data) => db.entities.Paciente.update(id, data),
+    get: (id) => db.entities.Paciente.get(id),
+    list: (opts) => db.entities.Paciente.list(opts)
 };
 
 export const AlaService = {
-  list: () => db.entities.Ala.list()
+    list: () => db.entities.Ala.list()
 };
 
 export const PrescricaoService = {
-  suspend: (id, motivo) => {
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const nowIso = new Date().toISOString();
-    return db.entities.PrescricaoPaciente.update(id, {
-      status: "Suspensa",
-      observacoes: motivo,
-      data_suspensao: nowIso,
-      dataFim: todayStr,
-    });
-  },
-  update: (id, data) => db.entities.PrescricaoPaciente.update(id, data),
-  list: (opts) => db.entities.PrescricaoPaciente.list(opts)
+    suspend: (id, motivo) => {
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const nowIso = new Date().toISOString();
+        return db.entities.PrescricaoPaciente.update(id, {
+            status: "Suspensa",
+            observacoes: motivo,
+            data_suspensao: nowIso,
+            dataFim: todayStr,
+        });
+    },
+    update: (id, data) => db.entities.PrescricaoPaciente.update(id, data),
+    list: (opts) => db.entities.PrescricaoPaciente.list(opts)
 };
 
 export const VisitaService = {
-  list: async ({ pacienteId } = {}) => {
-    try {
-      if (pacienteId) {
-        const res = await db.entities.Visita.filter({ pacienteId });
-        if (res && res.length) return res;
-      }
-      const all = await db.entities.Visita.list();
-      return pacienteId ? all.filter(v => v.pacienteId === pacienteId || v.paciente_id === pacienteId) : all;
-    } catch {
-      return [];
+    list: async ({ pacienteId } = {}) => {
+        try {
+            if (pacienteId) {
+                const res = await db.entities.Visita.filter({ pacienteId });
+                if (res && res.length) return res;
+            }
+            const all = await db.entities.Visita.list();
+            return pacienteId ? all.filter(v => v.pacienteId === pacienteId || v.paciente_id === pacienteId) : all;
+        } catch {
+            return [];
+        }
     }
-  }
 };

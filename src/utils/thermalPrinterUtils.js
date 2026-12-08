@@ -145,3 +145,4 @@ export function gerarCupomEscPosBytes(cupons = [], { larguraMm = 80 } = {}) {
 
   return bytes;
 }
+
