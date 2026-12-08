@@ -1765,6 +1765,25 @@ const createEntityProxy = (entityName) => ({
         if (!registro.id) registro.id = crypto.randomUUID();
         if (!registro.created_at) registro.created_at = new Date().toISOString();
 
+        if (entityName === "Medicamento" && !String(registro.codigo_base || "").trim()) {
+          try {
+            const rows = await invoke("query_postgres_params", {
+              query: `SELECT "codigo_base" FROM "Medicamento" WHERE "codigo_base" IS NOT NULL`,
+              params: [],
+            });
+            const usados = new Set((rows || []).map((r) => String(r.codigo_base || "").trim()));
+            for (let i = 0; i < 200; i += 1) {
+              const cand = String(1000 + Math.floor(Math.random() * 9000));
+              if (!usados.has(cand)) {
+                registro.codigo_base = cand;
+                break;
+              }
+            }
+          } catch {
+            registro.codigo_base = String(1000 + Math.floor(Math.random() * 9000));
+          }
+        }
+
         const cols = Object.keys(registro).map(k => `"${k}"`).join(", ");
         const vals = Object.values(registro).map(v => {
             if (v === null || v === undefined || v === "") return "NULL";

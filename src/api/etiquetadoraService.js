@@ -109,12 +109,34 @@ function ordenarLotes(lotes = []) {
   });
 }
 
+/** Garante que todo medicamento listado já possua um codigo_base de 4 dígitos único no banco. */
+async function garantirCodigosBaseAutomaticos(medicamentos = []) {
+  const usados = new Set(
+    medicamentos.map((m) => extrairCodigoBaseDoMedicamento(m)).filter(Boolean)
+  );
+  const semBase = medicamentos.filter((m) => !extrairCodigoBaseDoMedicamento(m));
+  if (semBase.length === 0) return medicamentos;
+
+  for (const med of semBase) {
+    const base = gerarCodigoBaseAleatorio(Array.from(usados));
+    usados.add(base);
+    med.codigo_base = base;
+    await invoke("execute_postgres_params", {
+      query: `UPDATE "Medicamento" SET "codigo_base" = $1 WHERE "id" = $2`,
+      params: [base, med.id],
+    }).catch(() => {});
+  }
+  return medicamentos;
+}
+
 /** Lista medicamentos com estoque central (e, opcionalmente, satélite). */
 export async function listarMedicamentosComEstoque(incluirSatelite = false) {
   const [medicamentos, lotes] = await Promise.all([
     db.entities.Medicamento.list("nome"),
     db.entities.Lote.list(),
   ]);
+
+  await garantirCodigosBaseAutomaticos(medicamentos);
 
   const lotesPorMedicamento = new Map();
   for (const lote of lotes) {
