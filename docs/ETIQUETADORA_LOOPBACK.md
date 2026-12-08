@@ -93,17 +93,21 @@ Na tela da Etiquetadora, a aba **Impressões por funcionário** mostra:
 O código unitizado também guarda `impresso_por_id` / `impresso_por_nome` da
 última impressão, exibidos na aba **Etiquetas recentes**.
 
-### Migração
+### Criação automática no banco
 
-Em bancos criados antes desta versão, aplique:
+Não é preciso rodar SQL: assim como as demais tabelas do sistema, a tabela
+`EtiquetaImpressao` e as colunas `impresso_por_id` / `impresso_por_nome` são
+criadas automaticamente pelo aplicativo no primeiro uso (após instalar a nova
+versão). O `VERSAO_SCHEMA` em `src/api/db.js` é trocado a cada mudança de
+schema, o que faz os terminais reaplicarem o lote uma única vez.
+
+O arquivo `database/migrations/2026_12_08_etiquetadora_impressoes.sql` fica
+apenas como referência/auditoria e para aplicação manual em suporte:
 
 ```bash
 psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO \
   -f database/migrations/2026_12_08_etiquetadora_impressoes.sql
 ```
-
-O app também tenta criar a tabela/colunas automaticamente (`ensureTable`), mas
-o script deixa o banco explícito e auditável.
 
 ## Quem pode acessar a Etiquetadora
 

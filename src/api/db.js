@@ -1377,7 +1377,7 @@ const ensureTableQuery = {
 
 // Versão do conjunto de colunas acima. Ao acrescentar colunas em
 // `ensureTableQuery`, troque a data: os terminais reaplicam o lote uma vez.
-const VERSAO_SCHEMA = "2026-12-08-etiquetagem-fluxo-v2";
+const VERSAO_SCHEMA = "2026-12-08-etiquetadora-impressoes-v3";
 const schemaGarantido = new Set();
 
 export async function ensureTable(entityName, { forcar = false } = {}) {
@@ -1439,6 +1439,7 @@ export async function ensureAllCoreTables() {
     "Medicamento",
     "Lote",
     "MedicamentoEtiqueta",
+    "EtiquetaImpressao",
     "Paciente",
     "PrescricaoPaciente",
     "Entrada",

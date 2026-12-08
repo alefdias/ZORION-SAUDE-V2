@@ -4,7 +4,10 @@
 -- no próprio código unitizado quem fez a última impressão. Assim é possível
 -- auditar, por funcionário, quantas etiquetas foram impressas e quando.
 --
--- Aplique com o usuário postgres (dono das tabelas):
+-- NÃO é necessário rodar este arquivo: o próprio aplicativo cria a tabela e as
+-- colunas automaticamente no primeiro uso, como as demais tabelas do sistema
+-- (ensureTableQuery em src/api/db.js). Este SQL fica apenas como referência e
+-- para aplicação manual em casos de suporte/auditoria:
 --   psql -h IP_DO_SERVIDOR -U postgres -d NOME_DO_BANCO \
 --     -f database/migrations/2026_12_08_etiquetadora_impressoes.sql
 
