@@ -147,7 +147,16 @@ export function isPrescricaoAtiva(pr, hojeStr = format(new Date(), "yyyy-MM-dd")
   if (!pr) return false;
   const status = (pr.status || "Ativa").trim().toLowerCase();
   if (status !== "ativa" && status !== "ativo" && status !== "em andamento") return false;
-  if (pr.dataFim && pr.dataFim < hojeStr) return false;
+
+  // Só o `dataFim` era checado: uma prescrição com início futuro entrava na
+  // separação e na demanda da farmácia antes da hora. Agora a data de
+  // referência precisa estar dentro do período início–fim.
+  const inicio = String(pr.dataInicio || pr.data_inicio || "").slice(0, 10);
+  if (inicio && inicio > hojeStr) return false;
+
+  const fim = String(pr.dataFim || pr.data_fim || "").slice(0, 10);
+  if (fim && fim < hojeStr) return false;
+
   return true;
 }
 

@@ -181,6 +181,7 @@ export function NotificationBell({ activeSection }) {
     else if (path.includes("rh")) moduleKey = "rh";
     else if (path.includes("diretoria")) moduleKey = "diretoria";
     else if (path.includes("etiquetadora")) moduleKey = "etiquetadora";
+    else if (path.includes("separacao")) moduleKey = "separacao";
     else if (path.includes("responsaveltecnico")) moduleKey = "rt";
     else moduleKey = "estoque";
   }
@@ -190,8 +191,12 @@ export function NotificationBell({ activeSection }) {
   const isEnfermagem = moduleKey === "enfermagem";
   const isMedico = moduleKey === "medico";
   const isNir = moduleKey === "nir";
-  const receivesPrescNotifs = isSatelite || isEnfermagem || isMedico;
-  const shouldPlaySound = !muted && (isSatelite || isCentral || isEnfermagem || isNir);
+  const isSeparacao = moduleKey === "separacao";
+  // A Separação também precisa saber de prescrição nova/alterada/suspensa:
+  // é ela quem monta a grade e bipa as unidades daquele paciente.
+  const receivesPrescNotifs = isSatelite || isEnfermagem || isMedico || isSeparacao;
+  const shouldPlaySound =
+    !muted && (isSatelite || isCentral || isEnfermagem || isNir || isSeparacao);
 
   // Pedidos cancelados dispensados pela farmácia satélite
   const [dismissedCancelled, setDismissedCancelled] = useState(() => {
@@ -550,6 +555,8 @@ export function NotificationBell({ activeSection }) {
     ? "Notificações da Farmácia Satélite"
     : isEnfermagem
     ? "Notificações da Enfermagem"
+    : isSeparacao
+    ? "Notificações da Separação"
     : isNir
     ? "Notificações do NIR"
     : "Notificações";
@@ -587,7 +594,7 @@ export function NotificationBell({ activeSection }) {
             </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            {(isSatelite || isCentral || isEnfermagem || isNir) && (
+            {(isSatelite || isCentral || isEnfermagem || isNir || isSeparacao) && (
               <button
                 type="button"
                 onClick={toggleMute}
@@ -615,6 +622,8 @@ export function NotificationBell({ activeSection }) {
                 ? "Nenhuma prescrição médica pendente ou pedido aguardando conferência."
                 : isEnfermagem
                 ? "Nenhuma prescrição médica pendente."
+                : isSeparacao
+                ? "Nenhuma prescrição médica pendente para separação."
                 : isNir
                 ? "Nenhum paciente da Recepção aguardando acolhimento."
                 : "Nenhuma notificação para este módulo."}
@@ -695,6 +704,8 @@ export function NotificationBell({ activeSection }) {
                         ? "#/Medico"
                         : isEnfermagem
                         ? "#/Enfermagem"
+                        : isSeparacao
+                        ? "#/Separacao"
                         : "#/PacientesMedicao";
                     }}
                     className={`p-3 transition-colors cursor-pointer group relative ${

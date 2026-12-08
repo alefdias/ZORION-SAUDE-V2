@@ -6,8 +6,19 @@ import {
 
 const HORAS = ["06:00", "08:00", "14:00", "22:00"];
 
+/** Data LOCAL no formato YYYY-MM-DD (sem passar por UTC). */
+export function formatLocalDate(date = new Date()) {
+  const d = date instanceof Date ? date : new Date(date);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 export function hojeISO() {
-  return new Date().toISOString().slice(0, 10);
+  // `toISOString()` é UTC: em UTC-3, depois das 21h devolvia o dia seguinte e
+  // a prescrição nascia com início/fim adiantados em um dia.
+  return formatLocalDate(new Date());
 }
 
 export function addDaysISO(iso, days) {

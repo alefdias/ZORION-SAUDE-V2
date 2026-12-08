@@ -1,6 +1,11 @@
 import { db } from "@/api/db";
 import { ProntuarioService } from "@/api/prontuarioService";
 import {
+  normalizarStatus,
+  STATUS_CANCELADA,
+  STATUS_RESOLVIDA,
+} from "@/utils/notificacaoUtils";
+import {
   addDaysISO,
   coberturaDoPaciente,
   diasEntre,
@@ -52,6 +57,35 @@ export async function registrarEvento({
   }
 }
 
+/**
+ * Encerra as notificações pendentes de uma prescrição que foi substituída,
+ * suspensa ou reativada. Sem isso o sino da farmácia acumulava "Nova
+ * prescrição" + "Alterada" + "Suspensa" do mesmo item para sempre.
+ */
+async function resolverNotificacoesPendentes(prescricaoId) {
+  if (!prescricaoId) return 0;
+  try {
+    const todas = await db.entities.NotificacaoFarmacia.list("-created_at");
+    const pendentes = (todas || []).filter((n) => {
+      if (n.deleted_at) return false;
+      const vinculo = String(n.prescricao_id || n.prescricaoId || "");
+      if (vinculo !== String(prescricaoId)) return false;
+      const status = normalizarStatus(n.status);
+      return status !== STATUS_RESOLVIDA && status !== STATUS_CANCELADA;
+    });
+
+    await Promise.all(
+      pendentes.map((n) =>
+        db.entities.NotificacaoFarmacia.update(n.id, { status: STATUS_RESOLVIDA })
+      )
+    );
+    return pendentes.length;
+  } catch (error) {
+    console.warn("Não foi possível encerrar notificações antigas:", error);
+    return 0;
+  }
+}
+
 export async function notificarFarmacia({
   paciente,
   prescricao,
@@ -61,8 +95,11 @@ export async function notificarFarmacia({
   usuario,
 }) {
   try {
-    return await db.entities.NotificacaoFarmacia.create({
+    const notificacao = await db.entities.NotificacaoFarmacia.create({
       tipo,
+      prescricao_id: prescricao?.id || null,
+      medicamento_id:
+        prescricao?.medicamentoId || prescricao?.medicamento_id || null,
       pacienteId: paciente?.id || null,
       pacienteNome: paciente?.nome || null,
       prontuario: paciente?.prontuario || null,
@@ -77,9 +114,28 @@ export async function notificarFarmacia({
       prioridade,
       created_at: new Date().toISOString(),
     });
+    return { ok: true, notificacao };
   } catch (error) {
-    console.warn("Não foi possível notificar a farmácia:", error);
-    return null;
+    // A prescrição já foi salva: não dá para desfazer. Mas a falha não pode
+    // sumir em silêncio — registra no console e na auditoria e devolve ok:false
+    // para a tela avisar o médico.
+    console.error("Falha ao notificar a farmácia:", error);
+    try {
+      await db.logAction(
+        "Falha ao notificar",
+        "NotificacaoFarmacia",
+        prescricao?.id || null,
+        {
+          tipo,
+          paciente: paciente?.nome || null,
+          medicamento: prescricao?.medicamentoNome || null,
+          erro: String(error?.message || error),
+        }
+      );
+    } catch {
+      /* auditoria indisponível */
+    }
+    return { ok: false, erro: String(error?.message || error) };
   }
 }
 
@@ -95,7 +151,7 @@ export async function criarPrescricao({ payload, paciente, usuario }) {
     usuario,
   });
 
-  await notificarFarmacia({
+  const notificacao = await notificarFarmacia({
     paciente,
     prescricao,
     tipo: "Nova prescrição",
@@ -103,7 +159,7 @@ export async function criarPrescricao({ payload, paciente, usuario }) {
     usuario,
   });
 
-  return prescricao;
+  return { ...prescricao, _notificacaoFalhou: !notificacao.ok };
 }
 
 export async function alterarPrescricao({ original, payload, paciente, usuario, motivo }) {
@@ -136,7 +192,11 @@ export async function alterarPrescricao({ original, payload, paciente, usuario, 
     usuario,
   });
 
-  await notificarFarmacia({
+  // A prescrição original foi substituída: as pendências dela não fazem mais
+  // sentido no sino da farmácia.
+  await resolverNotificacoesPendentes(original.id);
+
+  const notificacao = await notificarFarmacia({
     paciente,
     prescricao: nova,
     tipo: "Prescrição alterada",
@@ -145,7 +205,7 @@ export async function alterarPrescricao({ original, payload, paciente, usuario, 
     usuario,
   });
 
-  return nova;
+  return { ...nova, _notificacaoFalhou: !notificacao.ok };
 }
 
 export async function listarCiclos({ pacienteId, prescricaoId } = {}) {
@@ -196,7 +256,9 @@ export async function suspenderPrescricao({ prescricao, paciente, usuario, motiv
     usuario,
   });
 
-  await notificarFarmacia({
+  await resolverNotificacoesPendentes(prescricao.id);
+
+  const notificacao = await notificarFarmacia({
     paciente,
     prescricao,
     tipo: "Prescrição suspensa",
@@ -204,6 +266,8 @@ export async function suspenderPrescricao({ prescricao, paciente, usuario, motiv
     prioridade: "Alta",
     usuario,
   });
+
+  return { _notificacaoFalhou: !notificacao.ok };
 }
 
 export async function reativarPrescricao({ prescricao, paciente, usuario, motivo }) {
@@ -224,13 +288,17 @@ export async function reativarPrescricao({ prescricao, paciente, usuario, motivo
     usuario,
   });
 
-  await notificarFarmacia({
+  await resolverNotificacoesPendentes(prescricao.id);
+
+  const notificacao = await notificarFarmacia({
     paciente,
     prescricao,
     tipo: "Prescrição reativada",
     motivo: "Prescrição reativada pelo médico. Avaliar novo ciclo.",
     usuario,
   });
+
+  return { _notificacaoFalhou: !notificacao.ok };
 }
 
 export async function programarCiclo({

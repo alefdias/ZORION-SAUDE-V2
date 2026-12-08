@@ -158,20 +158,53 @@ export async function definirCodigoBase(medicamentoId) {
     query: `SELECT "codigo_base" FROM "Medicamento" WHERE "codigo_base" IS NOT NULL`,
     params: [],
   });
-  const usados = (linhas || []).map((r) => r.codigo_base);
-  const base = gerarCodigoBaseAleatorio(usados);
+  const usados = (linhas || [])
+    .map((r) => normalizarCodigoBase(r.codigo_base))
+    .filter(Boolean);
 
-  await invoke("execute_postgres_params", {
-    query: `UPDATE "Medicamento" SET "codigo_base" = $1 WHERE "id" = $2`,
-    params: [base, id],
-  });
+  // Reserva atômica: só grava se o código ainda não pertence a outro
+  // medicamento. O índice único garante que duas estações nunca fiquem com o
+  // mesmo código-base; numa corrida, o UPDATE afeta 0 linhas (ou o índice
+  // rejeita com 23505) e tentamos outro código.
+  for (let tentativa = 0; tentativa < 10; tentativa += 1) {
+    const base = gerarCodigoBaseAleatorio(usados);
 
-  await db.logAction("Atualizar", "Medicamento", id, {
-    codigo_base: base,
-    origem: "etiquetadora",
-  });
+    let afetadas = 0;
+    try {
+      afetadas = await invoke("execute_postgres_params", {
+        query: `UPDATE "Medicamento" m
+                SET "codigo_base" = $1
+                WHERE m."id" = $2
+                  AND NOT EXISTS (
+                    SELECT 1 FROM "Medicamento" o
+                    WHERE o."codigo_base" = $1 AND o."id" <> m."id"
+                  )`,
+        params: [base, id],
+      });
+    } catch (err) {
+      const msg = String(err || "").toLowerCase();
+      if (msg.includes("23505") || msg.includes("unique") || msg.includes("duplicate")) {
+        usados.push(base);
+        continue;
+      }
+      throw err;
+    }
 
-  return base;
+    if (Number(afetadas) > 0) {
+      await db.logAction("Atualizar", "Medicamento", id, {
+        codigo_base: base,
+        origem: "etiquetadora",
+      });
+      return base;
+    }
+
+    // Outra estação reservou este código entre a leitura e o UPDATE.
+    usados.push(base);
+  }
+
+  throw new Error(
+    "Não foi possível reservar um código-base único. Tente novamente."
+  );
 }
 
 export async function proximaSequenciaMedicamento(medicamentoId) {

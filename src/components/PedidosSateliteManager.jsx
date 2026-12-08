@@ -20,6 +20,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { isLiquido, extrairVolumeMl, converterGotasParaMl, calcularDuracaoFrascoDias, DURACAO_PADRAO_FRASCO_DIAS } from "@/utils/liquidUtils";
 import { isPsicotropico, getPortaria344List } from "@/utils/mavUtils";
 import { formatarCodigoMedicamento } from "@/utils/medicamentoUtils";
+import { isPrescricaoAtiva } from "@/utils/prescricaoUtils";
 import { escapeHtml, printHtmlDocument } from "@/lib/printDocument";
 import {
   ShoppingCart,
@@ -158,12 +159,10 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
     const hojeStr = format(new Date(), "yyyy-MM-dd");
 
     const ativas = prescricoes.filter(p => {
-      // 1. Status check: aceita Ativa, Ativo (case-insensitive) ou sem status definido
-      const statusStr = String(p.status || "Ativa").trim().toLowerCase();
-      if (statusStr !== "ativa" && statusStr !== "ativo") return false;
-
-      // 1.1 Não incluir prescrições com período finalizado
-      if (p.dataFim && p.dataFim < hojeStr) return false;
+      // 1. Vigência: status ativo, já iniciada e ainda não finalizada.
+      // A regra fica centralizada em prescricaoUtils para não divergir da
+      // Separação e do acompanhamento do Médico.
+      if (!isPrescricaoAtiva(p, hojeStr)) return false;
 
       // 2. Paciente check
       const pacId = p.pacienteId || p.paciente_id || p.pacienteid;

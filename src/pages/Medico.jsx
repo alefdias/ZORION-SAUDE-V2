@@ -148,7 +148,8 @@ const DIAS_SEMANA_OPCOES = [
 ];
 
 function hoje() {
-  return new Date().toISOString().slice(0, 10);
+  // Data local: toISOString() é UTC e virava o dia às 21h em UTC-3.
+  return format(new Date(), "yyyy-MM-dd");
 }
 
 function fmtDate(value) {
@@ -701,21 +702,29 @@ export default function Medico() {
 
     setSaving(true);
     try {
+      let notificacaoFalhou = false;
       if (editingPresc) {
-        await alterarPrescricao({
+        const alterada = await alterarPrescricao({
           original: editingPresc,
           payload,
           paciente,
           usuario: doctor,
           motivo: alterReason,
         });
+        notificacaoFalhou = Boolean(alterada?._notificacaoFalhou);
         toast.success("Prescrição alterada. A farmácia foi notificada.");
       } else {
-        await criarPrescricao({ payload, paciente, usuario: doctor });
+        const criada = await criarPrescricao({ payload, paciente, usuario: doctor });
+        notificacaoFalhou = Boolean(criada?._notificacaoFalhou);
         toast.success(
           manterAberto
             ? "Prescrição salva! Selecione o próximo medicamento."
             : "Prescrição criada e enviada para a Farmácia Satélite."
+        );
+      }
+      if (notificacaoFalhou) {
+        toast.warning(
+          "Prescrição salva, mas a notificação da farmácia falhou. Avise a farmácia/satélite."
         );
       }
 
@@ -766,13 +775,18 @@ export default function Medico() {
           leito: suspendTarget.leito,
         };
 
-      await suspenderPrescricaoService({
+      const resultado = await suspenderPrescricaoService({
         prescricao: suspendTarget,
         paciente,
         usuario: doctor,
         motivo: suspendReason,
       });
       toast.success("Prescrição suspensa. A farmácia foi notificada.");
+      if (resultado?._notificacaoFalhou) {
+        toast.warning(
+          "Prescrição suspensa, mas a notificação da farmácia falhou. Avise a farmácia/satélite."
+        );
+      }
       setSuspendTarget(null);
       setSuspendReason("");
       queryClient.invalidateQueries({ queryKey: ["medico-prescricoes"] });

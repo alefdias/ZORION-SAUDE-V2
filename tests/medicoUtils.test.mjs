@@ -8,6 +8,7 @@ import {
   diasEntre,
   doseDiaria,
   dosesDaPrescricao,
+  formatLocalDate,
   hojeISO,
   quantidadeParaDias,
   tipoDoCiclo,
@@ -205,4 +206,13 @@ test("contagem de notificações", () => {
   assert.equal(resumo.urgentes, 1);
   assert.equal(resumo.porTipo.suspensao, 1);
   assert.equal(resumo.porTipo.nova, 1);
+});
+
+test("formatLocalDate não desloca o dia para UTC", () => {
+  // Datas locais construídas explicitamente: em UTC-3, o toISOString() do
+  // mesmo instante devolveria o dia seguinte depois das 21h.
+  assert.equal(formatLocalDate(new Date(2026, 0, 15)), "2026-01-15");
+  assert.equal(formatLocalDate(new Date(2026, 0, 15, 23, 30)), "2026-01-15");
+  assert.equal(formatLocalDate(new Date(2026, 11, 31, 22, 0)), "2026-12-31");
+  assert.equal(formatLocalDate(new Date(2026, 0, 1, 0, 5)), "2026-01-01");
 });

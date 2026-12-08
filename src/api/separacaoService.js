@@ -223,35 +223,77 @@ export async function biparUnidadeSeparacao({
       throw new Error(`Unidade ${etiqueta.codigo} não encontrada como ativa nesta separação.`);
     }
 
-    await invoke("execute_postgres_params", {
-      query: `UPDATE "MedicamentoEtiqueta" SET "situacao" = 'retirada', "retirada_em" = $1 WHERE "id" = $2`,
-      params: [agora, etiqueta.id],
+    // Retirada atômica (statement único com CTEs): a etiqueta só muda se a
+    // unidade ainda estiver ativa. Se qualquer guarda falhar, nem a etiqueta,
+    // nem a unidade, nem a movimentação são gravadas.
+    const movId = crypto.randomUUID();
+    const retiradaSql = `
+      WITH etq AS (
+        UPDATE "MedicamentoEtiqueta"
+        SET "situacao" = 'retirada', "retirada_em" = $1
+        WHERE "id" = $2
+          AND COALESCE("situacao", 'disponivel') = 'utilizada'
+          AND "separacao_id" = $16
+          AND EXISTS (
+            SELECT 1 FROM "SeparacaoUnidade"
+            WHERE "id" = $3 AND COALESCE("situacao", 'separada') = 'separada'
+          )
+        RETURNING "id"
+      ),
+      uni AS (
+        UPDATE "SeparacaoUnidade" u
+        SET "situacao" = 'retirada', "updated_at" = $1
+        FROM etq
+        WHERE u."id" = $3
+        RETURNING u."id"
+      ),
+      mov AS (
+        INSERT INTO "SeparacaoMovimentacao"
+          ("id","paciente_id","paciente_nome","medicamento_id","medicamento_nome",
+           "codigo_base","etiqueta_codigo","tipo","horario_administracao",
+           "data_operacao","hora_operacao","usuario_id","usuario_nome",
+           "prescricao_id","separacao_id","numero_lote","data_validade",
+           "situacao","detalhes","created_at")
+        SELECT $19,$4,$5,$6,$7,$8,$9,'retirada',$10,$11,$12,$13,$14,$15,$16,$17,$18,
+               'retirada','Retirada de unidade por alteração/redução de prescrição',$1
+        FROM etq
+        RETURNING "id"
+      )
+      SELECT (SELECT count(*) FROM etq)::int AS "etiquetas",
+             (SELECT count(*) FROM uni)::int AS "unidades",
+             (SELECT count(*) FROM mov)::int AS "movimentos";
+    `;
+    const retiradaRes = await invoke("query_postgres_params", {
+      query: retiradaSql,
+      params: [
+        agora,
+        etiqueta.id,
+        unidadeAlvo.id,
+        paciente.id,
+        paciente.nome || "",
+        etiqueta.medicamento_id || "",
+        etiqueta.medicamento_nome || "",
+        etiqueta.codigo_base || "",
+        etiqueta.codigo,
+        unidadeAlvo.horario || "",
+        dataOp,
+        horaOp,
+        operador.id,
+        operador.nome,
+        unidadeAlvo.prescricao_id || "",
+        sep.id,
+        etiqueta.numero_lote || "",
+        etiqueta.data_validade || "",
+        movId,
+      ],
     });
-    await db.entities.SeparacaoUnidade.update(unidadeAlvo.id, {
-      situacao: "retirada",
-      updated_at: agora,
-    });
-    await db.entities.SeparacaoMovimentacao.create({
-      paciente_id: paciente.id,
-      paciente_nome: paciente.nome || "",
-      medicamento_id: etiqueta.medicamento_id || "",
-      medicamento_nome: etiqueta.medicamento_nome || "",
-      codigo_base: etiqueta.codigo_base || "",
-      etiqueta_codigo: etiqueta.codigo,
-      tipo: "retirada",
-      horario_administracao: unidadeAlvo.horario || "",
-      data_operacao: dataOp,
-      hora_operacao: horaOp,
-      usuario_id: operador.id,
-      usuario_nome: operador.nome,
-      prescricao_id: unidadeAlvo.prescricao_id || "",
-      separacao_id: sep.id,
-      numero_lote: etiqueta.numero_lote || "",
-      data_validade: etiqueta.data_validade || "",
-      situacao: "retirada",
-      detalhes: "Retirada de unidade por alteração/redução de prescrição",
-      created_at: agora,
-    });
+
+    if (Number(retiradaRes?.[0]?.etiquetas || 0) === 0) {
+      throw new Error(
+        `Conflito: a unidade ${etiqueta.codigo} mudou de estado em outra estação. Recarregue a lista.`
+      );
+    }
+
     await registrarAuditoria("RetirarUnidade", "SeparacaoUnidade", unidadeAlvo.id, {
       paciente: paciente.nome,
       codigo: etiqueta.codigo,
@@ -321,76 +363,79 @@ export async function biparUnidadeSeparacao({
   const ehInclusao = sep.status === "Concluída" || hashAtual !== hashSnap;
   const tipoMov = ehInclusao ? "inclusao" : "separacao";
 
-  const afetadas = await invoke("execute_postgres_params", {
-    query: `UPDATE "MedicamentoEtiqueta"
-            SET "situacao" = 'utilizada',
-                "paciente_id" = $1,
-                "paciente_nome" = $2,
-                "separacao_id" = $3,
-                "horario" = $4,
-                "utilizada_em" = $5
-            WHERE "id" = $6 AND COALESCE("situacao", 'disponivel') = 'disponivel'`,
-    params: [paciente.id, paciente.nome || "", sep.id, horarioEscolhido, agora, etiqueta.id],
+  // Inclusão atômica (statement único com CTEs): etiqueta, unidade e
+  // movimentação são gravadas juntas. Se o UPDATE da etiqueta não pegar a
+  // unidade disponível (corrida entre estações), nada é inserido.
+  const unidadeId = crypto.randomUUID();
+  const movId = crypto.randomUUID();
+  const separarSql = `
+    WITH etq AS (
+      UPDATE "MedicamentoEtiqueta"
+      SET "situacao" = 'utilizada',
+          "paciente_id" = $1,
+          "paciente_nome" = $2,
+          "separacao_id" = $3,
+          "horario" = $4,
+          "utilizada_em" = $5
+      WHERE "id" = $6 AND COALESCE("situacao", 'disponivel') = 'disponivel'
+      RETURNING "id"
+    ),
+    uni AS (
+      INSERT INTO "SeparacaoUnidade"
+        ("id","separacao_id","paciente_id","paciente_nome","prescricao_id",
+         "medicamento_id","medicamento_nome","codigo_base","etiqueta_id",
+         "etiqueta_codigo","horario","tipo","situacao","numero_lote",
+         "data_validade","usuario_id","usuario_nome","created_at","updated_at")
+      SELECT $7,$3,$1,$2,$8,$9,$10,$11,$6,$12,$4,$13,'separada',$14,$15,$16,$17,$5,$5
+      FROM etq
+      RETURNING "id"
+    ),
+    mov AS (
+      INSERT INTO "SeparacaoMovimentacao"
+        ("id","paciente_id","paciente_nome","medicamento_id","medicamento_nome",
+         "codigo_base","etiqueta_codigo","tipo","horario_administracao",
+         "data_operacao","hora_operacao","usuario_id","usuario_nome",
+         "prescricao_id","separacao_id","numero_lote","data_validade",
+         "situacao","detalhes","created_at")
+      SELECT $18,$1,$2,$9,$10,$11,$12,$13,$4,$19,$20,$16,$17,$8,$3,$14,$15,
+             'utilizada',$21,$5
+      FROM etq
+      RETURNING "id"
+    )
+    SELECT (SELECT count(*) FROM etq)::int AS "etiquetas",
+           (SELECT count(*) FROM uni)::int AS "unidades",
+           (SELECT count(*) FROM mov)::int AS "movimentos";
+  `;
+  const separarRes = await invoke("query_postgres_params", {
+    query: separarSql,
+    params: [
+      paciente.id,
+      paciente.nome || "",
+      sep.id,
+      horarioEscolhido,
+      agora,
+      etiqueta.id,
+      unidadeId,
+      itemPrescrito.prescricao_ids?.[0] || "",
+      itemPrescrito.medicamento_id || etiqueta.medicamento_id || "",
+      itemPrescrito.medicamento_nome || etiqueta.medicamento_nome || "",
+      etiqueta.codigo_base || itemPrescrito.codigo_base || "",
+      etiqueta.codigo,
+      tipoMov,
+      etiqueta.numero_lote || "",
+      etiqueta.data_validade || "",
+      operador.id,
+      operador.nome,
+      movId,
+      dataOp,
+      horaOp,
+      `${ehInclusao ? "Inclusão por alteração" : "Separação"} no horário ${horarioEscolhido}`,
+    ],
   });
 
-  if (!afetadas || Number(afetadas) === 0) {
+  if (Number(separarRes?.[0]?.etiquetas || 0) === 0) {
     throw new Error(`Conflito: a unidade ${etiqueta.codigo} acabou de ser utilizada em outra estação.`);
   }
-
-  // Cria SeparacaoUnidade com compensação automática caso falhe (evita etiqueta órfã)
-  try {
-    await db.entities.SeparacaoUnidade.create({
-      separacao_id: sep.id,
-      paciente_id: paciente.id,
-      paciente_nome: paciente.nome || "",
-      prescricao_id: itemPrescrito.prescricao_ids?.[0] || "",
-      medicamento_id: itemPrescrito.medicamento_id || etiqueta.medicamento_id || "",
-      medicamento_nome: itemPrescrito.medicamento_nome || etiqueta.medicamento_nome || "",
-      codigo_base: etiqueta.codigo_base || itemPrescrito.codigo_base || "",
-      etiqueta_id: etiqueta.id,
-      etiqueta_codigo: etiqueta.codigo,
-      horario: horarioEscolhido,
-      tipo: tipoMov,
-      situacao: "separada",
-      numero_lote: etiqueta.numero_lote || "",
-      data_validade: etiqueta.data_validade || "",
-      usuario_id: operador.id,
-      usuario_nome: operador.nome,
-      created_at: agora,
-      updated_at: agora,
-    });
-  } catch (err) {
-    await invoke("execute_postgres_params", {
-      query: `UPDATE "MedicamentoEtiqueta"
-              SET "situacao" = 'disponivel', "paciente_id" = NULL, "paciente_nome" = NULL,
-                  "separacao_id" = NULL, "horario" = NULL, "utilizada_em" = NULL
-              WHERE "id" = $1 AND "separacao_id" = $2`,
-      params: [etiqueta.id, sep.id],
-    }).catch(() => {});
-    throw err;
-  }
-
-  await db.entities.SeparacaoMovimentacao.create({
-    paciente_id: paciente.id,
-    paciente_nome: paciente.nome || "",
-    medicamento_id: itemPrescrito.medicamento_id || etiqueta.medicamento_id || "",
-    medicamento_nome: itemPrescrito.medicamento_nome || etiqueta.medicamento_nome || "",
-    codigo_base: etiqueta.codigo_base || itemPrescrito.codigo_base || "",
-    etiqueta_codigo: etiqueta.codigo,
-    tipo: tipoMov,
-    horario_administracao: horarioEscolhido,
-    data_operacao: dataOp,
-    hora_operacao: horaOp,
-    usuario_id: operador.id,
-    usuario_nome: operador.nome,
-    prescricao_id: itemPrescrito.prescricao_ids?.[0] || "",
-    separacao_id: sep.id,
-    numero_lote: etiqueta.numero_lote || "",
-    data_validade: etiqueta.data_validade || "",
-    situacao: "utilizada",
-    detalhes: `${ehInclusao ? "Inclusão por alteração" : "Separação"} no horário ${horarioEscolhido}`,
-    created_at: agora,
-  });
 
   return { acao: tipoMov, etiqueta, horario: horarioEscolhido };
 }

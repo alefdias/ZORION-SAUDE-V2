@@ -31,6 +31,7 @@
     "lint": "eslint . --quiet",
     "lint:fix": "eslint . --fix",
     "test:medico": "node --test tests/medicoUtils.test.mjs",
+    "test:prescricao": "node --test tests/prescricaoUtils.test.mjs",
     "test:catalogo": "node --test tests/catalogoAnvisaUtils.test.mjs",
     "test:rh": "node --test tests/escalaUtils.test.mjs",
     "test:enfermagem": "node --test tests/enfermagemUtils.test.mjs",

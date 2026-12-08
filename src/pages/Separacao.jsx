@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { listen } from "@tauri-apps/api/event";
 import { db } from "@/api/db";
 import {
   HORARIOS_PRESCRICAO,
@@ -127,6 +128,43 @@ export default function Separacao() {
     const timer = setInterval(carregarTudo, 20000);
     return () => clearInterval(timer);
   }, [dataRef]);
+
+  // Mantém a referência mais recente de carregarTudo sem reiniciar o listener
+  // a cada render (o dataRef muda e recria a função).
+  const carregarTudoRef = useRef(carregarTudo);
+  carregarTudoRef.current = carregarTudo;
+
+  // Atualização instantânea: o PostgreSQL avisa via LISTEN/NOTIFY quando a
+  // prescrição, a grade ou a separação mudam. Sem isso a tela só enxergava uma
+  // nova prescrição no próximo polling de 20 s. O debounce agrupa a rajada de
+  // eventos disparada por uma única alteração.
+  useEffect(() => {
+    let unlisten = null;
+    let mounted = true;
+    let debounceTimer = null;
+
+    const refresh = () => {
+      if (!mounted) return;
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        if (mounted) carregarTudoRef.current();
+      }, 800);
+    };
+
+    (async () => {
+      try {
+        unlisten = await listen("db_update", refresh);
+      } catch {
+        // fora do runtime Tauri (browser dev), o polling cobre
+      }
+    })();
+
+    return () => {
+      mounted = false;
+      if (debounceTimer) clearTimeout(debounceTimer);
+      if (typeof unlisten === "function") unlisten();
+    };
+  }, []);
 
   useEffect(() => {
     if (activeTab === "impressao") carregarImpressoes();

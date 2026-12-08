@@ -222,7 +222,9 @@ const ensureTableQuery = {
     SET "codigo_base" = LPAD(((SELECT max_num FROM base) + sb.rn)::TEXT, 4, '0')
     FROM sem_base sb
     WHERE m."id" = sb."id";
-    CREATE INDEX IF NOT EXISTS "ix_medicamento_codigo_base" ON "Medicamento" ("codigo_base");
+    CREATE UNIQUE INDEX IF NOT EXISTS "ux_medicamento_codigo_base"
+      ON "Medicamento" ("codigo_base")
+      WHERE "codigo_base" IS NOT NULL AND TRIM("codigo_base") <> '';
   `,
     MedicamentoEtiqueta: `
     CREATE TABLE IF NOT EXISTS "MedicamentoEtiqueta" (
@@ -550,6 +552,8 @@ const ensureTableQuery = {
     CREATE TABLE IF NOT EXISTS "NotificacaoFarmacia" (
       "id" TEXT PRIMARY KEY,
       "tipo" TEXT NOT NULL,
+      "prescricao_id" TEXT,
+      "medicamento_id" TEXT,
       "pacienteId" TEXT,
       "pacienteNome" TEXT,
       "prontuario" TEXT,
@@ -565,6 +569,8 @@ const ensureTableQuery = {
       "created_at" TEXT,
       "deleted_at" TEXT
     );
+    ALTER TABLE "NotificacaoFarmacia" ADD COLUMN IF NOT EXISTS "prescricao_id" TEXT;
+    ALTER TABLE "NotificacaoFarmacia" ADD COLUMN IF NOT EXISTS "medicamento_id" TEXT;
   `,
     Paciente: `
     CREATE TABLE IF NOT EXISTS "Paciente" (
@@ -1340,7 +1346,7 @@ const ensureTableQuery = {
 
 // Versão do conjunto de colunas acima. Ao acrescentar colunas em
 // `ensureTableQuery`, troque a data: os terminais reaplicam o lote uma vez.
-const VERSAO_SCHEMA = "2026-12-08-separacao-v2";
+const VERSAO_SCHEMA = "2026-12-08-separacao-v4";
 const schemaGarantido = new Set();
 
 /** O erro é "coluna/tabela não existe" (vale tentar corrigir o schema)? */
@@ -2125,7 +2131,10 @@ export const AlaService = {
 
 export const PrescricaoService = {
     suspend: (id, motivo) => {
-        const todayStr = new Date().toISOString().slice(0, 10);
+        // Data LOCAL: `toISOString()` é UTC e, em UTC-3, depois das 21h
+        // encerrava a prescrição com o dia seguinte.
+        const agora = new Date();
+        const todayStr = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}-${String(agora.getDate()).padStart(2, "0")}`;
         const nowIso = new Date().toISOString();
         return db.entities.PrescricaoPaciente.update(id, {
             status: "Suspensa",
