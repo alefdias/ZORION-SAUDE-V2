@@ -12,7 +12,8 @@
  */
 
 import { invoke } from "@tauri-apps/api/core";
-import { db, garantirEscritaPermitida } from "@/api/db";
+import { db, ensureTable, garantirEscritaPermitida } from "@/api/db";
+import { ehErroDeSchema, mensagemErroSchemaTabela } from "@/utils/dbErros";
 import {
   gerarEtiquetasTSPL,
   gerarEtiquetasZPL,
@@ -282,6 +283,27 @@ function inserirEmLotes(colunas, registros, tamanhoLote = 200) {
 }
 
 /**
+ * Executa uma operação na tabela de etiquetas. Se o banco do terminal estiver
+ * atrás do schema (coluna/tabela ausente), reaplica o schema uma vez e tenta de
+ * novo. Assim o fluxo de TXT não quebra em terminais que ainda não rodaram a
+ * atualização, e o erro final orienta a aplicar a migração.
+ */
+async function comSchemaEtiqueta(operacao) {
+  try {
+    return await operacao();
+  } catch (erro) {
+    if (!ehErroDeSchema(erro)) throw erro;
+    await ensureTable("MedicamentoEtiqueta", { forcar: true });
+    try {
+      return await operacao();
+    } catch (erroFinal) {
+      if (!ehErroDeSchema(erroFinal)) throw erroFinal;
+      throw new Error(mensagemErroSchemaTabela("MedicamentoEtiqueta", erroFinal));
+    }
+  }
+}
+
+/**
  * Gera e persiste N códigos unitizados para um medicamento.
  * A quantidade é limitada e o sequencial continua do último já emitido.
  */
@@ -331,6 +353,10 @@ export async function gerarEtiquetas({ medicamento, lote, quantidade }) {
   ];
   const colSql = colunas.map((c) => `"${c}"`).join(", ");
 
+  // Garante as colunas usadas abaixo (o schema compilado do instalador pode ser
+  // mais antigo que esta versão do app).
+  await ensureTable("MedicamentoEtiqueta");
+
   let codigos = [];
   let registros = [];
   let ultimoErro = null;
@@ -373,7 +399,9 @@ export async function gerarEtiquetas({ medicamento, lote, quantidade }) {
     stmts.push("COMMIT;");
 
     try {
-      await invoke("execute_postgres", { query: stmts.join("\n") });
+      await comSchemaEtiqueta(() =>
+        invoke("execute_postgres", { query: stmts.join("\n") })
+      );
       ultimoErro = null;
       break;
     } catch (err) {
@@ -411,13 +439,17 @@ export async function gerarEtiquetas({ medicamento, lote, quantidade }) {
     // não aborta geração de etiquetas
   }
 
-  await db.logAction("Gerar", "MedicamentoEtiqueta", medicamento.id, {
-    codigo_base: codigoBase,
-    quantidade: total,
-    primeiro: codigos[0],
-    ultimo: codigos[codigos.length - 1],
-    lote: lote?.numero_lote || null,
-  });
+  try {
+    await db.logAction("Gerar", "MedicamentoEtiqueta", medicamento.id, {
+      codigo_base: codigoBase,
+      quantidade: total,
+      primeiro: codigos[0],
+      ultimo: codigos[codigos.length - 1],
+      lote: lote?.numero_lote || null,
+    });
+  } catch {
+    // log secundário não deve abortar a geração
+  }
 
   return registros;
 }
@@ -446,15 +478,30 @@ function montarMensagemParaEtiquetas(etiquetas = []) {
 
 async function marcarComoImpressas(etiquetas = []) {
   const ids = etiquetas.map((etiqueta) => etiqueta.id).filter(Boolean);
-  if (!ids.length) return;
+  if (!ids.length) return { atualizadas: 0, erro: null };
 
-  const placeholders = ids.map((_, indice) => `$${indice + 2}`).join(", ");
-  await invoke("execute_postgres_params", {
-    query: `UPDATE "MedicamentoEtiqueta"
-            SET "status" = 'impressa', "impressa_em" = $1
-            WHERE "id" IN (${placeholders})`,
-    params: [new Date().toISOString(), ...ids],
-  });
+  const agora = new Date().toISOString();
+  let atualizadas = 0;
+  try {
+    for (let i = 0; i < ids.length; i += 500) {
+      const bloco = ids.slice(i, i + 500);
+      const placeholders = bloco.map((_, indice) => `$${indice + 2}`).join(", ");
+      const afetadas = await comSchemaEtiqueta(() =>
+        invoke("execute_postgres_params", {
+          query: `UPDATE "MedicamentoEtiqueta"
+                  SET "status" = 'impressa', "impressa_em" = $1
+                  WHERE "id" IN (${placeholders})`,
+          params: [agora, ...bloco],
+        })
+      );
+      atualizadas += Number(afetadas) || 0;
+    }
+    return { atualizadas, erro: null };
+  } catch (erro) {
+    // A etiqueta já foi impressa/gravada; falhar aqui não deve esconder isso.
+    console.warn("[etiquetadora] Falha ao marcar etiquetas como impressas:", erro);
+    return { atualizadas, erro: String(erro?.message || erro) };
+  }
 }
 
 /** Envia as etiquetas ao tracker. Retorna a mensagem, a resposta e o erro. */
@@ -589,6 +636,7 @@ export async function cancelarEtiqueta(etiqueta, motivo = "Cancelada pelo operad
   if (etiqueta.situacao === "utilizada") {
     throw new Error("Não é possível cancelar uma unidade já utilizada em separação.");
   }
+  await ensureTable("MedicamentoEtiqueta");
   const agoraDate = new Date();
   const agora = agoraDate.toISOString();
   const operador = getOperadorAtual();
@@ -714,16 +762,27 @@ export async function enviarEtiquetaParaPastaTxt({
     conteudo: linha,
   });
 
-  await marcarComoImpressas(etiquetas);
-  await db.logAction("ImprimirTXT", "MedicamentoEtiqueta", primeira?.medicamento_id || "", {
-    caminho: caminhoGravado,
-    linha,
-    quantidade_lote: etiquetas.length,
-    inicio: primeira?.codigo,
-    fim: etiquetas[etiquetas.length - 1]?.codigo,
-  });
+  const marcacao = await marcarComoImpressas(etiquetas);
+  try {
+    await db.logAction("ImprimirTXT", "MedicamentoEtiqueta", primeira?.medicamento_id || "", {
+      caminho: caminhoGravado,
+      linha,
+      quantidade_lote: etiquetas.length,
+      inicio: primeira?.codigo,
+      fim: etiquetas[etiquetas.length - 1]?.codigo,
+    });
+  } catch {
+    // log secundário não deve abortar o retorno
+  }
 
-  return { caminhoGravado, linha, quantidade: etiquetas.length };
+  return {
+    caminhoGravado,
+    linha,
+    quantidade: etiquetas.length,
+    aviso: marcacao.erro
+      ? `Arquivo .TXT gravado, mas o status no banco não foi atualizado: ${marcacao.erro}`
+      : "",
+  };
 }
 
 export function montarPreviaTxtEtiqueta({ medicamento, lote, sequencial, codigoBase }) {

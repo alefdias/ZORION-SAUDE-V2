@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getPgConfig, isConfigured, setSessionToken } from "@/api/dbConfig";
+import { ehErroDeSchema } from "@/utils/dbErros";
 
 // Escapa um valor para uso seguro em literal SQL (evita injeção em campos de texto).
 function sqlLit(value) {
@@ -1350,35 +1351,31 @@ const ensureTableQuery = {
 
 // Versão do conjunto de colunas acima. Ao acrescentar colunas em
 // `ensureTableQuery`, troque a data: os terminais reaplicam o lote uma vez.
-const VERSAO_SCHEMA = "2026-12-08-etiquetagem-fluxo-v1";
+const VERSAO_SCHEMA = "2026-12-08-etiquetagem-fluxo-v2";
 const schemaGarantido = new Set();
 
-/** O erro é "coluna/tabela não existe" (vale tentar corrigir o schema)? */
-function ehErroDeSchema(erro) {
-    const texto = String((erro && erro.message) || erro || "");
-    return /42P01|42703|undefined_column|undefined_table|column .* does not exist|relation .* does not exist|não existe|nao existe/i.test(
-        texto
-    );
+export async function ensureTable(entityName, { forcar = false } = {}) {
+    return autoEnsureTable(entityName, { forcar });
 }
 
-async function autoEnsureTable(entityName) {
+async function autoEnsureTable(entityName, { forcar = false } = {}) {
     const query = ensureTableQuery[entityName];
     if (!query) return;
 
-    // Antes, cada `list()` de Medicamento reexecutava o lote inteiro de ALTER
-    // TABLE (191 comandos por boot em cada terminal). Além de lento, um erro no
-    // meio do lote deixa o schema em estado imprevisível.
-    const chave = `zorion_schema_${VERSAO_SCHEMA}_${entityName}`;
+    const { ip, dbName, password } = getPgConfig();
+    if (!ip || !dbName) return;
+
+    const memKey = `${ip}_${dbName}_${entityName}`;
+    const chave = `zorion_schema_${VERSAO_SCHEMA}_${ip}_${dbName}_${entityName}`;
     try {
-        if (schemaGarantido.has(entityName) || localStorage.getItem(chave) === "ok") return;
+        if (!forcar && (schemaGarantido.has(memKey) || localStorage.getItem(chave) === "ok")) return;
     } catch (e) { }
 
-    const { ip, dbName, password } = getPgConfig();
     if (ip && dbName) {
         try {
             // 1. Tenta executar o lote inteiro de uma única vez (rápido e sem abrir dezenas de conexões TCP)
             await invoke("execute_postgres", { ip, dbName, user: pgUser(), password, query });
-            schemaGarantido.add(entityName);
+            schemaGarantido.add(memKey);
             try { localStorage.setItem(chave, "ok"); } catch (e) { }
         } catch (batchErr) {
             // 2. Se falhar em lote, executa individualmente com proteção
@@ -1391,7 +1388,7 @@ async function autoEnsureTable(entityName) {
                         // Ignora silenciosamente se a coluna/tabela já existir
                     }
                 }
-                schemaGarantido.add(entityName);
+                schemaGarantido.add(memKey);
                 try { localStorage.setItem(chave, "ok"); } catch (e) { }
             } catch (e) {
                 console.warn(`[db.js] autoEnsureTable falhou para ${entityName}:`, e);
@@ -1401,13 +1398,13 @@ async function autoEnsureTable(entityName) {
 }
 
 export async function ensureAllCoreTables() {
-    const chaveGlobal = `zorion_schema_all_${VERSAO_SCHEMA}`;
+    const { ip, dbName } = getPgConfig();
+    if (!ip || !dbName) return;
+
+    const chaveGlobal = `zorion_schema_all_${VERSAO_SCHEMA}_${ip}_${dbName}`;
     try {
         if (localStorage.getItem(chaveGlobal) === "ok") return;
     } catch (e) { }
-
-    const { ip, dbName } = getPgConfig();
-    if (!ip || !dbName) return;
 
   // Cria todas as tabelas do sistema automaticamente apenas na 1ª instalação (ou ao atualizar VERSAO_SCHEMA)
   const prioridade = [
