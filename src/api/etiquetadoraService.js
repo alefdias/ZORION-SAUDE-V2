@@ -14,9 +14,15 @@
 import { invoke } from "@tauri-apps/api/core";
 import { db } from "@/api/db";
 import {
+  gerarEtiquetasTSPL,
+  gerarEtiquetasZPL,
+  textoParaBytes,
+} from "@/utils/thermalPrinterUtils";
+import {
   extrairCodigoBaseDoMedicamento,
   filtrarComEstoque,
   formatarDataValidade,
+  gerarCodigoBaseAleatorio,
   gerarCodigos,
   medicamentoControlado,
   medicamentoMav,
@@ -25,6 +31,28 @@ import {
   proximaSequencia,
   respostaIndicaErro,
 } from "@/utils/etiquetadoraUtils";
+
+function getOperadorAtual() {
+  try {
+    const raw =
+      localStorage.getItem("pharma_user") ||
+      localStorage.getItem("zorion_current_user");
+    const u = raw ? JSON.parse(raw) : null;
+    return {
+      id: u?.id || "",
+      nome: u?.nome || u?.full_name || u?.login || "Operador",
+    };
+  } catch {
+    return { id: "", nome: "Operador" };
+  }
+}
+
+function sqlLit(v) {
+  if (v === null || v === undefined) return "NULL";
+  if (typeof v === "boolean") return v ? "true" : "false";
+  if (typeof v === "number") return String(v);
+  return `'${String(v).replace(/'/g, "''")}'`;
+}
 
 const TRACKER_HOST_KEY = "zorion_tracker_host";
 const TRACKER_PORTA_KEY = "zorion_tracker_porta";
@@ -116,18 +144,17 @@ export async function listarMedicamentosComEstoque(incluirSatelite = false) {
   );
 }
 
-/** Atribui um código-base novo a um medicamento que ainda não tem. */
+/** Atribui um código-base aleatório de 4 dígitos (1000–9999) único ao medicamento. */
 export async function definirCodigoBase(medicamentoId) {
   const id = String(medicamentoId || "").trim();
   if (!id) throw new Error("Medicamento inválido.");
 
   const linhas = await invoke("query_postgres_params", {
-    query: `SELECT COALESCE(MAX(CASE WHEN "codigo_base" ~ '^[0-9]+$' THEN "codigo_base"::INTEGER ELSE 0 END), 0) AS max_num
-            FROM "Medicamento"`,
+    query: `SELECT "codigo_base" FROM "Medicamento" WHERE "codigo_base" IS NOT NULL`,
     params: [],
   });
-  const proximo = Number(linhas?.[0]?.max_num || 0) + 1;
-  const base = normalizarCodigoBase(proximo);
+  const usados = (linhas || []).map((r) => r.codigo_base);
+  const base = gerarCodigoBaseAleatorio(usados);
 
   await invoke("execute_postgres_params", {
     query: `UPDATE "Medicamento" SET "codigo_base" = $1 WHERE "id" = $2`,
@@ -146,18 +173,22 @@ export async function proximaSequenciaMedicamento(medicamentoId) {
   const linhas = await invoke("query_postgres_params", {
     query: `SELECT COALESCE(MAX("sequencial"), 0) AS max_seq
             FROM "MedicamentoEtiqueta"
-            WHERE "medicamento_id" = $1 AND "deleted_at" IS NULL`,
+            WHERE "medicamento_id" = $1`,
     params: [String(medicamentoId)],
   });
   return Number(linhas?.[0]?.max_seq || 0) + 1;
 }
 
-export async function listarEtiquetasRecentes(limite = 100) {
-  const total = Math.min(Math.max(Number(limite) || 100, 1), 500);
+export async function listarEtiquetasRecentes(limite = 200) {
+  const total = Math.min(Math.max(Number(limite) || 200, 1), 1000);
   return await invoke("query_postgres_params", {
     query: `SELECT "id", "medicamento_id", "medicamento_nome", "concentracao",
                    "codigo_base", "sequencial", "codigo", "lote_id", "numero_lote",
-                   "data_validade", "controlado", "mav", "status", "impressa_em", "created_at"
+                   "data_validade", "controlado", "mav", "status",
+                   COALESCE("situacao", 'disponivel') AS "situacao",
+                   "usuario_id", "usuario_nome", "paciente_id", "paciente_nome",
+                   "separacao_id", "horario", "utilizada_em", "retirada_em",
+                   "impressa_em", "created_at"
             FROM "MedicamentoEtiqueta"
             WHERE "deleted_at" IS NULL
             ORDER BY "created_at" DESC
@@ -215,6 +246,9 @@ export async function gerarEtiquetas({ medicamento, lote, quantidade }) {
   }
 
   const agora = new Date().toISOString();
+  const dataOp = agora.slice(0, 10);
+  const horaOp = agora.slice(11, 19);
+  const operador = getOperadorAtual();
   const controlado = medicamentoControlado(medicamento);
   const mav = medicamentoMav(medicamento);
   const validade = formatarDataValidade(lote?.data_validade);
@@ -233,6 +267,9 @@ export async function gerarEtiquetas({ medicamento, lote, quantidade }) {
     controlado,
     mav,
     status: "gerada",
+    situacao: "disponivel",
+    usuario_id: operador.id,
+    usuario_nome: operador.nome,
     created_at: agora,
   }));
 
@@ -250,12 +287,38 @@ export async function gerarEtiquetas({ medicamento, lote, quantidade }) {
     "controlado",
     "mav",
     "status",
+    "situacao",
+    "usuario_id",
+    "usuario_nome",
     "created_at",
   ];
 
-  for (const consulta of inserirEmLotes(colunas, registros)) {
-    await invoke("execute_postgres_params", consulta);
+  // Inserção transacional única (evita geração parcial em caso de falha)
+  const colSql = colunas.map((c) => `"${c}"`).join(", ");
+  const stmts = ["BEGIN;"];
+  for (let i = 0; i < registros.length; i += 200) {
+    const bloco = registros.slice(i, i + 200);
+    const valuesSql = bloco
+      .map((r) => `(${colunas.map((c) => sqlLit(r[c])).join(", ")})`)
+      .join(",\n");
+    stmts.push(`INSERT INTO "MedicamentoEtiqueta" (${colSql}) VALUES ${valuesSql};`);
   }
+  stmts.push(
+    `INSERT INTO "SeparacaoMovimentacao" ("id","medicamento_id","medicamento_nome","codigo_base","etiqueta_codigo","tipo","data_operacao","hora_operacao","usuario_id","usuario_nome","numero_lote","data_validade","situacao","detalhes","created_at") VALUES (${sqlLit(
+      crypto.randomUUID()
+    )}, ${sqlLit(medicamento.id)}, ${sqlLit(medicamento.nome || "")}, ${sqlLit(
+      codigoBase
+    )}, ${sqlLit(`${codigos[0]}..${codigos[codigos.length - 1]}`)}, 'etiquetagem', ${sqlLit(
+      dataOp
+    )}, ${sqlLit(horaOp)}, ${sqlLit(operador.id)}, ${sqlLit(operador.nome)}, ${sqlLit(
+      lote?.numero_lote || null
+    )}, ${sqlLit(validade || null)}, 'disponivel', ${sqlLit(
+      `Geração de ${total} etiquetas (${codigos[0]} até ${codigos[codigos.length - 1]})`
+    )}, ${sqlLit(agora)});`
+  );
+  stmts.push("COMMIT;");
+
+  await invoke("execute_postgres", { query: stmts.join("\n") });
 
   await db.logAction("Gerar", "MedicamentoEtiqueta", medicamento.id, {
     codigo_base: codigoBase,
@@ -331,9 +394,195 @@ export async function enviarEtiquetasParaTracker({
   return { mensagem, resposta: textoResposta, erro };
 }
 
-/** Reimprime uma etiqueta já existente (mesmo código, mesmo lote). */
+/** Reimprime uma etiqueta já existente (mesmo código, mesmo lote) sem gerar novo código. */
 export async function reimprimirEtiqueta(etiqueta, config = carregarConfiguracaoTracker()) {
-  return enviarEtiquetasParaTracker({ etiquetas: [etiqueta], config });
+  const res = await enviarEtiquetasParaTracker({ etiquetas: [etiqueta], config });
+  const agora = new Date().toISOString();
+  const operador = getOperadorAtual();
+  try {
+    await db.entities.SeparacaoMovimentacao.create({
+      medicamento_id: etiqueta.medicamento_id || "",
+      medicamento_nome: etiqueta.medicamento_nome || "",
+      codigo_base: etiqueta.codigo_base || "",
+      etiqueta_codigo: etiqueta.codigo || "",
+      tipo: "reimpressao",
+      data_operacao: agora.slice(0, 10),
+      hora_operacao: agora.slice(11, 19),
+      usuario_id: operador.id,
+      usuario_nome: operador.nome,
+      numero_lote: etiqueta.numero_lote || "",
+      data_validade: etiqueta.data_validade || "",
+      situacao: etiqueta.situacao || "disponivel",
+      detalhes: "Reimpressão de etiqueta unitária via Tracker HL7",
+      created_at: agora,
+    });
+  } catch {
+    // best-effort
+  }
+  return res;
+}
+
+/** Cancela uma unidade (nunca poderá ser utilizada nem reutilizada). */
+export async function cancelarEtiqueta(etiqueta, motivo = "Cancelada pelo operador") {
+  if (!etiqueta?.id) throw new Error("Etiqueta inválida.");
+  if (etiqueta.situacao === "utilizada") {
+    throw new Error("Não é possível cancelar uma unidade já utilizada em separação.");
+  }
+  const agora = new Date().toISOString();
+  const operador = getOperadorAtual();
+  await invoke("execute_postgres_params", {
+    query: `UPDATE "MedicamentoEtiqueta" SET "situacao" = 'cancelada', "cancelada_em" = $1 WHERE "id" = $2`,
+    params: [agora, etiqueta.id],
+  });
+  await db.entities.SeparacaoMovimentacao.create({
+    medicamento_id: etiqueta.medicamento_id || "",
+    medicamento_nome: etiqueta.medicamento_nome || "",
+    codigo_base: etiqueta.codigo_base || "",
+    etiqueta_codigo: etiqueta.codigo || "",
+    tipo: "cancelamento",
+    data_operacao: agora.slice(0, 10),
+    hora_operacao: agora.slice(11, 19),
+    usuario_id: operador.id,
+    usuario_nome: operador.nome,
+    numero_lote: etiqueta.numero_lote || "",
+    data_validade: etiqueta.data_validade || "",
+    situacao: "cancelada",
+    detalhes: motivo,
+    created_at: agora,
+  });
+  await db.logAction("Cancelar", "MedicamentoEtiqueta", etiqueta.id, {
+    codigo: etiqueta.codigo,
+    motivo,
+  });
+}
+
+/** Gera código de barras Code 39 simples em SVG nítido para impressão térmica direta. */
+const CODE39_MAP = {
+  "0": "nnnwwnwnn", "1": "wnnwnnnnw", "2": "nnwwnnnnw", "3": "wnwwnnnnn",
+  "4": "nnnwwnnnw", "5": "wnnwwnnnn", "6": "nnwwwnnnn", "7": "nnnwnnwnw",
+  "8": "wnnwnnwnn", "9": "nnwwnnwnn", "-": "nwnnnnwnw", "+": "nwnnnwnwn",
+  "*": "nwnnwnwnn",
+};
+
+function gerarSvgCode39(texto) {
+  const cod = `*${String(texto || "").toUpperCase().replace(/[^0-9\-+]/g, "")}*`;
+  let x = 0;
+  const bars = [];
+  for (const ch of cod) {
+    const pat = CODE39_MAP[ch] || CODE39_MAP["-"];
+    for (let i = 0; i < pat.length; i += 1) {
+      const w = pat[i] === "w" ? 3 : 1;
+      if (i % 2 === 0) {
+        bars.push(`<rect x="${x}" y="0" width="${w}" height="34" fill="#000"/>`);
+      }
+      x += w;
+    }
+    x += 1;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x} 34" width="100%" height="32" preserveAspectRatio="none">${bars.join("")}</svg>`;
+}
+
+const CONFIG_TERMICA_ETQ_KEY = "zorion_etiquetadora_termica_cfg";
+
+export function carregarConfigImpressoraEtiqueta() {
+  try {
+    const raw = localStorage.getItem(CONFIG_TERMICA_ETQ_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {
+    // ignore
+  }
+  return {
+    modo: "spooler", // spooler | zpl_tcp | tspl_tcp | hl7
+    host: "127.0.0.1",
+    porta: 9100,
+    larguraMm: 50,
+    alturaMm: 25,
+  };
+}
+
+export function salvarConfigImpressoraEtiqueta(cfg) {
+  localStorage.setItem(CONFIG_TERMICA_ETQ_KEY, JSON.stringify(cfg));
+  return cfg;
+}
+
+/**
+ * Impressão universal de etiquetas: funciona com qualquer impressora térmica
+ * (Spooler Windows/Linux USB, ZPL Zebra/Argox TCP 9100, TSPL Elgin/TSC TCP 9100 ou Tracker HL7).
+ */
+export async function imprimirEtiquetasUniversal(etiquetas = [], { ehReimpressao = false } = {}) {
+  if (!etiquetas.length) return;
+  const cfg = carregarConfigImpressoraEtiqueta();
+  if (cfg.modo === "zpl_tcp") {
+    const zpl = gerarEtiquetasZPL(etiquetas, {
+      larguraMm: Number(cfg.larguraMm) || 50,
+      alturaMm: Number(cfg.alturaMm) || 25,
+      ehReimpressao,
+    });
+    return await invoke("enviar_raw_impressora", {
+      host: cfg.host,
+      porta: Number(cfg.porta) || 9100,
+      dados: textoParaBytes(zpl),
+    });
+  }
+  if (cfg.modo === "tspl_tcp") {
+    const tspl = gerarEtiquetasTSPL(etiquetas, {
+      larguraMm: Number(cfg.larguraMm) || 50,
+      alturaMm: Number(cfg.alturaMm) || 25,
+      ehReimpressao,
+    });
+    return await invoke("enviar_raw_impressora", {
+      host: cfg.host,
+      porta: Number(cfg.porta) || 9100,
+      dados: textoParaBytes(tspl),
+    });
+  }
+  if (cfg.modo === "hl7") {
+    return await enviarEtiquetasParaTracker({ etiquetas });
+  }
+  imprimirEtiquetasTermicasHTML(etiquetas, {
+    ehReimpressao,
+    larguraMm: Number(cfg.larguraMm) || 50,
+    alturaMm: Number(cfg.alturaMm) || 25,
+  });
+  return "spooler";
+}
+
+/** Abre janela de impressão térmica formatada para qualquer impressora instalada no Windows/Linux. */
+export function imprimirEtiquetasTermicasHTML(
+  etiquetas = [],
+  { ehReimpressao = false, larguraMm = 50, alturaMm = 25 } = {}
+) {
+  if (!etiquetas.length) return;
+  const htmlEtiquetas = etiquetas
+    .map(
+      (e) => `
+      <div class="etq">
+        <div class="topo">
+          <strong>${String(e.medicamento_nome || "").slice(0, 26)}</strong>
+          ${ehReimpressao ? `<span class="reimp">REIMP</span>` : ""}
+        </div>
+        <div class="sub">${e.concentracao || ""} ${e.numero_lote ? `· L:${e.numero_lote}` : ""} ${e.data_validade ? `· V:${e.data_validade}` : ""}</div>
+        <div class="bar">${gerarSvgCode39(e.codigo)}</div>
+        <div class="cod">${e.codigo}</div>
+      </div>`
+    )
+    .join("");
+
+  const win = window.open("", "_blank", "width=420,height=600");
+  if (!win) return;
+  win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Etiquetas ZORION</title>
+  <style>
+    @page { size: 50mm 25mm; margin: 1mm; }
+    body { margin: 0; font-family: Arial, sans-serif; }
+    .etq { width: 48mm; height: 23mm; padding: 1mm 1.5mm; box-sizing: border-box; page-break-after: always; display: flex; flex-direction: column; justify-content: space-between; border: 0.2mm dashed #cbd5e1; }
+    @media print { .etq { border: none; } }
+    .topo { font-size: 7.5pt; display: flex; justify-content: space-between; align-items: center; }
+    .reimp { font-size: 6pt; border: 1px solid #000; padding: 0 2px; font-weight: bold; }
+    .sub { font-size: 6pt; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar { margin: 0.5mm 0; }
+    .cod { font-family: monospace; font-size: 8.5pt; font-weight: bold; text-align: center; letter-spacing: 0.6px; }
+  </style></head><body>${htmlEtiquetas}<script>window.onload=function(){window.print();}</script></body></html>`);
+  win.document.close();
 }
 
 /** Prévia da mensagem sem gravar nem enviar. */

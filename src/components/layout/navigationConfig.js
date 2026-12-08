@@ -161,6 +161,11 @@ export const EDITION_BRANDING = {
     tagline: "Central de Chamados e Manutenção",
     ...DYNAMIC_THEME_BRANDING,
   },
+  separacao: {
+    label: "Separação",
+    tagline: "Separação Unitizada por Paciente",
+    ...DYNAMIC_THEME_BRANDING,
+  },
   etiquetadora: {
     label: "Etiquetadora",
     tagline: "Codificação unitizada e etiquetas HL7",
@@ -756,6 +761,18 @@ export const moduleSections = [
     ],
   },
   {
+    id: "separacao",
+    name: "Separação",
+    icon: ClipboardCheck,
+    mainPage: "Separacao",
+    menu: [
+      { name: "Pendências", icon: LayoutDashboard, page: "Separacao", tab: "pendencias", defaultTab: true },
+      { name: "Separar Paciente", icon: ClipboardCheck, page: "Separacao", tab: "separar" },
+      { name: "Impressão Diária", icon: Printer, page: "Separacao", tab: "impressao" },
+      { name: "Histórico & Auditoria", icon: FileText, page: "Separacao", tab: "historico" },
+    ],
+  },
+  {
     id: "etiquetadora",
     name: "Etiquetadora",
     icon: Printer,
@@ -865,6 +882,15 @@ export function getCurrentSection(pageName) {
       // ignore
     }
     return moduleSections.find((sec) => sec.id === "ti");
+  }
+
+  if (pageName === "Separacao") {
+    try {
+      sessionStorage.setItem("zorion_active_section", "separacao");
+    } catch {
+      // ignore
+    }
+    return moduleSections.find((sec) => sec.id === "separacao");
   }
 
   if (pageName === "Etiquetadora") {

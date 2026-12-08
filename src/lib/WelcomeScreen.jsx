@@ -208,6 +208,17 @@ const MODULES = [
     ],
     Icon: ShieldCheck,
   },
+  {
+    key: "separacao",
+    label: "Separação",
+    sub: "Separação individual de medicamentos por paciente e horários com bipagem",
+    highlights: [
+      "Grade por horários (08h, 14h, 22h, 06h) direto da prescrição vigente",
+      "Bipagem unitária com validação de código individual (ex.: 3361-0001)",
+      "Controle de alterações (inclusões/retiradas) e impressão diária térmica",
+    ],
+    Icon: ShieldCheck,
+  },
 ];
 
 const ALL_MODULES_FALLBACK = [
@@ -226,6 +237,7 @@ const ALL_MODULES_FALLBACK = [
   "sentinela",
   "etiquetadora",
   "ti",
+  "separacao",
 ];
 
 function mapDbUsers(data) {

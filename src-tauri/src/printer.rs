@@ -108,6 +108,50 @@ pub async fn enviar_hl7_tracker(
         .map_err(|erro| erro.to_string())?
 }
 
+/// Envia bytes RAW (ZPL, TSPL, EZPL ou ESC/POS) diretamente para qualquer
+/// impressora térmica em rede / print server (ex.: porta TCP 9100).
+pub fn enviar_raw(host: &str, porta: u16, dados: &[u8]) -> Result<String, String> {
+    let host = host.trim();
+    if host.is_empty() {
+        return Err("host_vazio: informe o IP da impressora térmica.".to_string());
+    }
+    if porta == 0 {
+        return Err("porta_invalida: informe uma porta TCP válida (ex.: 9100).".to_string());
+    }
+    if dados.is_empty() {
+        return Err("dados_vazios: nenhum comando para imprimir.".to_string());
+    }
+
+    let endereco = format!("{}:{}", host, porta);
+    let mut addrs = endereco
+        .to_socket_addrs()
+        .map_err(|e| format!("endereco_invalido: {}", e))?;
+    let sock = addrs
+        .next()
+        .ok_or_else(|| "endereco_invalido: host não resolvido.".to_string())?;
+
+    let mut stream = TcpStream::connect_timeout(&sock, Duration::from_secs(5))
+        .map_err(|e| format!("conexao_recusada: {}", e))?;
+    stream.set_write_timeout(Some(Duration::from_secs(10))).ok();
+    stream
+        .write_all(dados)
+        .map_err(|e| format!("envio_falhou: {}", e))?;
+    stream.flush().map_err(|e| format!("flush_falhou: {}", e))?;
+
+    Ok(format!("enviado:{} bytes", dados.len()))
+}
+
+#[tauri::command]
+pub async fn enviar_raw_impressora(
+    host: String,
+    porta: u16,
+    dados: Vec<u8>,
+) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || enviar_raw(&host, porta, &dados))
+        .await
+        .map_err(|erro| erro.to_string())?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

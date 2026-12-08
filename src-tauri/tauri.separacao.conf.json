@@ -1,0 +1,23 @@
+{
+  "productName": "ZORION Separação",
+  "identifier": "com.zorion.separacao",
+  "mainBinaryName": "zorion-separacao",
+  "build": {
+    "beforeDevCommand": "npm run dev:separacao",
+    "beforeBuildCommand": "npm run build:separacao",
+    "devUrl": "http://localhost:5187"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ZORION Separação — Separação Unitizada por Paciente",
+        "width": 1360,
+        "height": 850,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  }
+}
+

@@ -244,6 +244,21 @@ export const EDITIONS = {
     sections: ["ti"],
     pages: ["TI"],
   },
+
+  separacao: {
+    id: "separacao",
+    name: "ZORION Separação",
+    shortName: "Separação",
+    description:
+      "Separação individual de medicamentos por paciente, horários, bipagem unitizada e impressão diária",
+    defaultPage: "Separacao",
+    readOnly: false,
+    enabled: true,
+    dbUser: "zorion_separacao",
+    moduleKey: "separacao",
+    sections: ["separacao"],
+    pages: ["Separacao"],
+  },
 };
 
 export const EDITION_IDS = Object.keys(EDITIONS);

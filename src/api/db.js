@@ -246,6 +246,120 @@ const ensureTableQuery = {
     CREATE UNIQUE INDEX IF NOT EXISTS "ux_medicamento_etiqueta_codigo" ON "MedicamentoEtiqueta" ("codigo");
     CREATE INDEX IF NOT EXISTS "ix_medicamento_etiqueta_med" ON "MedicamentoEtiqueta" ("medicamento_id");
     CREATE INDEX IF NOT EXISTS "ix_medicamento_etiqueta_created" ON "MedicamentoEtiqueta" ("created_at");
+    ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "situacao" TEXT DEFAULT 'disponivel';
+    ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "usuario_id" TEXT;
+    ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "usuario_nome" TEXT;
+    ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "paciente_id" TEXT;
+    ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "paciente_nome" TEXT;
+    ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "separacao_id" TEXT;
+    ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "horario" TEXT;
+    ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "utilizada_em" TEXT;
+    ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "retirada_em" TEXT;
+    ALTER TABLE "MedicamentoEtiqueta" ADD COLUMN IF NOT EXISTS "cancelada_em" TEXT;
+    UPDATE "MedicamentoEtiqueta" SET "situacao" = 'disponivel' WHERE "situacao" IS NULL OR TRIM("situacao") = '';
+  `,
+  SeparacaoPaciente: `
+    CREATE TABLE IF NOT EXISTS "SeparacaoPaciente" (
+        "id" TEXT PRIMARY KEY,
+        "paciente_id" TEXT,
+        "paciente_nome" TEXT,
+        "prontuario" TEXT,
+        "ala_nome" TEXT,
+        "leito" TEXT,
+        "data_separacao" TEXT,
+        "status" TEXT DEFAULT 'Aguardando',
+        "snapshot_prescricao" TEXT,
+        "prescricao_hash" TEXT,
+        "alterada" BOOLEAN DEFAULT false,
+        "pendencias_inclusao" INTEGER DEFAULT 0,
+        "pendencias_retirada" INTEGER DEFAULT 0,
+        "total_previsto" INTEGER DEFAULT 0,
+        "total_separado" INTEGER DEFAULT 0,
+        "usuario_id" TEXT,
+        "usuario_nome" TEXT,
+        "conferido_por" TEXT,
+        "conferido_em" TEXT,
+        "concluida_em" TEXT,
+        "created_at" TEXT,
+        "updated_at" TEXT,
+        "deleted_at" TEXT
+    );
+    CREATE INDEX IF NOT EXISTS "ix_separacao_pac_data" ON "SeparacaoPaciente" ("paciente_id", "data_separacao");
+  `,
+  SeparacaoUnidade: `
+    CREATE TABLE IF NOT EXISTS "SeparacaoUnidade" (
+        "id" TEXT PRIMARY KEY,
+        "separacao_id" TEXT,
+        "paciente_id" TEXT,
+        "paciente_nome" TEXT,
+        "prescricao_id" TEXT,
+        "medicamento_id" TEXT,
+        "medicamento_nome" TEXT,
+        "codigo_base" TEXT,
+        "etiqueta_id" TEXT,
+        "etiqueta_codigo" TEXT,
+        "horario" TEXT,
+        "tipo" TEXT DEFAULT 'separacao',
+        "situacao" TEXT DEFAULT 'separada',
+        "numero_lote" TEXT,
+        "data_validade" TEXT,
+        "usuario_id" TEXT,
+        "usuario_nome" TEXT,
+        "created_at" TEXT,
+        "updated_at" TEXT,
+        "deleted_at" TEXT
+    );
+    CREATE INDEX IF NOT EXISTS "ix_separacao_unidade_sep" ON "SeparacaoUnidade" ("separacao_id");
+    CREATE INDEX IF NOT EXISTS "ix_separacao_unidade_cod" ON "SeparacaoUnidade" ("etiqueta_codigo");
+  `,
+  SeparacaoMovimentacao: `
+    CREATE TABLE IF NOT EXISTS "SeparacaoMovimentacao" (
+        "id" TEXT PRIMARY KEY,
+        "paciente_id" TEXT,
+        "paciente_nome" TEXT,
+        "medicamento_id" TEXT,
+        "medicamento_nome" TEXT,
+        "codigo_base" TEXT,
+        "etiqueta_codigo" TEXT,
+        "tipo" TEXT,
+        "horario_administracao" TEXT,
+        "data_operacao" TEXT,
+        "hora_operacao" TEXT,
+        "usuario_id" TEXT,
+        "usuario_nome" TEXT,
+        "prescricao_id" TEXT,
+        "separacao_id" TEXT,
+        "numero_lote" TEXT,
+        "data_validade" TEXT,
+        "situacao" TEXT,
+        "detalhes" TEXT,
+        "created_at" TEXT,
+        "deleted_at" TEXT
+    );
+    CREATE INDEX IF NOT EXISTS "ix_separacao_mov_data" ON "SeparacaoMovimentacao" ("data_operacao");
+    CREATE INDEX IF NOT EXISTS "ix_separacao_mov_cod" ON "SeparacaoMovimentacao" ("etiqueta_codigo");
+  `,
+  SeparacaoImpressao: `
+    CREATE TABLE IF NOT EXISTS "SeparacaoImpressao" (
+        "id" TEXT PRIMARY KEY,
+        "paciente_id" TEXT,
+        "paciente_nome" TEXT,
+        "prontuario" TEXT,
+        "data_referencia" TEXT,
+        "tipo" TEXT DEFAULT 'diaria',
+        "eh_reimpressao" BOOLEAN DEFAULT false,
+        "status" TEXT DEFAULT 'enviada',
+        "erro" TEXT,
+        "tentativas" INTEGER DEFAULT 1,
+        "prescricao_hash" TEXT,
+        "conteudo_resumo" TEXT,
+        "usuario_id" TEXT,
+        "usuario_nome" TEXT,
+        "impressa_em" TEXT,
+        "created_at" TEXT,
+        "deleted_at" TEXT
+    );
+    CREATE INDEX IF NOT EXISTS "ix_separacao_imp_data" ON "SeparacaoImpressao" ("data_referencia", "paciente_id");
   `,
   Entrada: `
     CREATE TABLE IF NOT EXISTS "Entrada" (
@@ -1929,7 +2043,11 @@ export const db = {
     ChamadoTIInteracao: createEntityProxy("ChamadoTIInteracao"),
     BaseConhecimentoTI: createEntityProxy("BaseConhecimentoTI"),
     TILogOperacao: createEntityProxy("TILogOperacao"),
-    ConfigTI: createEntityProxy("ConfigTI")
+    ConfigTI: createEntityProxy("ConfigTI"),
+    SeparacaoPaciente: createEntityProxy("SeparacaoPaciente"),
+    SeparacaoUnidade: createEntityProxy("SeparacaoUnidade"),
+    SeparacaoMovimentacao: createEntityProxy("SeparacaoMovimentacao"),
+    SeparacaoImpressao: createEntityProxy("SeparacaoImpressao")
   }
 };
 

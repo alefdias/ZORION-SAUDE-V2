@@ -18,6 +18,7 @@ const PORTAS_POR_EDICAO = {
   nir: 5184,
   sentinela: 5185,
   ti: 5186,
+  separacao: 5187,
   etiquetadora: 5186,
 }
 

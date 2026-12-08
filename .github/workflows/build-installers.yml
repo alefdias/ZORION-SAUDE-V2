@@ -35,6 +35,7 @@ jobs:
           - nir
           - sentinela
           - ti
+          - separacao
 
     steps:
       - name: Checkout

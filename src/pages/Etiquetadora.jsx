@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
+  Ban,
   Hash,
   Package,
   Printer,
@@ -15,7 +16,9 @@ import {
 } from "lucide-react";
 
 import {
+  cancelarEtiqueta,
   carregarConfiguracaoTracker,
+  imprimirEtiquetasUniversal,
   listarEtiquetasRecentes,
   listarMedicamentosComEstoque,
   reimprimirEtiqueta,
@@ -82,6 +85,8 @@ export default function Etiquetadora() {
   const [trackerAberto, setTrackerAberto] = useState(false);
   const [config, setConfig] = useState(() => carregarConfiguracaoTracker());
   const [reimprimindoId, setReimprimindoId] = useState("");
+  const [buscaEtiqueta, setBuscaEtiqueta] = useState("");
+  const [filtroSituacao, setFiltroSituacao] = useState("todas");
 
   const {
     data: medicamentos = [],
@@ -141,6 +146,36 @@ export default function Etiquetadora() {
       setReimprimindoId("");
     }
   };
+
+  const recentesFiltradas = useMemo(() => {
+    return (recentes || []).filter((e) => {
+      const sit = e.situacao || "disponivel";
+      if (filtroSituacao !== "todas" && sit !== filtroSituacao) return false;
+      if (buscaEtiqueta.trim()) {
+        const q = buscaEtiqueta.toLowerCase();
+        const hit =
+          (e.codigo || "").toLowerCase().includes(q) ||
+          (e.medicamento_nome || "").toLowerCase().includes(q) ||
+          (e.numero_lote || "").toLowerCase().includes(q) ||
+          (e.paciente_nome || "").toLowerCase().includes(q);
+        if (!hit) return false;
+      }
+      return true;
+    });
+  }, [recentes, filtroSituacao, buscaEtiqueta]);
+
+  async function handleCancelarEtiqueta(etiqueta) {
+    if (!window.confirm(`Cancelar a unidade ${etiqueta.codigo}? Esse código nunca mais poderá ser utilizado.`)) {
+      return;
+    }
+    try {
+      await cancelarEtiqueta(etiqueta);
+      toast.success(`Unidade ${etiqueta.codigo} cancelada.`);
+      queryClient.invalidateQueries({ queryKey: ["etiquetadora", "recentes"] });
+    } catch (err) {
+      toast.error(err?.message || "Erro ao cancelar unidade.");
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -357,85 +392,157 @@ export default function Etiquetadora() {
         </TabsContent>
 
         <TabsContent value="recentes" className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[220px]">
+              <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+              <Input
+                placeholder="Buscar código individual (ex: 3361-0001), medicamento, lote ou paciente..."
+                value={buscaEtiqueta}
+                onChange={(e) => setBuscaEtiqueta(e.target.value)}
+                className="pl-9 bg-white"
+              />
+            </div>
+            <div className="flex items-center gap-1">
+              {[
+                { id: "todas", label: "Todas" },
+                { id: "disponivel", label: "Disponíveis" },
+                { id: "utilizada", label: "Utilizadas" },
+                { id: "retirada", label: "Retiradas" },
+                { id: "cancelada", label: "Canceladas" },
+              ].map((op) => (
+                <Button
+                  key={op.id}
+                  type="button"
+                  size="sm"
+                  variant={filtroSituacao === op.id ? "default" : "outline"}
+                  onClick={() => setFiltroSituacao(op.id)}
+                  className="h-8 text-xs"
+                >
+                  {op.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+
           <Card className="border-0 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader className="bg-slate-50">
                   <TableRow>
-                    <TableHead className="w-32">Código</TableHead>
+                    <TableHead className="w-36">Código Individual</TableHead>
                     <TableHead>Medicamento</TableHead>
-                    <TableHead className="w-28">Lote</TableHead>
-                    <TableHead className="w-28">Validade</TableHead>
-                    <TableHead className="w-28">Status</TableHead>
-                    <TableHead className="w-40">Gerada em</TableHead>
-                    <TableHead className="w-28 text-right">Ação</TableHead>
+                    <TableHead className="w-28">Lote / Val.</TableHead>
+                    <TableHead className="w-36">Situação</TableHead>
+                    <TableHead className="w-40">Gerada por / em</TableHead>
+                    <TableHead className="w-52 text-right">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {carregandoRecentes ? (
                     Array.from({ length: 6 }).map((_, indice) => (
                       <TableRow key={indice}>
-                        <TableCell colSpan={7}>
+                        <TableCell colSpan={6}>
                           <Skeleton className="h-9 w-full" />
                         </TableCell>
                       </TableRow>
                     ))
-                  ) : recentes.length === 0 ? (
+                  ) : recentesFiltradas.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7} className="py-10 text-center text-slate-500">
-                        Nenhuma etiqueta gerada ainda.
+                      <TableCell colSpan={6} className="py-10 text-center text-slate-500">
+                        Nenhuma etiqueta encontrada para o filtro atual.
                       </TableCell>
                     </TableRow>
                   ) : (
-                    recentes.map((etiqueta) => (
-                      <TableRow key={etiqueta.id}>
-                        <TableCell>
-                          <Badge variant="secondary" className="font-mono text-xs">
-                            {etiqueta.codigo}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <div className="font-medium text-slate-800">
-                            {etiqueta.medicamento_nome || "—"}
-                          </div>
-                          <div className="text-[11px] text-slate-500">
-                            {etiqueta.concentracao || ""}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-sm text-slate-600">
-                          {etiqueta.numero_lote || "—"}
-                        </TableCell>
-                        <TableCell className="text-sm text-slate-600">
-                          {formatarValidade(etiqueta.data_validade)}
-                        </TableCell>
-                        <TableCell>
-                          {etiqueta.status === "impressa" ? (
-                            <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200">
-                              Impressa
+                    recentesFiltradas.map((etiqueta) => {
+                      const sit = etiqueta.situacao || "disponivel";
+                      const sitBadge =
+                        sit === "disponivel"
+                          ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+                          : sit === "utilizada"
+                          ? "bg-blue-100 text-blue-800 border-blue-200"
+                          : sit === "retirada"
+                          ? "bg-amber-100 text-amber-800 border-amber-200"
+                          : "bg-red-100 text-red-800 border-red-200";
+                      return (
+                        <TableRow key={etiqueta.id}>
+                          <TableCell>
+                            <Badge variant="secondary" className="font-mono text-xs font-bold">
+                              {etiqueta.codigo}
                             </Badge>
-                          ) : (
-                            <Badge className="bg-amber-100 text-amber-800 border-amber-200">
-                              Gerada
+                          </TableCell>
+                          <TableCell>
+                            <div className="font-medium text-slate-800">
+                              {etiqueta.medicamento_nome || "—"}
+                            </div>
+                            <div className="text-[11px] text-slate-500">
+                              {etiqueta.concentracao || ""}
+                              {etiqueta.paciente_nome && (
+                                <span className="ml-1 text-blue-600 font-medium">
+                                  · Pac: {etiqueta.paciente_nome} ({etiqueta.horario || ""})
+                                </span>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-xs text-slate-600">
+                            <div>{etiqueta.numero_lote || "—"}</div>
+                            <div className="text-[11px] text-slate-400">
+                              {formatarValidade(etiqueta.data_validade)}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className={`capitalize text-[11px] ${sitBadge}`}>
+                              {sit}
                             </Badge>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-xs text-slate-500">
-                          {formatarDataHora(etiqueta.created_at)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="gap-1"
-                            onClick={() => handleReimprimir(etiqueta)}
-                            disabled={reimprimindoId === etiqueta.id}
-                          >
-                            <Send className="w-3.5 h-3.5" />
-                            {reimprimindoId === etiqueta.id ? "..." : "Reenviar"}
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))
+                          </TableCell>
+                          <TableCell className="text-xs text-slate-500">
+                            <div className="font-medium text-slate-700 truncate max-w-[140px]">
+                              {etiqueta.usuario_nome || "—"}
+                            </div>
+                            <div className="text-[11px]">{formatarDataHora(etiqueta.created_at)}</div>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex items-center justify-end gap-1">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 px-2 text-xs gap-1"
+                                onClick={() =>
+                                  imprimirEtiquetasUniversal([etiqueta], { ehReimpressao: true }).catch((e) =>
+                                    toast.error(e?.message || "Erro na impressão térmica.")
+                                  )
+                                }
+                                title="Imprimir na impressora térmica"
+                              >
+                                <Printer className="w-3.5 h-3.5" />
+                                Térmica
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 px-2 text-xs gap-1"
+                                onClick={() => handleReimprimir(etiqueta)}
+                                disabled={reimprimindoId === etiqueta.id}
+                                title="Reenviar ao Tracker HL7"
+                              >
+                                <Send className="w-3.5 h-3.5" />
+                                HL7
+                              </Button>
+                              {sit === "disponivel" && (
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-7 w-7 text-red-600 hover:bg-red-50"
+                                  onClick={() => handleCancelarEtiqueta(etiqueta)}
+                                  title="Cancelar unidade"
+                                >
+                                  <Ban className="w-3.5 h-3.5" />
+                                </Button>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
                   )}
                 </TableBody>
               </Table>

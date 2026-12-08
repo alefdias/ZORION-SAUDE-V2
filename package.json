@@ -95,7 +95,11 @@
     "dev:ti": "vite --mode ti",
     "build:ti": "vite build --mode ti",
     "tauri:dev:ti": "tauri dev --config src-tauri/tauri.ti.conf.json",
-    "tauri:build:ti": "tauri build --config src-tauri/tauri.ti.conf.json"
+    "tauri:build:ti": "tauri build --config src-tauri/tauri.ti.conf.json",
+    "dev:separacao": "vite --mode separacao",
+    "build:separacao": "vite build --mode separacao",
+    "tauri:dev:separacao": "tauri dev --config src-tauri/tauri.separacao.conf.json",
+    "tauri:build:separacao": "tauri build --config src-tauri/tauri.separacao.conf.json"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^17.0.0",

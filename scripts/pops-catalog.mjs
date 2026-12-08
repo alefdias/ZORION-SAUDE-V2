@@ -1,4 +1,4 @@
-// Catálogo completo de todos os 14 POPs (POP-ZORION-001 a POP-ZORION-014)
+// Catálogo completo de todos os 12 POPs (POP-ZORION-001 a POP-ZORION-012)
 // Cobre 100% das abas operacionais de todas as edições do ZORION Saúde v2.
 
 function passo(edition, section, selectedMod, id, hash, titulo, legenda, oQueVe, instrucoes, dica, extra = {}) {
@@ -15,14 +15,13 @@ export const POPS = [
     setor: "Farmácia Central / Almoxarifado",
     versao: "3.5",
     objetivo:
-      "Padronizar todas as rotinas da Farmácia Central no ZORION Saúde v2: monitoramento do painel gerencial, cadastro padronizado de medicamentos exclusivamente pelo Catálogo ANVISA, entrada de Notas Fiscais/lotes, atendimento aos pedidos da Satélite, transferências físicas, controle de estoque com Previsão de Ruptura e gestão de vencimentos.",
+      "Padronizar todas as rotinas da Farmácia Central no ZORION Saúde v2: monitoramento do painel gerencial, cadastro de medicamentos (inclusive pelo catálogo ANVISA), entrada de Notas Fiscais/lotes, atendimento aos pedidos da Satélite, transferências físicas, controle de estoque com Previsão de Ruptura e gestão de vencimentos.",
     responsaveis: "Farmacêuticos da Central, Auxiliares de Almoxarifado e Responsável Técnico (RT).",
     regrasSeguranca: [
-      "O cadastro de novos medicamentos é feito exclusivamente a partir do Catálogo ANVISA oficial — não é permitido cadastro manual livre fora da base ANVISA.",
+      "Antes de cadastrar um novo medicamento, pesquisar pelo princípio ativo ou código para evitar cadastros duplicados.",
       "Conferir fisicamente lote, validade e quantidade antes de confirmar qualquer entrada de Nota Fiscal.",
       "Priorizar o envio à Satélite dos lotes com vencimento mais próximo (critério FEFO).",
       "Acompanhar semanalmente o alerta de Previsão de Ruptura (CMD 30 dias) e exportar a Lista de Compras (CSV).",
-      "Em caso de erro, dúvida ou divergência de cadastro, acionar a equipe pelo botão 'Suporte TI' no topo da tela.",
     ],
     passos: [
       passo(
@@ -42,14 +41,14 @@ export const POPS = [
       passo(
         "central", "estoque", "estoque_farmacia",
         "cen_medicamentos", "#/Medicamentos",
-        "Passo 2 — Catálogo ANVISA e Gestão de Medicamentos",
-        "Tela de Medicamentos com busca, edição e inclusão exclusiva pelo Catálogo ANVISA oficial",
-        "Exibe a lista de medicamentos padronizados do hospital com código, nome, concentração, apresentação, selos MAV (Medicamento de Alta Vigilância) e Portaria 344. Novos itens são adicionados exclusivamente a partir do Catálogo ANVISA oficial para eliminar erros de digitação e cadastros duplicados.",
+        "Passo 2 — Cadastro de Medicamentos e Catálogo ANVISA",
+        "Tela de Medicamentos com busca, edição, novo cadastro e consulta ao catálogo ANVISA",
+        "Exibe a lista completa de medicamentos do hospital com código, nome, concentração, apresentação, selos MAV (Medicamento de Alta Vigilância) e Portaria 344, além da aba do Catálogo ANVISA para importar dados oficiais sem erro de digitação.",
         [
           "No menu lateral esquerdo, clique em Medicamentos.",
-          "Para incluir um medicamento ainda não cadastrado, acesse a aba Catálogo ANVISA e pesquise pelo princípio ativo, nome ou concentração.",
-          "Selecione o item oficial da ANVISA, ajuste o estoque mínimo e marque as sinalizações regulatórias (Padronizado, Portaria 344, Alto Risco/MAV ou Antimicrobiano/CCIH).",
-          "Confirme a inclusão — o medicamento já entra padronizado com agrupamento ANVISA e código-base pronto para a Etiquetadora.",
+          "Antes de cadastrar um item novo, digite o nome ou princípio ativo na barra de busca para confirmar que ele ainda não existe.",
+          "Clique em Novo Medicamento (ou consulte a aba Catálogo ANVISA) e preencha nome, princípio ativo, concentração, apresentação, unidade de medida e estoque mínimo.",
+          "Marque corretamente as sinalizações regulatórias (Padronizado, Portaria 344, Alto Risco/MAV ou Antimicrobiano/CCIH) e clique em Salvar.",
         ],
         "O preenchimento correto de MAV e Portaria 344 ativa automaticamente os selos de segurança na Satélite, na Prescrição Médica e no Livro 344."
       ),
@@ -460,8 +459,7 @@ export const POPS = [
     regrasSeguranca: [
       "Manter conselhos de classe (CRM/COREN/CRF/CRESS), cargos e status funcional sempre atualizados.",
       "Publicar as escalas com antecedência para manter o quadro 'Plantão Hoje' confiável em todos os setores.",
-      "O módulo RH não cria perfis de Administrador e não realiza troca/reset de senhas — essas ações são exclusivas do ZORION TI.",
-      "Desativar imediatamente o acesso de colaboradores desligados (ou acionar a TI pelo botão 'Suporte TI').",
+      "Desativar imediatamente o acesso de colaboradores desligados.",
     ],
     passos: [
       passo(
@@ -469,12 +467,11 @@ export const POPS = [
         "rh_funcionarios", "#/RH",
         "Passo 1 — Cadastro e Gestão de Funcionários",
         "Lista de funcionários com filtros por equipe, vínculo, status e botão Novo Funcionário",
-        "Exibe os indicadores de pessoal (Total de Funcionários, Farmacêuticos, Enfermagem, Médicos, etc.), a tabela completa de colaboradores e o botão 'Novo Funcionário' para cadastro com perfil operacional.",
+        "Exibe os indicadores de pessoal (Total de Funcionários, Farmacêuticos, Enfermagem, Médicos, etc.), a tabela completa de colaboradores e o botão 'Novo Funcionário' para cadastro com perfil de acesso.",
         [
           "Abra o ZORION RH e clique na aba Funcionários (padrão ao abrir para o RH).",
-          "Clique em Novo Funcionário para cadastrar nome, cargo, perfil operacional, conselho profissional, vínculo (CLT/Temporário) e carga horária.",
-          "Use os botões de edição para atualizar dados cadastrais e situação funcional (Ativo, Férias, Afastado ou Desligado).",
-          "Para resetar ou alterar a senha de um colaborador já cadastrado, abra um chamado para a TI pelo botão 'Suporte TI' no topo da tela.",
+          "Clique em Novo Funcionário para cadastrar nome, cargo, perfil de acesso, conselho profissional, vínculo (CLT/Temporário) e carga horária.",
+          "Use os botões de edição para atualizar situação funcional (Ativo, Férias, Afastado ou Desligado).",
         ],
         "O perfil atribuído aqui define automaticamente quais módulos do ZORION o profissional pode acessar.",
         { userPerfil: "rh", clickButtonText: "Funcionários" }

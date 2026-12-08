@@ -14,14 +14,31 @@ import { isMav, isPsicotropico } from "./mavUtils.js";
 
 export const TERMINADOR_HL7 = "\r";
 
-/** Mantém apenas dígitos e garante pelo menos 3 posições (001, 123, 4690). */
+/** Mantém apenas dígitos e garante 4 posições (ex.: 3361, 4481). */
 export function normalizarCodigoBase(valor) {
   const digitos = String(valor ?? "").replace(/\D/g, "");
   if (!digitos) return "";
-  return digitos.padStart(3, "0");
+  return digitos.length >= 4 ? digitos : digitos.padStart(4, "0");
 }
 
-/** Extrai o código-base do cadastro, aceitando `0001` e o legado `MED-0001`. */
+/** Gera um código-base aleatório de 4 dígitos (1000–9999) que não conflite com `usados`. */
+export function gerarCodigoBaseAleatorio(usados = []) {
+  const conjunto = new Set(
+    (usados || []).map((c) => normalizarCodigoBase(c)).filter(Boolean)
+  );
+  for (let tentativa = 0; tentativa < 200; tentativa += 1) {
+    const n = 1000 + Math.floor(Math.random() * 9000);
+    const candidato = String(n);
+    if (!conjunto.has(candidato)) return candidato;
+  }
+  for (let n = 1000; n <= 9999; n += 1) {
+    const candidato = String(n);
+    if (!conjunto.has(candidato)) return candidato;
+  }
+  return String(10000 + Math.floor(Math.random() * 89999));
+}
+
+/** Extrai o código-base do cadastro, aceitando `3361` e o legado `MED-0001`. */
 export function extrairCodigoBaseDoMedicamento(medicamento) {
   if (!medicamento) return "";
   const direto = normalizarCodigoBase(medicamento.codigo_base);
@@ -34,12 +51,25 @@ export function extrairCodigoBaseDoMedicamento(medicamento) {
   return encontrado ? normalizarCodigoBase(encontrado[1]) : "";
 }
 
-/** Monta o código unitizado `base+sequencial`, com 3 dígitos no sequencial. */
+/** Monta o código unitizado `BASE-SEQUENCIAL` com 4 dígitos no sequencial (ex.: 3361-0001). */
 export function formatarCodigoUnitario(codigoBase, sequencial) {
   const base = normalizarCodigoBase(codigoBase);
   const numero = Number(sequencial);
   if (!base || !Number.isInteger(numero) || numero < 1) return "";
-  return `${base}+${String(numero).padStart(3, "0")}`;
+  return `${base}-${String(numero).padStart(4, "0")}`;
+}
+
+/** Interpreta um código lido pelo leitor (aceita `3361-0001` e o legado `123+001`). */
+export function interpretarCodigoEtiqueta(raw) {
+  const limpo = String(raw ?? "").trim().toUpperCase();
+  if (!limpo) return null;
+  const match = limpo.match(/^(\d{3,6})[-+](\d{1,6})$/);
+  if (!match) return null;
+  return {
+    codigo: limpo,
+    codigoBase: normalizarCodigoBase(match[1]),
+    sequencial: Number(match[2]),
+  };
 }
 
 /** Gera uma faixa de códigos unitizados, sem gravar nada. */

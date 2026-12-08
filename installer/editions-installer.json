@@ -96,6 +96,13 @@
     "appId": "{{7A1B2C3D-1014-4E5F-8A9B-000000000014}",
     "welcomeMessage": "Este assistente instalará o ZORION TI — central de chamados, manutenção, auditoria e infraestrutura.",
     "finishMessage": "ZORION TI instalado com sucesso!"
+  },
+  "separacao": {
+    "name": "ZORION Separação",
+    "binary": "zorion-separacao",
+    "appId": "{{7A1B2C3D-1016-4E5F-8A9B-000000000016}",
+    "welcomeMessage": "Este assistente instalará o ZORION Separação — separação individual por paciente, horários, bipagem unitizada e impressão diária.",
+    "finishMessage": "ZORION Separação instalado com sucesso!"
   }
 }
 
