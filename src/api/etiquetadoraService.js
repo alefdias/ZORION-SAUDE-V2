@@ -31,6 +31,7 @@ import {
   gerarCodigos,
   medicamentoControlado,
   medicamentoMav,
+  montarLinhaTxtEtiquetadora,
   montarMensagemHL7,
   normalizarCodigoBase,
   proximaSequencia,
@@ -651,6 +652,94 @@ function gerarSvgCode39(texto) {
   }
   x += quietZone;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x} 34" width="100%" height="32" preserveAspectRatio="none">${bars.join("")}</svg>`;
+}
+
+const CONFIG_PASTA_TXT_KEY = "zorion_etiquetadora_pasta_txt";
+
+export function carregarConfigPastaTxt() {
+  try {
+    const raw = localStorage.getItem(CONFIG_PASTA_TXT_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        pasta: parsed.pasta || "",
+        nomeArquivo: parsed.nomeArquivo || "etiqueta.txt",
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return {
+    pasta: "",
+    nomeArquivo: "etiqueta.txt",
+  };
+}
+
+export function salvarConfigPastaTxt({ pasta, nomeArquivo }) {
+  const pastaLimpa = String(pasta ?? "").trim();
+  const nomeLimpo = String(nomeArquivo ?? "").trim() || "etiqueta.txt";
+  if (!pastaLimpa) {
+    throw new Error("Informe o caminho da pasta compartilhada (ex.: \\\\SERVIDOR\\Etiquetas ou C:\\Etiquetas).");
+  }
+  const cfg = { pasta: pastaLimpa, nomeArquivo: nomeLimpo };
+  localStorage.setItem(CONFIG_PASTA_TXT_KEY, JSON.stringify(cfg));
+  return cfg;
+}
+
+/**
+ * Grava 1 único arquivo `.txt` com 1 linha contendo o código inicial do lote (13 dígitos)
+ * na pasta compartilhada da etiquetadora.
+ */
+export async function enviarEtiquetaParaPastaTxt({
+  medicamento,
+  lote,
+  etiquetas = [],
+  configPasta = carregarConfigPastaTxt(),
+}) {
+  if (!etiquetas.length) throw new Error("Nenhuma etiqueta gerada para gravar.");
+  if (!configPasta?.pasta?.trim()) {
+    throw new Error("Configure a Pasta Compartilhada (.txt) no botão 'Pasta .TXT' no topo antes de imprimir.");
+  }
+
+  const primeira = etiquetas[0];
+  const linha = montarLinhaTxtEtiquetadora({
+    medicamento,
+    lote,
+    etiqueta: primeira,
+  });
+
+  const caminhoGravado = await invoke("gravar_arquivo_etiqueta_txt", {
+    pasta: configPasta.pasta.trim(),
+    nomeArquivo: configPasta.nomeArquivo || "etiqueta.txt",
+    conteudo: linha,
+  });
+
+  await marcarComoImpressas(etiquetas);
+  await db.logAction("ImprimirTXT", "MedicamentoEtiqueta", primeira?.medicamento_id || "", {
+    caminho: caminhoGravado,
+    linha,
+    quantidade_lote: etiquetas.length,
+    inicio: primeira?.codigo,
+    fim: etiquetas[etiquetas.length - 1]?.codigo,
+  });
+
+  return { caminhoGravado, linha, quantidade: etiquetas.length };
+}
+
+export function montarPreviaTxtEtiqueta({ medicamento, lote, sequencial, codigoBase }) {
+  return montarLinhaTxtEtiquetadora({
+    medicamento,
+    lote,
+    etiqueta: {
+      medicamento_nome: medicamento?.nome || "",
+      concentracao: medicamento?.concentracao || "",
+      codigo_base: codigoBase || extrairCodigoBaseDoMedicamento(medicamento),
+      sequencial: sequencial || 1,
+      numero_lote: lote?.numero_lote || "",
+      controlado: medicamentoControlado(medicamento),
+      mav: medicamentoMav(medicamento),
+    },
+  });
 }
 
 const CONFIG_TERMICA_ETQ_KEY = "zorion_etiquetadora_termica_cfg";

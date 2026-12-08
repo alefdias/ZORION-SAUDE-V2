@@ -118,6 +118,7 @@ pub fn run() {
       auth::encerrar_sessao,
       printer::enviar_hl7_tracker,
       printer::enviar_raw_impressora,
+      printer::gravar_arquivo_etiqueta_txt,
       speak_pt_br,
       stop_speak_pt_br
     ])

@@ -14,10 +14,11 @@ import {
 
 import {
   definirCodigoBase,
+  enviarEtiquetaParaPastaTxt,
   enviarEtiquetasParaTracker,
   gerarEtiquetas,
   imprimirEtiquetasUniversal,
-  montarPreviaHL7,
+  montarPreviaTxtEtiqueta,
   proximaSequenciaMedicamento,
   registrarProgressoEtiquetagem,
 } from "@/api/etiquetadoraService";
@@ -137,13 +138,14 @@ export function EtiquetarMedicamentoDialog({
   );
 
   const mensagemPreview = useMemo(() => {
-    if (!medicamento || itensPreview.length === 0) return "";
-    return montarPreviaHL7({
-      itens: itensPreview,
+    if (!medicamento || !baseLocal) return "";
+    return montarPreviaTxtEtiqueta({
       medicamento,
       lote,
+      sequencial: inicio,
+      codigoBase: baseLocal,
     });
-  }, [medicamento, lote, itensPreview]);
+  }, [medicamento, lote, inicio, baseLocal]);
 
   const controlado = medicamentoControlado(medicamento);
   const mav = medicamentoMav(medicamento);
@@ -190,7 +192,16 @@ export function EtiquetarMedicamentoDialog({
         }.`
       );
 
-      if (enviar === "termica") {
+      if (enviar === "txt") {
+        const resTxt = await enviarEtiquetaParaPastaTxt({
+          medicamento,
+          lote,
+          etiquetas: geradas,
+        });
+        setRespostaTracker(`Arquivo gravado: ${resTxt.caminhoGravado}`);
+        toast.success(`Arquivo .TXT gravado na pasta (${resTxt.linha})`);
+        queryClient.invalidateQueries({ queryKey: ["etiquetadora"] });
+      } else if (enviar === "termica") {
         await imprimirEtiquetasUniversal(geradas);
         toast.success("Enviado para a impressora térmica.");
       } else if (enviar) {
@@ -448,12 +459,12 @@ export function EtiquetarMedicamentoDialog({
             {gerando ? "Imprimindo..." : "Gerar e Imprimir Térmica"}
           </Button>
           <Button
-            className="gap-1"
-            onClick={() => handleGerar(true)}
+            className="gap-1 bg-blue-600 hover:bg-blue-700 text-white"
+            onClick={() => handleGerar("txt")}
             disabled={gerando || !baseLocal || !quantidadeValida}
           >
             <Send className="w-4 h-4" />
-            {gerando ? "Enviando..." : "Gerar e enviar"}
+            {gerando ? "Gravando .TXT..." : "Gerar e Gravar .TXT na Pasta"}
           </Button>
         </DialogFooter>
       </DialogContent>

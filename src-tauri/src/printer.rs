@@ -152,6 +152,44 @@ pub async fn enviar_raw_impressora(
         .map_err(|erro| erro.to_string())?
 }
 
+/// Grava o arquivo `.txt` com a etiqueta inicial do lote na pasta compartilhada
+/// monitorada pelo software da etiquetadora.
+#[tauri::command]
+pub async fn gravar_arquivo_etiqueta_txt(
+    pasta: String,
+    nome_arquivo: String,
+    conteudo: String,
+) -> Result<String, String> {
+    let pasta_limpa = pasta.trim().to_string();
+    if pasta_limpa.is_empty() {
+        return Err("pasta_vazia: informe o caminho da pasta compartilhada.".to_string());
+    }
+    let nome_limpo = nome_arquivo
+        .trim()
+        .replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], "_");
+    let nome_final = if nome_limpo.is_empty() {
+        "etiqueta.txt".to_string()
+    } else if nome_limpo.to_lowercase().ends_with(".txt") {
+        nome_limpo
+    } else {
+        format!("{}.txt", nome_limpo)
+    };
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let dir = std::path::Path::new(&pasta_limpa);
+        if !dir.exists() {
+            std::fs::create_dir_all(dir)
+                .map_err(|e| format!("pasta_inacessivel: {} ({})", pasta_limpa, e))?;
+        }
+        let caminho = dir.join(&nome_final);
+        std::fs::write(&caminho, conteudo.as_bytes())
+            .map_err(|e| format!("gravacao_falhou: {} ({})", caminho.display(), e))?;
+        Ok(caminho.to_string_lossy().to_string())
+    })
+    .await
+    .map_err(|erro| erro.to_string())?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -2,14 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  classificarTipoEtiqueta,
   extrairCodigoBaseDoMedicamento,
   filtrarComEstoque,
+  formatarCodigo13Digitos,
   formatarCodigoUnitario,
   formatarDataHoraHL7,
   formatarDataValidade,
   gerarCodigos,
+  interpretarCodigoEtiqueta,
   medicamentoControlado,
   medicamentoMav,
+  montarLinhaTxtEtiquetadora,
   montarMensagemHL7,
   montarSegmentoZLB,
   normalizarCodigoBase,
@@ -167,4 +171,25 @@ test("mensagem sem itens contém apenas o cabeçalho MSH", () => {
     segmentos[0],
     "MSH|^~\\&|ZORION|FARMACIA|TRACKER|ETIQUETADORA|20261205140309||ZLB^Z01|ETQ-VAZIA|P|2.5"
   );
+});
+
+test("monta linha TXT no padrão 13 dígitos com COMUM, CONTROLADO ou ALTA VIGILANCIA", () => {
+  assert.equal(formatarCodigo13Digitos("3361", 1), "0000033610001");
+  assert.equal(formatarCodigo13Digitos("3361", 101), "0000033610101");
+
+  const comum = montarLinhaTxtEtiquetadora({
+    medicamento: { nome: "Dipirona", concentracao: "500mg", apresentacao: "Comprimido", codigo_base: "3361" },
+    lote: { numero_lote: "KDH87726" },
+    etiqueta: { codigo_base: "3361", sequencial: 1 },
+  });
+  assert.equal(comum, "DIPIRONA 500MG COMPRIMIDO;KDH87726;0000033610001;COMUM");
+
+  assert.equal(classificarTipoEtiqueta({ portaria_344: true }), "CONTROLADO");
+  assert.equal(classificarTipoEtiqueta({ is_mav: true, portaria_344: true }), "ALTA VIGILANCIA");
+
+  assert.deepEqual(interpretarCodigoEtiqueta("0000033610001"), {
+    codigo: "3361-0001",
+    codigoBase: "3361",
+    sequencial: 1,
+  });
 });

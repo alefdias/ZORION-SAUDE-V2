@@ -18,7 +18,7 @@ import {
 
 import {
   cancelarEtiqueta,
-  carregarConfiguracaoTracker,
+  carregarConfigPastaTxt,
   concluirEtiquetagemTransferencia,
   imprimirEtiquetasUniversal,
   listarEtiquetasRecentes,
@@ -86,7 +86,7 @@ export default function Etiquetadora() {
   const [incluirSatelite, setIncluirSatelite] = useState(false);
   const [medicamentoSelecionado, setMedicamentoSelecionado] = useState(null);
   const [trackerAberto, setTrackerAberto] = useState(false);
-  const [config, setConfig] = useState(() => carregarConfiguracaoTracker());
+  const [config, setConfig] = useState(() => carregarConfigPastaTxt());
   const [reimprimindoId, setReimprimindoId] = useState("");
   const [buscaEtiqueta, setBuscaEtiqueta] = useState("");
   const [filtroSituacao, setFiltroSituacao] = useState("todas");
@@ -240,9 +240,9 @@ export default function Etiquetadora() {
         <div className="flex items-center gap-2">
           <Button variant="outline" className="gap-2" onClick={() => setTrackerAberto(true)}>
             <Settings2 className="w-4 h-4" />
-            Tracker
-            <Badge variant="secondary" className="font-mono text-[10px]">
-              {config.host}:{config.porta}
+            Pasta .TXT
+            <Badge variant="secondary" className="font-mono text-[10px] max-w-[180px] truncate">
+              {config?.pasta ? config.pasta : "Configurar pasta"}
             </Badge>
           </Button>
         </div>

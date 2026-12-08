@@ -59,10 +59,72 @@ export function formatarCodigoUnitario(codigoBase, sequencial) {
   return `${base}-${String(numero).padStart(4, "0")}`;
 }
 
-/** Interpreta um código lido pelo leitor (aceita `3361-0001` e o legado `123+001`). */
+/** Formata o código de 13 dígitos para o arquivo TXT (5 zeros + base 4 + seq 4, ex.: 0000033610001). */
+export function formatarCodigo13Digitos(codigoBase, sequencial) {
+  const base = normalizarCodigoBase(codigoBase).slice(-4).padStart(4, "0");
+  const num = Number(sequencial);
+  if (!base || !Number.isInteger(num) || num < 1) return "";
+  const seq = String(num).padStart(4, "0");
+  return `${base}${seq}`.padStart(13, "0");
+}
+
+/** Classifica o medicamento para o campo final do arquivo TXT. */
+export function classificarTipoEtiqueta(medicamento) {
+  if (medicamentoMav(medicamento)) return "ALTA VIGILANCIA";
+  if (medicamentoControlado(medicamento)) return "CONTROLADO";
+  return "COMUM";
+}
+
+/**
+ * Monta a linha única do arquivo `.txt` para a etiquetadora:
+ * `NOME CONCENTRACAO APRESENTACAO;LOTE;0000033610001;COMUM`
+ */
+export function montarLinhaTxtEtiquetadora({ medicamento, lote, etiqueta }) {
+  const limparCampo = (v) =>
+    String(v ?? "")
+      .replace(/;/g, " ")
+      .replace(/\r\n|\r|\n/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toUpperCase();
+
+  const descPartes = [
+    medicamento?.nome || etiqueta?.medicamento_nome || "",
+    medicamento?.concentracao || etiqueta?.concentracao || "",
+    medicamento?.apresentacao || "",
+  ]
+    .map(limparCampo)
+    .filter(Boolean);
+  const descricao = Array.from(new Set(descPartes)).join(" ").slice(0, 80);
+
+  const loteTxt = limparCampo(lote?.numero_lote || etiqueta?.numero_lote || "") || "S/LOTE";
+  const base = etiqueta?.codigo_base || extrairCodigoBaseDoMedicamento(medicamento);
+  const seq = etiqueta?.sequencial || 1;
+  const codigo13 = formatarCodigo13Digitos(base, seq);
+  const tipo = classificarTipoEtiqueta(medicamento || {
+    portaria_344: etiqueta?.controlado,
+    is_mav: etiqueta?.mav,
+  });
+
+  return `${descricao};${loteTxt};${codigo13};${tipo}`;
+}
+
+/** Interpreta um código lido pelo leitor (`3361-0001`, `123+001` ou 13 dígitos `0000033610001`). */
 export function interpretarCodigoEtiqueta(raw) {
   const limpo = String(raw ?? "").trim().toUpperCase();
   if (!limpo) return null;
+
+  const match13 = limpo.match(/^0*(\d{4})(\d{4})$/);
+  if (match13 && limpo.length >= 8 && /^\d+$/.test(limpo)) {
+    const codigoBase = normalizarCodigoBase(match13[1]);
+    const sequencial = Number(match13[2]);
+    return {
+      codigo: formatarCodigoUnitario(codigoBase, sequencial),
+      codigoBase,
+      sequencial,
+    };
+  }
+
   const match = limpo.match(/^(\d{3,6})[-+](\d{1,6})$/);
   if (!match) return null;
   return {
