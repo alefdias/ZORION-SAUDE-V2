@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   Ban,
+  CheckCircle2,
+  ClipboardList,
   Hash,
   Package,
   Printer,
@@ -17,8 +19,10 @@ import {
 import {
   cancelarEtiqueta,
   carregarConfiguracaoTracker,
+  concluirEtiquetagemTransferencia,
   imprimirEtiquetasUniversal,
   listarEtiquetasRecentes,
+  listarFilaEtiquetagem,
   listarMedicamentosComEstoque,
   reimprimirEtiqueta,
 } from "@/api/etiquetadoraService";
@@ -86,6 +90,14 @@ export default function Etiquetadora() {
   const [reimprimindoId, setReimprimindoId] = useState("");
   const [buscaEtiqueta, setBuscaEtiqueta] = useState("");
   const [filtroSituacao, setFiltroSituacao] = useState("todas");
+  const [itemFilaSelecionado, setItemFilaSelecionado] = useState(null);
+  const [concluindoFilaId, setConcluindoFilaId] = useState("");
+
+  const { data: filaEtiquetagem = [], isLoading: carregandoFila } = useQuery({
+    queryKey: ["etiquetadora", "fila"],
+    queryFn: listarFilaEtiquetagem,
+    refetchInterval: 10000,
+  });
 
   const {
     data: medicamentos = [],
@@ -176,6 +188,41 @@ export default function Etiquetadora() {
     }
   }
 
+  async function handleAbrirItemFila(item) {
+    let med = medicamentos.find((m) => m.id === item.medicamento_id);
+    if (!med) {
+      const lista = await listarMedicamentosComEstoque(true).catch(() => []);
+      med = lista.find((m) => m.id === item.medicamento_id) || {
+        id: item.medicamento_id,
+        nome: item.medicamento_nome,
+        lotes: item.lote_id
+          ? [{ id: item.lote_id, numero_lote: item.numero_lote, data_validade: item.data_validade, quantidade_atual: item.quantidade }]
+          : [],
+      };
+    }
+    setItemFilaSelecionado(item);
+    setMedicamentoSelecionado(med);
+  }
+
+  async function handleConcluirFila(item) {
+    const faltam = Math.max(0, Number(item.quantidade || 0) - Number(item.qtd_etiquetada || 0));
+    const msg =
+      faltam > 0
+        ? `Foram etiquetadas ${item.qtd_etiquetada} de ${item.quantidade} unidades de ${item.medicamento_nome}. Deseja concluir e enviar para a Satélite mesmo assim?`
+        : `Confirmar conclusão da etiquetagem de ${item.medicamento_nome} (${item.qtd_etiquetada}/${item.quantidade} un.) e liberar para a Satélite?`;
+    if (!window.confirm(msg)) return;
+    setConcluindoFilaId(item.id);
+    try {
+      await concluirEtiquetagemTransferencia(item);
+      toast.success(`${item.medicamento_nome} liberado para recebimento na Satélite!`);
+      queryClient.invalidateQueries({ queryKey: ["etiquetadora", "fila"] });
+    } catch (err) {
+      toast.error(err?.message || "Erro ao concluir etiquetagem.");
+    } finally {
+      setConcluindoFilaId("");
+    }
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -232,8 +279,12 @@ export default function Etiquetadora() {
         />
       </div>
 
-      <Tabs defaultValue="medicamentos" className="space-y-4">
+      <Tabs defaultValue={filaEtiquetagem.length > 0 ? "fila" : "medicamentos"} className="space-y-4">
         <TabsList>
+          <TabsTrigger value="fila" className="gap-2">
+            <ClipboardList className="w-4 h-4" />
+            Fila de Etiquetagem ({filaEtiquetagem.length})
+          </TabsTrigger>
           <TabsTrigger value="medicamentos" className="gap-2">
             <Package className="w-4 h-4" />
             Medicamentos ({medicamentos.length})
@@ -243,6 +294,124 @@ export default function Etiquetadora() {
             Etiquetas recentes ({recentes.length})
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="fila" className="space-y-3">
+          <Card className="border-0 shadow-sm overflow-hidden">
+            <div className="p-4 border-b bg-slate-50/70 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-slate-800">
+                  Pedidos enviados pela Central para unitização (Central → Etiquetadora → Satélite)
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Ao imprimir as etiquetas, o progresso é marcado automaticamente. Ao concluir, o lote segue para a Farmácia Satélite.
+                </p>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader className="bg-slate-50">
+                  <TableRow>
+                    <TableHead>Medicamento / Origem</TableHead>
+                    <TableHead className="w-32">Lote / Validade</TableHead>
+                    <TableHead className="w-44">Progresso / Flag</TableHead>
+                    <TableHead className="w-64 text-right">Ações</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {carregandoFila ? (
+                    <TableRow>
+                      <TableCell colSpan={4} className="py-8 text-center text-slate-500">
+                        Carregando fila de etiquetagem...
+                      </TableCell>
+                    </TableRow>
+                  ) : filaEtiquetagem.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={4} className="py-10 text-center text-slate-500">
+                        Nenhum pedido da Central aguardando etiquetagem no momento.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    filaEtiquetagem.map((item) => {
+                      const pct =
+                        item.quantidade > 0
+                          ? Math.min(100, Math.round((item.qtd_etiquetada / item.quantidade) * 100))
+                          : 0;
+                      const pronto = item.qtd_etiquetada >= item.quantidade && item.quantidade > 0;
+                      return (
+                        <TableRow key={item.id}>
+                          <TableCell>
+                            <div className="font-semibold text-slate-900">{item.medicamento_nome}</div>
+                            <div className="text-xs text-slate-500">
+                              {item.pedido_codigo ? `Pedido ${item.pedido_codigo}` : "Transferência Central → Satélite"}
+                              {item.observacao ? ` · ${item.observacao}` : ""}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-xs text-slate-600">
+                            <div className="font-mono">{item.numero_lote || "S/ LOTE"}</div>
+                            <div className="text-slate-400">{formatarValidade(item.data_validade)}</div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="space-y-1">
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="font-mono font-bold">
+                                  {item.qtd_etiquetada}/{item.quantidade} un.
+                                </span>
+                                {pronto ? (
+                                  <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px] gap-0.5">
+                                    <CheckCircle2 className="w-3 h-3" /> Pronto
+                                  </Badge>
+                                ) : item.qtd_etiquetada > 0 ? (
+                                  <Badge className="bg-blue-100 text-blue-800 border-blue-200 text-[10px]">
+                                    Em andamento
+                                  </Badge>
+                                ) : (
+                                  <Badge variant="outline" className="text-[10px]">
+                                    Aguardando
+                                  </Badge>
+                                )}
+                              </div>
+                              <div className="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                                <div
+                                  className={`h-full transition-all ${pronto ? "bg-emerald-500" : "bg-blue-600"}`}
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-8 text-xs gap-1"
+                                onClick={() => handleAbrirItemFila(item)}
+                              >
+                                <Printer className="w-3.5 h-3.5" /> Etiquetar
+                              </Button>
+                              <Button
+                                size="sm"
+                                disabled={concluindoFilaId === item.id}
+                                onClick={() => handleConcluirFila(item)}
+                                className={`h-8 text-xs gap-1 ${
+                                  pronto
+                                    ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                                    : "bg-slate-800 hover:bg-slate-900 text-white"
+                                }`}
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                {concluindoFilaId === item.id ? "..." : "Concluir"}
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </Card>
+        </TabsContent>
 
         <TabsContent value="medicamentos" className="space-y-3">
           <Card className="border-0 shadow-sm p-3">
@@ -553,10 +722,20 @@ export default function Etiquetadora() {
       <EtiquetarMedicamentoDialog
         open={Boolean(medicamentoSelecionado)}
         onOpenChange={(aberto) => {
-          if (!aberto) setMedicamentoSelecionado(null);
+          if (!aberto) {
+            setMedicamentoSelecionado(null);
+            setItemFilaSelecionado(null);
+          }
         }}
         medicamento={medicamentoSelecionado}
         config={config}
+        loteInicialId={itemFilaSelecionado?.lote_id || ""}
+        quantidadeInicial={
+          itemFilaSelecionado
+            ? Math.max(1, Number(itemFilaSelecionado.quantidade || 0) - Number(itemFilaSelecionado.qtd_etiquetada || 0))
+            : undefined
+        }
+        transferenciaFila={itemFilaSelecionado}
       />
 
       <ConfiguracaoTrackerDialog

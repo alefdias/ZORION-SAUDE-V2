@@ -862,7 +862,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
                 // 3. Registra TransferenciaPendente
                 sqlBatch.push(
                   `INSERT INTO "TransferenciaPendente" ("id", "medicamento_id", "medicamento_nome", "lote_id", "numero_lote", "quantidade", "direcao", "status", "data_solicitacao", "data_aceite", "origem", "pedido_id", "pedido_codigo", "observacao", "created_at") ` +
-                  `VALUES (${esc(crypto.randomUUID())}, ${esc(med.id)}, ${esc(med.nome)}, ${esc(lote.id)}, ${esc(lote.numero_lote || "S/ Lote")}, ${qtdConsumir}, 'para_satelite', '${newStatus === "Concluido" ? "Aceito" : "Pendente"}', ${esc(nowIso)}, ${newStatus === "Concluido" ? esc(nowIso) : "NULL"}, 'pedido_satelite', ${esc(pedido.id)}, ${esc(pedido.codigo)}, ${esc(`Pedido ${pedido.codigo} (${pedido.ala_nome})`)}, ${esc(nowIso)});`
+                  `VALUES (${esc(crypto.randomUUID())}, ${esc(med.id)}, ${esc(med.nome)}, ${esc(lote.id)}, ${esc(lote.numero_lote || "S/ Lote")}, ${qtdConsumir}, 'para_satelite', '${newStatus === "Concluido" ? "Aceito" : "Em Etiquetagem"}', ${esc(nowIso)}, ${newStatus === "Concluido" ? esc(nowIso) : "NULL"}, 'pedido_satelite', ${esc(pedido.id)}, ${esc(pedido.codigo)}, ${esc(`Pedido ${pedido.codigo} (${pedido.ala_nome})`)}, ${esc(nowIso)});`
                 );
               } else {
                 // Sem lote específico
@@ -873,7 +873,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
 
                 sqlBatch.push(
                   `INSERT INTO "TransferenciaPendente" ("id", "medicamento_id", "medicamento_nome", "lote_id", "numero_lote", "quantidade", "direcao", "status", "data_solicitacao", "data_aceite", "origem", "pedido_id", "pedido_codigo", "observacao", "created_at") ` +
-                  `VALUES (${esc(crypto.randomUUID())}, ${esc(med.id)}, ${esc(med.nome)}, '', ${esc(aloc.numero_lote || "S/ LOTE")}, ${qtdConsumir}, 'para_satelite', '${newStatus === "Concluido" ? "Aceito" : "Pendente"}', ${esc(nowIso)}, ${newStatus === "Concluido" ? esc(nowIso) : "NULL"}, 'pedido_satelite', ${esc(pedido.id)}, ${esc(pedido.codigo)}, ${esc(`Pedido ${pedido.codigo} (${pedido.ala_nome})`)}, ${esc(nowIso)});`
+                  `VALUES (${esc(crypto.randomUUID())}, ${esc(med.id)}, ${esc(med.nome)}, '', ${esc(aloc.numero_lote || "S/ LOTE")}, ${qtdConsumir}, 'para_satelite', '${newStatus === "Concluido" ? "Aceito" : "Em Etiquetagem"}', ${esc(nowIso)}, ${newStatus === "Concluido" ? esc(nowIso) : "NULL"}, 'pedido_satelite', ${esc(pedido.id)}, ${esc(pedido.codigo)}, ${esc(`Pedido ${pedido.codigo} (${pedido.ala_nome})`)}, ${esc(nowIso)});`
                 );
               }
             }
@@ -908,7 +908,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
 
                 sqlBatch.push(
                   `INSERT INTO "TransferenciaPendente" ("id", "medicamento_id", "medicamento_nome", "lote_id", "numero_lote", "quantidade", "direcao", "status", "data_solicitacao", "data_aceite", "origem", "pedido_id", "pedido_codigo", "observacao", "created_at") ` +
-                  `VALUES (${esc(crypto.randomUUID())}, ${esc(med.id)}, ${esc(med.nome)}, ${esc(lote.id)}, ${esc(lote.numero_lote || "S/ Lote")}, ${qtdConsumir}, 'para_satelite', '${newStatus === "Concluido" ? "Aceito" : "Pendente"}', ${esc(nowIso)}, ${newStatus === "Concluido" ? esc(nowIso) : "NULL"}, 'pedido_satelite', ${esc(pedido.id)}, ${esc(pedido.codigo)}, ${esc(`Pedido ${pedido.codigo} (${pedido.ala_nome})`)}, ${esc(nowIso)});`
+                  `VALUES (${esc(crypto.randomUUID())}, ${esc(med.id)}, ${esc(med.nome)}, ${esc(lote.id)}, ${esc(lote.numero_lote || "S/ Lote")}, ${qtdConsumir}, 'para_satelite', '${newStatus === "Concluido" ? "Aceito" : "Em Etiquetagem"}', ${esc(nowIso)}, ${newStatus === "Concluido" ? esc(nowIso) : "NULL"}, 'pedido_satelite', ${esc(pedido.id)}, ${esc(pedido.codigo)}, ${esc(`Pedido ${pedido.codigo} (${pedido.ala_nome})`)}, ${esc(nowIso)});`
                 );
 
                 pendenteAlocar -= qtdConsumir;
@@ -923,7 +923,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
 
               sqlBatch.push(
                 `INSERT INTO "TransferenciaPendente" ("id", "medicamento_id", "medicamento_nome", "lote_id", "numero_lote", "quantidade", "direcao", "status", "data_solicitacao", "data_aceite", "origem", "pedido_id", "pedido_codigo", "observacao", "created_at") ` +
-                `VALUES (${esc(crypto.randomUUID())}, ${esc(med.id)}, ${esc(med.nome)}, '', 'S/ LOTE', ${pendenteAlocar}, 'para_satelite', '${newStatus === "Concluido" ? "Aceito" : "Pendente"}', ${esc(nowIso)}, ${newStatus === "Concluido" ? esc(nowIso) : "NULL"}, 'pedido_satelite', ${esc(pedido.id)}, ${esc(pedido.codigo)}, ${esc(`Pedido ${pedido.codigo} (${pedido.ala_nome})`)}, ${esc(nowIso)});`
+                `VALUES (${esc(crypto.randomUUID())}, ${esc(med.id)}, ${esc(med.nome)}, '', 'S/ LOTE', ${pendenteAlocar}, 'para_satelite', '${newStatus === "Concluido" ? "Aceito" : "Em Etiquetagem"}', ${esc(nowIso)}, ${newStatus === "Concluido" ? esc(nowIso) : "NULL"}, 'pedido_satelite', ${esc(pedido.id)}, ${esc(pedido.codigo)}, ${esc(`Pedido ${pedido.codigo} (${pedido.ala_nome})`)}, ${esc(nowIso)});`
               );
             }
           }
@@ -997,7 +997,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
               }
             }
             sqlBatch.push(
-              `UPDATE "TransferenciaPendente" SET "status" = 'Cancelado' WHERE ("pedido_id" = ${esc(pedido.id)} OR "pedido_codigo" = ${esc(pedido.codigo)}) AND "status" = 'Pendente';`
+              `UPDATE "TransferenciaPendente" SET "status" = 'Cancelado' WHERE ("pedido_id" = ${esc(pedido.id)} OR "pedido_codigo" = ${esc(pedido.codigo)}) AND "status" IN ('Pendente', 'Em Etiquetagem');`
             );
           } catch (e) {
             console.warn("Erro ao preparar estornos:", e);
@@ -1087,7 +1087,7 @@ export function PedidosSateliteManager({ mode = "satelite" }) {
 
         // Marca todas as transferências pendentes como Aceito
         sqlBatch.push(
-          `UPDATE "TransferenciaPendente" SET "status" = 'Aceito', "data_aceite" = ${esc(nowIso)} WHERE ("pedido_id" = ${esc(pedido.id)} OR "pedido_codigo" = ${esc(pedido.codigo)}) AND "status" = 'Pendente';`
+          `UPDATE "TransferenciaPendente" SET "status" = 'Aceito', "data_aceite" = ${esc(nowIso)} WHERE ("pedido_id" = ${esc(pedido.id)} OR "pedido_codigo" = ${esc(pedido.codigo)}) AND "status" IN ('Pendente', 'Em Etiquetagem');`
         );
       }
 

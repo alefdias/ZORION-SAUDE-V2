@@ -89,9 +89,11 @@ export default function TransferenciaEstoque() {
           medicamento_nome: med.nome,
           lote_id: lote.id,
           numero_lote: lote.numero_lote,
+          data_validade: lote.data_validade || "",
           quantidade: qtd,
+          qtd_etiquetada: 0,
           direcao: "para_satelite",
-          status: "Pendente",
+          status: "Em Etiquetagem",
           origem: "transferencia_manual",
           data_solicitacao: format(new Date(), "yyyy-MM-dd'T'HH:mm:ssXXX")
         });

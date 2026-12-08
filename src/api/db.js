@@ -509,6 +509,10 @@ const ensureTableQuery = {
     ALTER TABLE "TransferenciaPendente" ADD COLUMN IF NOT EXISTS "pedido_codigo" TEXT;
     ALTER TABLE "TransferenciaPendente" ADD COLUMN IF NOT EXISTS "origem" TEXT;
     ALTER TABLE "TransferenciaPendente" ADD COLUMN IF NOT EXISTS "observacao" TEXT;
+    ALTER TABLE "TransferenciaPendente" ADD COLUMN IF NOT EXISTS "qtd_etiquetada" INTEGER DEFAULT 0;
+    ALTER TABLE "TransferenciaPendente" ADD COLUMN IF NOT EXISTS "etiquetado_por" TEXT;
+    ALTER TABLE "TransferenciaPendente" ADD COLUMN IF NOT EXISTS "etiquetado_em" TEXT;
+    ALTER TABLE "TransferenciaPendente" ADD COLUMN IF NOT EXISTS "data_validade" TEXT;
   `,
     Usuario: `
     CREATE TABLE IF NOT EXISTS "Usuario" (
@@ -1346,7 +1350,7 @@ const ensureTableQuery = {
 
 // Versão do conjunto de colunas acima. Ao acrescentar colunas em
 // `ensureTableQuery`, troque a data: os terminais reaplicam o lote uma vez.
-const VERSAO_SCHEMA = "2026-12-08-separacao-v4";
+const VERSAO_SCHEMA = "2026-12-08-etiquetagem-fluxo-v1";
 const schemaGarantido = new Set();
 
 /** O erro é "coluna/tabela não existe" (vale tentar corrigir o schema)? */

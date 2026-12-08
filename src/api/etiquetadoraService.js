@@ -462,6 +462,75 @@ export async function enviarEtiquetasParaTracker({
   return { mensagem, resposta: textoResposta, erro };
 }
 
+// ─── Fila de Etiquetagem (Central -> Etiquetadora -> Satélite) ───────────────
+
+export async function listarFilaEtiquetagem() {
+  const rows = await invoke("query_postgres_params", {
+    query: `SELECT t.*, l."data_validade" AS lote_validade
+            FROM "TransferenciaPendente" t
+            LEFT JOIN "Lote" l ON l."id" = t."lote_id"
+            WHERE t."deleted_at" IS NULL
+              AND t."status" = 'Em Etiquetagem'
+            ORDER BY t."created_at" ASC`,
+    params: [],
+  }).catch(() => []);
+  return (rows || []).map((r) => ({
+    ...r,
+    data_validade: r.data_validade || r.lote_validade || "",
+    qtd_etiquetada: Number(r.qtd_etiquetada || 0),
+    quantidade: Number(r.quantidade || 0),
+  }));
+}
+
+export async function registrarProgressoEtiquetagem(transferenciaId, qtdAdicional) {
+  const id = String(transferenciaId || "").trim();
+  const qtd = Number(qtdAdicional || 0);
+  if (!id || qtd <= 0) return;
+  await invoke("execute_postgres_params", {
+    query: `UPDATE "TransferenciaPendente"
+            SET "qtd_etiquetada" = COALESCE("qtd_etiquetada", 0) + $1
+            WHERE "id" = $2`,
+    params: [qtd, id],
+  });
+}
+
+export async function concluirEtiquetagemTransferencia(transferencia) {
+  garantirEscritaPermitida("TransferenciaPendente");
+  if (!transferencia?.id) throw new Error("Item da fila inválido.");
+  const operador = getOperadorAtual();
+  const agora = new Date().toISOString();
+
+  await invoke("execute_postgres_params", {
+    query: `UPDATE "TransferenciaPendente"
+            SET "status" = 'Pendente',
+                "etiquetado_por" = $1,
+                "etiquetado_em" = $2
+            WHERE "id" = $3 AND "status" = 'Em Etiquetagem'`,
+    params: [operador.nome, agora, transferencia.id],
+  });
+
+  await db.logAction("EtiquetagemConcluida", "TransferenciaPendente", transferencia.id, {
+    medicamento: transferencia.medicamento_nome,
+    lote: transferencia.numero_lote,
+    quantidade: transferencia.quantidade,
+    qtd_etiquetada: transferencia.qtd_etiquetada,
+    operador: operador.nome,
+  });
+
+  try {
+    await db.entities.NotificacaoFarmacia.create({
+      titulo: `Etiquetagem concluída: ${transferencia.medicamento_nome}`,
+      mensagem: `Lote ${transferencia.numero_lote || "S/L"} (${transferencia.quantidade} un.) pronto para recebimento na Satélite.`,
+      tipo: "etiquetagem_concluida",
+      lida: false,
+      modulo: "satelite",
+      created_at: agora,
+    });
+  } catch {
+    // best-effort
+  }
+}
+
 /** Reimprime uma etiqueta já existente (mesmo código, mesmo lote) sem gerar novo código. */
 export async function reimprimirEtiqueta(etiqueta, config = carregarConfiguracaoTracker()) {
   const res = await enviarEtiquetasParaTracker({ etiquetas: [etiqueta], config });

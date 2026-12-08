@@ -16,8 +16,10 @@ import {
   definirCodigoBase,
   enviarEtiquetasParaTracker,
   gerarEtiquetas,
+  imprimirEtiquetasUniversal,
   montarPreviaHL7,
   proximaSequenciaMedicamento,
+  registrarProgressoEtiquetagem,
 } from "@/api/etiquetadoraService";
 import {
   extrairCodigoBaseDoMedicamento,
@@ -63,6 +65,9 @@ export function EtiquetarMedicamentoDialog({
   onOpenChange,
   medicamento,
   config,
+  quantidadeInicial,
+  loteInicialId,
+  transferenciaFila,
 }) {
   const queryClient = useQueryClient();
   const medicamentoId = medicamento?.id;
@@ -79,8 +84,8 @@ export function EtiquetarMedicamentoDialog({
   useEffect(() => {
     if (!open || !medicamentoId) return;
 
-    setQuantidade("1");
-    setLoteId(medicamento?.lotes?.[0]?.id || "");
+    setQuantidade(quantidadeInicial ? String(quantidadeInicial) : "1");
+    setLoteId(loteInicialId || medicamento?.lotes?.[0]?.id || "");
     setBaseLocal(extrairCodigoBaseDoMedicamento(medicamento));
     setEtiquetasGeradas([]);
     setRespostaTracker("");
@@ -175,6 +180,9 @@ export function EtiquetarMedicamentoDialog({
       });
       setEtiquetasGeradas(geradas);
       setInicio(geradas[geradas.length - 1].sequencial + 1);
+      if (transferenciaFila?.id) {
+        await registrarProgressoEtiquetagem(transferenciaFila.id, geradas.length).catch(() => {});
+      }
       queryClient.invalidateQueries({ queryKey: ["etiquetadora"] });
       toast.success(
         `${geradas.length} etiqueta(s) geradas: ${geradas[0].codigo} até ${
@@ -182,7 +190,10 @@ export function EtiquetarMedicamentoDialog({
         }.`
       );
 
-      if (enviar) {
+      if (enviar === "termica") {
+        await imprimirEtiquetasUniversal(geradas);
+        toast.success("Enviado para a impressora térmica.");
+      } else if (enviar) {
         const resultado = await enviarEtiquetasParaTracker({
           etiquetas: geradas,
           config,
@@ -426,6 +437,15 @@ export function EtiquetarMedicamentoDialog({
           >
             <Hash className="w-4 h-4" />
             {gerando ? "Gerando..." : "Somente gerar"}
+          </Button>
+          <Button
+            variant="outline"
+            className="gap-1 border-blue-300 text-blue-700 hover:bg-blue-50"
+            onClick={() => handleGerar("termica")}
+            disabled={gerando || !baseLocal || !quantidadeValida}
+          >
+            <Printer className="w-4 h-4" />
+            {gerando ? "Imprimindo..." : "Gerar e Imprimir Térmica"}
           </Button>
           <Button
             className="gap-1"
